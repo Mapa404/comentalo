@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Comentario compartido · Comentalo</title>
+  <meta name="description" content="Un comentario sobre una página web, compartido con Comentalo.">
+  <meta name="robots" content="noindex">
+  <meta property="og:title" content="Te compartieron un comentario">
+  <meta property="og:description" content="Abrilo para ver el comentario y la página a la que se refiere.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/"><img src="/favicon.svg" alt="" width="24" height="24"> Comentalo</a>
+  </header>
+
+  <main id="main" class="wrap" aria-live="polite">
+    <div class="card loading" id="card">
+      <p class="muted">Cargando comentario…</p>
+    </div>
+  </main>
+
+  <footer class="foot">Diseñado por Mapa Bianchi</footer>
+
+  <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Imagen del comentario">
+    <img id="lb-img" alt="">
+    <div class="lb-bar">
+      <a id="lb-download" download>Descargar</a>
+      <button type="button" id="lb-close">Cerrar</button>
+    </div>
+  </div>
+
+  <script src="/c.js"></script>
+</body>
+</html>

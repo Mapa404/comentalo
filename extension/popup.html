@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Comentalo</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="icons/icon32.png" alt="" width="22" height="22">
+    <h1>Comentalo</h1>
+  </header>
+
+  <section class="actions">
+    <button id="toggle" class="primary">Comentar en esta página <kbd>⌥ C</kbd></button>
+    <p id="blocked" class="note" hidden>Chrome no deja comentar en esta página (páginas internas o la Web Store).</p>
+    <p id="reload" class="note" hidden>Recargá la página para empezar a comentar. Pasa con las pestañas que ya estaban abiertas cuando instalaste la extensión.</p>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="tab-page" aria-selected="true">Esta página <span id="count-page" class="count"></span></button>
+    <button role="tab" id="tab-all" aria-selected="false">Todas <span id="count-all" class="count"></span></button>
+  </nav>
+
+  <label class="check"><input type="checkbox" id="resolved"> Mostrar resueltos</label>
+
+  <div id="list" class="list" role="tabpanel"></div>
+
+  <details class="settings">
+    <summary>Ajustes</summary>
+    <label class="field">Tu nombre en los comentarios
+      <input type="text" id="name" placeholder="Vos" maxlength="40">
+    </label>
+    <div class="row-btns">
+      <button id="export">Exportar copia</button>
+      <button id="import">Importar copia</button>
+      <input type="file" id="file" accept="application/json" hidden>
+    </div>
+    <p class="note">Los comentarios se guardan en este navegador. Borrar el historial no los afecta; solo se pierden si desinstalás la extensión. Exportá una copia de vez en cuando.</p>
+    <p class="note">Atajos: <kbd>⌥ C</kbd> comentar · <kbd>⌥ ⇧ C</kbd> ocultar · <kbd>Esc</kbd> salir. Se cambian en <a href="#" id="shortcuts">chrome://extensions/shortcuts</a>.</p>
+  </details>
+
+  <footer>Diseñado por Mapa Bianchi</footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>

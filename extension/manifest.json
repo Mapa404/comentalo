@@ -1,0 +1,63 @@
+{
+  "manifest_version": 3,
+  "name": "Comentalo",
+  "version": "2.0.0",
+  "description": "Dejá comentarios tipo Figma en cualquier web: Option+C, clic y escribí. Quedan guardados en tu navegador.",
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "activeTab",
+    "downloads"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "commands": {
+    "toggle-comment": {
+      "suggested_key": {
+        "default": "Alt+C",
+        "mac": "Alt+C"
+      },
+      "description": "Activar o desactivar el modo comentario"
+    },
+    "toggle-visible": {
+      "suggested_key": {
+        "default": "Alt+Shift+C",
+        "mac": "Alt+Shift+C"
+      },
+      "description": "Mostrar u ocultar los comentarios"
+    }
+  },
+  "action": {
+    "default_title": "Comentalo",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true,
+      "match_about_blank": true
+    }
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ]
+}

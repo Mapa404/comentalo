@@ -1,0 +1,1556 @@
+/* Comentalo — comentarios tipo Figma en cualquier web.
+   C: modo comentario · Shift+C: mostrar/ocultar · Esc: salir */
+(() => {
+  if (window.__comentalo) return;
+  window.__comentalo = true;
+
+  // Atajo: Option+C (comentar) · Option+Shift+C (mostrar/ocultar).
+  // Se escucha en todos los marcos para que funcione en Google Sheets/Docs,
+  // donde el foco está dentro de un iframe.
+  function shortcutOf(e) {
+    if (!e.altKey || e.metaKey || e.ctrlKey || e.repeat || e.code !== 'KeyC') return null;
+    return e.shiftKey ? 'toggleVisible' : 'toggleMode';
+  }
+
+  if (window.top !== window) {
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        const cmd = shortcutOf(e);
+        if (cmd) {
+          e.preventDefault();
+          e.stopPropagation();
+          chrome.runtime.sendMessage({ type: 'relay', cmd }).catch(() => {});
+        } else if (e.key === 'Escape') {
+          chrome.runtime.sendMessage({ type: 'relay', cmd: 'escape' }).catch(() => {});
+        }
+      },
+      true
+    );
+    return;
+  }
+
+  const ACCENT = '#0D99FF';
+  const SHARE_BASE = 'https://comentalo.netlify.app';
+  const EMOJIS = ['👍', '👎', '❤️', '🔥', '👀', '✅', '❌', '⚠️', '💡', '🎨', '✏️', '🐛', '🤔', '😅', '🙌', '⭐', '📌', '🚀', '😍', '👌', '💬', '🔗', '📱', '🖥️'];
+
+  // ---------- Estado ----------
+  const state = {
+    threads: [],
+    mode: false,
+    visible: true,
+    showResolved: false,
+    openId: null,
+    draft: null, // { selector, xPct, yPct, pageX, pageY }
+    search: '',
+    name: 'Vos',
+    editing: null,
+    menu: null,
+    lightbox: null,
+    remote: [],
+    panelCollapsed: false,
+    panelLeft: false,
+  };
+  let pageKey = keyFor(location);
+  let lastSavedAt = 0;
+
+  function keyFor(l) {
+    return 'page:' + l.origin + l.pathname;
+  }
+
+  // ---------- Contenedor aislado (Shadow DOM) ----------
+  const host = document.createElement('comentalo-root');
+  host.style.cssText =
+    'all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none;overflow:hidden;';
+  const root = host.attachShadow({ mode: 'open' });
+
+  // Cursor: globito blanco con borde oscuro, como en Figma
+  const cursorSvg =
+    'data:image/svg+xml;utf8,' +
+    encodeURIComponent(
+      `<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><path d='M3 21V11.5A8.5 8.5 0 0 1 11.5 3h1A8.5 8.5 0 0 1 12.5 20H4z' fill='white' stroke='#1e1e1e' stroke-width='1.6' stroke-linejoin='round'/></svg>`
+    );
+
+  const SIDE_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg>';
+  const COLLAPSE_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M15 4.5v15M9 10l2 2-2 2"/></svg>';
+  const PANEL_SVG =
+    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 21V11.5A8.5 8.5 0 0 1 11.5 3h1A8.5 8.5 0 0 1 12.5 20H4z"/></svg>';
+  const CLOSE_SVG_P =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  root.innerHTML = `
+  <style>
+    :host { all: initial; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; }
+    .overlay { position: fixed; inset: 0; pointer-events: none; }
+    .overlay.on { pointer-events: auto; cursor: url("${cursorSvg}") 3 21, crosshair; }
+    .layer { position: fixed; inset: 0; pointer-events: none; }
+    .layer.hidden .pin { display: none; }
+
+    /* Pin: burbuja con la esquina inferior izquierda recta */
+    .pin {
+      position: absolute; top: 0; left: 0;
+      width: 32px; height: 32px; margin: 0; padding: 0;
+      border: 2px solid #fff; border-radius: 50% 50% 50% 0;
+      background: ${ACCENT}; color: #fff;
+      font-size: 12px; font-weight: 600; line-height: 28px; text-align: center;
+      box-shadow: 0 1px 4px rgba(0,0,0,.2), 0 0 0 .5px rgba(0,0,0,.08);
+      cursor: pointer; pointer-events: auto;
+    }
+    .pin:hover { box-shadow: 0 2px 10px rgba(0,0,0,.28); }
+    .pin.active { box-shadow: 0 0 0 3px rgba(13,153,255,.35), 0 2px 10px rgba(0,0,0,.25); }
+    .pin.resolved { background: #b3b3b3; }
+    .pin.draft { color: transparent; }
+    .pin.remote { background: #7B61FF; }
+    .chip { display: inline-block; font-size: 11px; font-weight: 600; color: #0A6FC0; background: #E8F3FF; border-radius: 999px; padding: 1px 8px; margin-left: 4px; vertical-align: 1px; }
+    .chip.remote { color: #5B3FD9; background: #EFEBFF; }
+    .ro { padding: 10px 14px 14px 18px; border-top: 1px solid #ececec; display: flex; align-items: center; gap: 8px; font-size: 12px; color: #5c5c5c; }
+    .ro span { flex: 1; }
+    .ro button { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 6px; background: ${ACCENT}; color: #fff; font-weight: 600; font-size: 12px; }
+    .ro button:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 2px; }
+
+    /* Caja para escribir */
+    .pop {
+      position: fixed; pointer-events: auto; background: #fff; color: #1e1e1e;
+      border-radius: 12px; font-size: 13px; line-height: 1.45;
+      box-shadow: 0 6px 24px rgba(0,0,0,.16), 0 0 0 1px rgba(0,0,0,.06);
+    }
+    .composer { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; }
+    .composer textarea {
+      flex: 1; min-width: 0; border: 0; outline: none; resize: none; background: transparent;
+      font-size: 14px; line-height: 20px; color: #1e1e1e; padding: 6px 0; height: 32px; max-height: 180px;
+    }
+    .composer textarea::placeholder { color: #8f8f8f; }
+    .tools { display: none; align-items: center; gap: 2px; }
+    .composer.filled { flex-direction: column; align-items: stretch; padding: 10px 10px 8px 14px; gap: 6px; }
+    .composer.filled textarea { padding-right: 4px; }
+    .composer.filled .tools { display: flex; border-top: 1px solid #ececec; padding-top: 8px; margin-left: -4px; }
+    .composer.filled .tools .spacer { flex: 1; }
+    .composer > .send { flex: none; }
+    .quick { display: flex; flex: none; gap: 0; }
+    .quick .tool { width: 28px; height: 28px; }
+    .composer.filled > .quick { display: none; }
+    .composer.drag { outline: 2px dashed ${ACCENT}; outline-offset: -2px; }
+    .atts { display: flex; flex-wrap: wrap; gap: 6px; }
+    .atts[hidden] { display: none; }
+    .att { position: relative; width: 64px; height: 48px; border-radius: 6px; overflow: hidden; background: #f2f2f2; box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
+    .att img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .att button {
+      all: unset; position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 50%;
+      background: rgba(30,30,30,.8); color: #fff; font-size: 11px; display: grid; place-items: center; cursor: pointer;
+    }
+    .att.loading::after { content: ''; position: absolute; inset: 0; background: rgba(255,255,255,.6); }
+    .imgs { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 8px; }
+    .imgs button { all: unset; cursor: zoom-in; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px rgba(0,0,0,.1); }
+    .imgs button:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 2px; }
+    .imgs img { display: block; max-width: 248px; max-height: 160px; }
+    .imgs.many img { width: 120px; height: 80px; object-fit: cover; }
+    .lightbox {
+      position: fixed; inset: 0; background: rgba(15,15,15,.82); pointer-events: auto;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 32px;
+    }
+    .lightbox img { max-width: 100%; max-height: calc(100% - 56px); border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,.4); background: #fff; }
+    .lb-bar { display: flex; gap: 8px; }
+    .lb-bar a, .lb-bar button {
+      all: unset; cursor: pointer; padding: 7px 14px; border-radius: 999px; font-size: 13px;
+      background: rgba(255,255,255,.14); color: #fff;
+    }
+    .lb-bar a:hover, .lb-bar button:hover { background: rgba(255,255,255,.26); }
+    .lb-bar a:focus-visible, .lb-bar button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    .composer.filled > .send { display: none; }
+    .tool {
+      all: unset; cursor: pointer; width: 30px; height: 30px; border-radius: 6px;
+      display: grid; place-items: center; color: #5c5c5c; font-size: 16px;
+    }
+    .tool:hover { background: #f2f2f2; color: #1e1e1e; }
+    .send {
+      all: unset; cursor: pointer; width: 28px; height: 28px; border-radius: 50%;
+      background: ${ACCENT}; color: #fff; display: grid; place-items: center;
+    }
+    .send svg { width: 14px; height: 14px; }
+    .send[disabled] { background: #e6e6e6; color: #9a9a9a; cursor: default; }
+    .tool:focus-visible, .send:focus-visible, .icon:focus-visible, .row:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 1px; }
+
+    .emojis {
+      display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px;
+      padding: 6px; border-top: 1px solid #ececec;
+    }
+    .emojis button { all: unset; cursor: pointer; font-size: 18px; text-align: center; padding: 4px 0; border-radius: 6px; }
+    .emojis button:hover { background: #f2f2f2; }
+
+    /* Hilo abierto */
+    .pop.thread { width: 340px; max-height: 72vh; display: flex; flex-direction: column; }
+    .head { display: flex; align-items: center; gap: 2px; padding: 10px 10px 10px 18px; border-bottom: 1px solid #ececec; }
+    .head .title { flex: 1; font-weight: 600; font-size: 14px; color: #1e1e1e; margin-right: 6px; }
+    .head .title small { font-weight: 400; color: #8f8f8f; font-size: 12px; }
+    .icon { all: unset; cursor: pointer; width: 30px; height: 30px; border-radius: 6px; display: grid; place-items: center; color: #1e1e1e; }
+    .icon svg { width: 18px; height: 18px; }
+    .icon:hover { background: #f2f2f2; }
+    .head .title { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 5px; row-gap: 1px; }
+    .head .title .t { width: 100%; }
+        .head .title a {
+      flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      font-weight: 400; font-size: 12px; color: ${ACCENT}; text-decoration: none;
+    }
+    .head .title a:hover { text-decoration: underline; }
+    .head .title a:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 1px; border-radius: 3px; }
+    .head .title .en { flex: none; font-weight: 400; font-size: 12px; color: #8f8f8f; }
+    .list { overflow: auto; padding: 4px 0; }
+    .c { display: flex; gap: 10px; padding: 12px 10px 6px 18px; }
+    .avatar {
+      flex: none; width: 28px; height: 28px; border-radius: 50%;
+      background: #E8F3FF; color: ${ACCENT}; font-size: 11px; font-weight: 700;
+      display: grid; place-items: center; letter-spacing: .02em;
+    }
+    .c .main { flex: 1; min-width: 0; }
+    .who { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+    .who .name { font-weight: 600; font-size: 14px; }
+    .who .time { color: #8f8f8f; font-size: 13px; flex: 1; }
+    .who .icon { opacity: 0; width: 26px; height: 26px; }
+    .c:hover .who .icon, .who .icon:focus-visible, .who .icon[aria-expanded="true"] { opacity: 1; }
+    .text { white-space: pre-wrap; word-wrap: break-word; font-size: 14px; line-height: 1.5; padding: 2px 0 6px; }
+    .edited { color: #8f8f8f; font-size: 12px; }
+    .edit-box { width: 100%; border: 1px solid ${ACCENT}; border-radius: 8px; padding: 6px 8px; font-size: 14px; line-height: 1.5; resize: none; outline: none; color: #1e1e1e; }
+    .edit-hint { font-size: 11px; color: #8f8f8f; margin: 4px 0 6px; }
+    .reply { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px 14px 18px; }
+    .reply .composer {
+      flex: 1; min-width: 0; background: #f5f5f5; border: 1px solid transparent; border-radius: 10px; padding: 4px 4px 4px 12px;
+    }
+    .reply .composer:focus-within { border-color: ${ACCENT}; }
+    .reply .composer.filled { padding: 8px 8px 6px 12px; }
+    .reply .avatar { margin-top: 4px; }
+
+    /* Menú ··· */
+    .menu {
+      position: absolute; z-index: 2; min-width: 170px; padding: 6px 0;
+      background: #1e1e1e; color: #fff; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.25);
+    }
+    .menu button { all: unset; display: block; width: 100%; box-sizing: border-box; padding: 7px 14px; font-size: 13px; cursor: pointer; }
+    .menu button:hover, .menu button:focus-visible { background: ${ACCENT}; }
+
+    /* Panel lateral */
+    .panel {
+      position: fixed; top: 0; right: 0; bottom: 0; width: 300px; pointer-events: auto;
+      background: #fff; color: #1e1e1e; border-left: 1px solid #e6e6e6;
+      box-shadow: -4px 0 20px rgba(0,0,0,.06);
+      display: flex; flex-direction: column; font-size: 13px;
+      transform: translateX(100%); transition: transform .18s ease;
+    }
+    .panel.open { transform: none; }
+    .panel.left { right: auto; left: 0; border-left: 0; border-right: 1px solid #e6e6e6; box-shadow: 4px 0 20px rgba(0,0,0,.06); transform: translateX(-100%); }
+    .panel.left.open { transform: none; }
+    .panel.open.collapsed { transform: translateX(100%); }
+    .panel.left.open.collapsed { transform: translateX(-100%); }
+    .p-head .icon { width: 28px; height: 28px; }
+    .p-head .icon svg { width: 16px; height: 16px; }
+    .tab {
+      position: fixed; top: 12px; right: 12px; display: none; align-items: center; gap: 8px;
+      padding: 7px 12px 7px 10px; border: 0; border-radius: 999px; cursor: pointer; pointer-events: auto;
+      background: #fff; color: #1e1e1e; font-size: 13px; font-weight: 600;
+      box-shadow: 0 4px 16px rgba(0,0,0,.16), 0 0 0 1px rgba(0,0,0,.06);
+    }
+    .tab.left { right: auto; left: 12px; }
+    .tab.show { display: flex; }
+    .tab:hover { background: #f8f9fb; }
+    .tab:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 2px; }
+    .tab .n { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: ${ACCENT}; color: #fff; font-size: 11px; display: grid; place-items: center; }
+    .p-head { display: flex; align-items: center; padding: 14px 10px 10px 16px; }
+    .p-head h2 { flex: 1; margin: 0; font-size: 13px; font-weight: 600; }
+    .p-search { display: flex; align-items: center; gap: 6px; margin: 0 12px 8px; }
+    .p-search label { flex: 1; display: flex; align-items: center; gap: 6px; background: #f5f5f5; border-radius: 6px; padding: 0 8px; }
+    .p-search input { all: unset; flex: 1; height: 30px; font-size: 13px; color: #1e1e1e; }
+    .p-search input::placeholder { color: #8f8f8f; }
+    .p-filter { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #5c5c5c; padding: 0 16px 10px; cursor: pointer; }
+    .p-filter input { margin: 0; accent-color: ${ACCENT}; }
+    .p-list { flex: 1; overflow: auto; border-top: 1px solid #ececec; }
+    .row { all: unset; display: flex; gap: 10px; width: 100%; box-sizing: border-box; padding: 12px 16px; cursor: pointer; border-bottom: 1px solid #f4f4f4; }
+    .row:hover { background: #f8f9fb; }
+    .row .num {
+      flex: none; width: 24px; height: 24px; border-radius: 50% 50% 50% 0; background: ${ACCENT};
+      color: #fff; font-size: 11px; font-weight: 600; display: grid; place-items: center;
+    }
+    .row.resolved .num { background: #b3b3b3; }
+    .row .body { min-width: 0; flex: 1; }
+    .row .snippet { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; word-wrap: break-word; }
+    .row .sub { font-size: 11px; color: #8f8f8f; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .grp { display: flex; flex-direction: column; padding: 12px 16px 6px; background: #fafafa; border-bottom: 1px solid #f0f0f0; }
+    .grp-title { font-size: 11px; font-weight: 600; color: #5c5c5c; text-transform: uppercase; letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .grp-url { font-size: 11px; color: #8f8f8f; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
+    a.grp-url { color: ${ACCENT}; }
+    a.grp-url:hover { text-decoration: underline; }
+    .empty { display: flex; gap: 10px; padding: 18px 16px; color: #3d3d3d; line-height: 1.5; }
+    .empty svg { flex: none; margin-top: 2px; }
+    .p-foot { font-size: 11px; color: #8f8f8f; padding: 10px 16px; border-top: 1px solid #ececec; }
+    kbd { font-family: inherit; font-size: 11px; background: #f2f2f2; border: 1px solid #e3e3e3; border-radius: 4px; padding: 0 4px; color: #3d3d3d; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+      background: #1e1e1e; color: #fff; padding: 8px 14px; border-radius: 999px;
+      font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.25); pointer-events: none;
+      opacity: 0; transition: opacity .15s; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; }
+    .toast kbd { background: rgba(255,255,255,.15); border-color: transparent; color: #fff; }
+  </style>
+  <div class="overlay"></div>
+  <div class="layer"></div>
+  <div class="popwrap"></div>
+  <aside class="panel" aria-label="Comentarios">
+    <div class="p-head">
+      <h2>Comentarios</h2>
+      <button class="icon" data-act="side" title="Mover el panel al otro lado" aria-label="Mover el panel al otro lado">${SIDE_SVG}</button>
+      <button class="icon" data-act="collapse" title="Plegar el panel para ver la página" aria-label="Plegar el panel">${COLLAPSE_SVG}</button>
+      <button class="icon" data-act="close-panel" title="Salir del modo comentario (Esc)" aria-label="Salir del modo comentario">${CLOSE_SVG_P}</button>
+    </div>
+    <div class="p-search">
+      <label>
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#8f8f8f" stroke-width="1.6"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>
+        <input type="search" placeholder="Buscar" aria-label="Buscar comentarios">
+      </label>
+    </div>
+    <label class="p-filter"><input type="checkbox" data-act="resolved"> Mostrar resueltos</label>
+    <div class="p-list"></div>
+    <div class="p-foot">
+      <div class="keys"><kbd>⌥C</kbd> comentar · <kbd>⌥⇧C</kbd> ocultar · <kbd>Esc</kbd> salir</div>
+    </div>
+  </aside>
+  <button class="tab" type="button" aria-label="Mostrar el panel de comentarios">${PANEL_SVG}<span>Comentarios</span><span class="n">0</span></button>
+  <div class="toast" role="status" aria-live="polite"></div>
+  `;
+
+  const overlay = root.querySelector('.overlay');
+  const layer = root.querySelector('.layer');
+  const popwrap = root.querySelector('.popwrap');
+  const panel = root.querySelector('.panel');
+  const pList = root.querySelector('.p-list');
+  const pSearch = root.querySelector('.p-search input');
+  const pResolved = root.querySelector('[data-act="resolved"]');
+  const toast = root.querySelector('.toast');
+  const tab = root.querySelector('.tab');
+
+  const SEND_SVG =
+    '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg>';
+  const DOTS_SVG =
+    '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+  const CHECK_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9"/></svg>';
+  const REOPEN_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>';
+  const CLOSE_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const IMAGE_SVG =
+    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.7"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4.5 4"/></svg>';
+  const CAMERA_SVG =
+    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 8.5A2 2 0 0 1 6 6.5h1.8l1.4-2h5.6l1.4 2H18a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.4"/></svg>';
+  const LINK_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>';
+  const EMPTY_SVG =
+    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3d3d3d" stroke-width="1.5" stroke-linejoin="round"><path d="M3 21V11.5A8.5 8.5 0 0 1 11.5 3h1A8.5 8.5 0 0 1 12.5 20H4z"/></svg>';
+
+  function mount() {
+    if (!host.isConnected) document.documentElement.appendChild(host);
+  }
+  mount();
+
+  // ---------- Utilidades ----------
+  const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  const esc = (s) =>
+    String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function timeAgo(ts) {
+    const s = Math.round((Date.now() - ts) / 1000);
+    if (s < 60) return 'recién';
+    const m = Math.round(s / 60);
+    if (m < 60) return `hace ${m} min`;
+    const h = Math.round(m / 60);
+    if (h < 24) return `hace ${h} h`;
+    return new Date(ts).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' });
+  }
+
+  function cssPath(el) {
+    if (!el || el.nodeType !== 1) return 'body';
+    const parts = [];
+    while (el && el.nodeType === 1 && el !== document.documentElement) {
+      if (el.id) {
+        const sel = '#' + CSS.escape(el.id);
+        try {
+          if (document.querySelectorAll(sel).length === 1) {
+            parts.unshift(sel);
+            break;
+          }
+        } catch (_) {}
+      }
+      let part = el.localName;
+      const parent = el.parentElement;
+      if (parent) {
+        const same = Array.from(parent.children).filter((c) => c.localName === el.localName);
+        if (same.length > 1) part += `:nth-of-type(${same.indexOf(el) + 1})`;
+      }
+      parts.unshift(part);
+      el = parent;
+    }
+    return parts.join(' > ') || 'body';
+  }
+
+  function posOf(t) {
+    let el = null;
+    try {
+      el = t.selector ? document.querySelector(t.selector) : null;
+    } catch (_) {}
+    if (el) {
+      const r = el.getBoundingClientRect();
+      if (r.width || r.height) return { x: r.left + t.xPct * r.width, y: r.top + t.yPct * r.height };
+    }
+    return { x: t.pageX - window.scrollX, y: t.pageY - window.scrollY };
+  }
+
+  function findThread(id) {
+    return state.threads.find((x) => x.id === id) || state.remote.find((x) => x.id === id);
+  }
+
+  function snippetOf(c) {
+    if (!c) return '';
+    if (c.text) return c.text;
+    const n = (c.images || []).length;
+    return n ? (n === 1 ? '📷 Imagen' : `📷 ${n} imágenes`) : '';
+  }
+
+  function threadUrl(t) {
+    return t.url || location.origin + location.pathname;
+  }
+  function prettyUrl(u) {
+    try {
+      const x = new URL(u);
+      return (x.host + x.pathname + x.search).replace(/^www\./, '').replace(/\/$/, '');
+    } catch (_) {
+      return u;
+    }
+  }
+
+  function initials(name) {
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return '?';
+    return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+  }
+
+  let toastTimer;
+  function showToast(html, ms) {
+    toast.innerHTML = html;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    if (ms) toastTimer = setTimeout(() => toast.classList.remove('show'), ms);
+  }
+
+  // ---------- Guardado ----------
+  async function load() {
+    try {
+      const r = await chrome.storage.local.get(pageKey);
+      state.threads = (r[pageKey] && r[pageKey].threads) || [];
+    } catch (_) {
+      state.threads = [];
+    }
+    render();
+    checkPendingFocus();
+    checkSharedHash();
+  }
+
+  async function save() {
+    lastSavedAt = Date.now();
+    try {
+      if (!state.threads.length) {
+        await chrome.storage.local.remove(pageKey);
+      } else {
+        await chrome.storage.local.set({
+          [pageKey]: {
+            url: location.origin + location.pathname,
+            title: document.title,
+            updatedAt: lastSavedAt,
+            threads: state.threads,
+          },
+        });
+      }
+    } catch (_) {
+      showToast('No se pudo guardar. Recargá la página e intentá de nuevo.', 3000);
+    }
+  }
+
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local') return;
+    if (changes[pageKey]) {
+      const nv = changes[pageKey].newValue;
+      if (nv && nv.updatedAt === lastSavedAt) return; // cambio propio
+      state.threads = (nv && nv.threads) || [];
+      if (state.openId && !state.threads.some((t) => t.id === state.openId)) state.openId = null;
+      render();
+    }
+    if (changes.settings) applySettings(changes.settings.newValue);
+    if (state.mode && Object.keys(changes).some((k) => k.startsWith('page:') && k !== pageKey)) loadAllPages();
+  });
+
+  function applySettings(s) {
+    state.showResolved = !!(s && s.showResolved);
+    state.name = (s && s.name && s.name.trim()) || 'Vos';
+    state.panelCollapsed = !!(s && s.panelCollapsed);
+    state.panelLeft = !!(s && s.panelLeft);
+    applyPanel();
+    pResolved.checked = state.showResolved;
+    render();
+  }
+  chrome.storage.local.get('settings').then((r) => applySettings(r.settings)).catch(() => {});
+
+  async function checkPendingFocus() {
+    try {
+      const { pendingFocus } = await chrome.storage.local.get('pendingFocus');
+      if (pendingFocus && pendingFocus.key === pageKey) {
+        await chrome.storage.local.remove('pendingFocus');
+        focusThread(pendingFocus.id);
+      }
+    } catch (_) {}
+  }
+
+  function focusThread(id) {
+    const t = findThread(id);
+    if (!t) return;
+    state.visible = true;
+    let el = null;
+    try {
+      el = document.querySelector(t.selector);
+    } catch (_) {}
+    if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    else window.scrollTo({ top: t.pageY - window.innerHeight / 2, behavior: 'smooth' });
+    state.draft = null;
+    state.openId = id;
+    render();
+    setTimeout(layout, 400);
+  }
+
+  // ---------- Modo comentario ----------
+  function setMode(on) {
+    state.mode = on;
+    overlay.classList.toggle('on', on);
+    applyPanel();
+    if (on) {
+      state.visible = true;
+      loadAllPages();
+      showToast('Hacé clic donde quieras comentar · <kbd>Esc</kbd> para salir', 2500);
+    } else {
+      clearTimeout(toastTimer);
+      toast.classList.remove('show');
+    }
+    render();
+  }
+
+  overlay.addEventListener('click', (e) => {
+    if (state.draft && draftHasText()) {
+      const ta = popwrap.querySelector('textarea');
+      if (ta) ta.focus();
+      return;
+    }
+    if (state.openId) {
+      // Igual que Figma: el primer clic afuera cierra el hilo abierto
+      state.openId = null;
+      render();
+      return;
+    }
+    const els = document.elementsFromPoint(e.clientX, e.clientY).filter((el) => el !== host);
+    const el = els[0] || document.body;
+    const r = el.getBoundingClientRect();
+    state.draft = {
+      selector: cssPath(el),
+      xPct: r.width ? (e.clientX - r.left) / r.width : 0,
+      yPct: r.height ? (e.clientY - r.top) / r.height : 0,
+      pageX: e.clientX + window.scrollX,
+      pageY: e.clientY + window.scrollY,
+    };
+    render();
+  });
+
+  function draftHasText() {
+    const ta = popwrap.querySelector('.pop.new textarea');
+    return !!(ta && ta.value.trim());
+  }
+
+  function closeAll() {
+    state.editing = null;
+    state.draft = null;
+    state.openId = null;
+    render();
+  }
+
+  // ---------- Panel lateral ----------
+  function panelWidth() {
+    return state.mode && !state.panelCollapsed ? 300 : 0;
+  }
+
+  function applyPanel() {
+    panel.classList.toggle('open', state.mode);
+    panel.classList.toggle('collapsed', state.panelCollapsed);
+    panel.classList.toggle('left', state.panelLeft);
+    tab.classList.toggle('left', state.panelLeft);
+    tab.classList.toggle('show', state.mode && state.panelCollapsed);
+    tab.querySelector('.n').textContent = state.threads.filter((t) => !t.resolved).length;
+    if (typeof layout === 'function') layout();
+  }
+
+  async function saveSetting(patch) {
+    try {
+      const { settings = {} } = await chrome.storage.local.get('settings');
+      await chrome.storage.local.set({ settings: { ...settings, ...patch } });
+    } catch (_) {}
+  }
+
+  root.querySelector('[data-act="collapse"]').addEventListener('click', () => {
+    state.panelCollapsed = true;
+    applyPanel();
+    saveSetting({ panelCollapsed: true });
+    tab.focus();
+  });
+  tab.addEventListener('click', () => {
+    state.panelCollapsed = false;
+    applyPanel();
+    saveSetting({ panelCollapsed: false });
+  });
+  root.querySelector('[data-act="side"]').addEventListener('click', () => {
+    state.panelLeft = !state.panelLeft;
+    applyPanel();
+    saveSetting({ panelLeft: state.panelLeft });
+  });
+
+  pSearch.addEventListener('input', () => {
+    state.search = pSearch.value;
+    renderPanel();
+  });
+  ['keydown', 'keyup', 'keypress'].forEach((ev) =>
+    pSearch.addEventListener(ev, (e) => {
+      e.stopPropagation();
+      if (ev === 'keydown' && e.key === 'Escape') pSearch.blur();
+    })
+  );
+  pResolved.addEventListener('change', async () => {
+    try {
+      const { settings = {} } = await chrome.storage.local.get('settings');
+      await chrome.storage.local.set({ settings: { ...settings, showResolved: pResolved.checked } });
+    } catch (_) {
+      applySettings({ showResolved: pResolved.checked });
+    }
+  });
+
+  let allPages = [];
+  async function loadAllPages() {
+    try {
+      const all = await chrome.storage.local.get(null);
+      allPages = Object.entries(all)
+        .filter(([k, v]) => k.startsWith('page:') && v && Array.isArray(v.threads))
+        .map(([key, v]) => ({ key, ...v }));
+    } catch (_) {
+      allPages = [];
+    }
+    renderPanel();
+  }
+
+  function renderPanel() {
+    if (!state.mode) return;
+    const q = state.search.trim().toLowerCase();
+    const match = (t) =>
+      (state.showResolved || !t.resolved) && (!q || t.comments.some((c) => c.text.toLowerCase().includes(q)));
+
+    // Esta página primero (con los datos en vivo), después el resto por actividad
+    const current = { key: pageKey, url: location.origin + location.pathname, title: document.title, threads: state.threads, here: true };
+    const others = allPages
+      .filter((p) => p.key !== pageKey)
+      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+
+    let html = '';
+    let total = 0;
+    for (const p of [current, ...others]) {
+      const items = p.threads.filter(match).sort((a, b) => b.createdAt - a.createdAt);
+      if (!items.length) continue;
+      total += items.length;
+      const short = prettyUrl(p.url);
+      html += `<div class="grp">
+        <span class="grp-title">${p.here ? 'Esta página' : esc(p.title || short)}</span>
+        ${p.here ? `<span class="grp-url">${esc(short)}</span>` : `<a class="grp-url" href="${esc(p.url)}" target="_blank" rel="noopener" title="Abrir ${esc(p.url)}">${esc(short)}</a>`}
+      </div>`;
+      html += items
+        .map((t) => {
+          const first = snippetOf(t.comments[0]);
+          const replies = t.comments.length - 1;
+          const last = t.comments[t.comments.length - 1];
+          return `<button class="row${t.resolved ? ' resolved' : ''}" data-key="${esc(p.key)}" data-id="${t.id}" data-url="${esc(t.url || p.url)}">
+            <span class="num">${t.n}</span>
+            <span class="body">
+              <span class="snippet">${esc(first)}</span>
+              <span class="sub">${timeAgo(last ? last.createdAt : t.createdAt)}${replies ? ` · ${replies} ${replies === 1 ? 'respuesta' : 'respuestas'}` : ''}${t.resolved ? ' · Resuelto' : ''}</span>
+            </span>
+          </button>`;
+        })
+        .join('');
+    }
+
+    if (!total) {
+      pList.innerHTML = q
+        ? `<div class="empty">No hay comentarios que coincidan con “${esc(state.search)}”.</div>`
+        : `<div class="empty">${EMPTY_SVG}<span>Dejá feedback, una pregunta o una nota para vos. Hacé clic en cualquier parte de la página para comentar.</span></div>`;
+      return;
+    }
+    pList.innerHTML = html;
+    pList.querySelectorAll('.row').forEach((row) =>
+      row.addEventListener('click', async () => {
+        if (row.dataset.key === pageKey) return focusThread(row.dataset.id);
+        try {
+          await chrome.storage.local.set({ pendingFocus: { key: row.dataset.key, id: row.dataset.id } });
+        } catch (_) {}
+        window.open(row.dataset.url, '_blank', 'noopener');
+      })
+    );
+  }
+
+  // ---------- Atajos ----------
+  function isTyping(e) {
+    const t = e.composedPath()[0];
+    if (!t || !t.tagName) return false;
+    const tag = t.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t.isContentEditable;
+  }
+
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      const cmd = shortcutOf(e);
+      if (cmd) {
+        // Funciona aunque estés escribiendo (en Mac Option+C escribiría "ç")
+        e.preventDefault();
+        e.stopPropagation();
+        if (cmd === 'toggleVisible') toggleVisible();
+        else setMode(!state.mode);
+        return;
+      }
+      if (e.key === 'Escape' && state.lightbox) {
+        e.stopPropagation();
+        closeLightbox();
+        return;
+      }
+      if (e.key !== 'Escape' || isTyping(e)) return;
+      if (state.menu) {
+        e.stopPropagation();
+        closeMenu();
+      } else if (state.mode || state.draft || state.openId) {
+        e.stopPropagation();
+        if (state.draft || state.openId) closeAll();
+        else setMode(false);
+      }
+    },
+    true
+  );
+
+  function toggleVisible() {
+    state.visible = !state.visible;
+    if (!state.visible) {
+      state.draft = null;
+      state.openId = null;
+      if (state.mode) setMode(false);
+    }
+    showToast(
+      state.visible ? 'Comentarios visibles' : 'Comentarios ocultos · <kbd>⌥</kbd>+<kbd>⇧</kbd>+<kbd>C</kbd> para mostrarlos',
+      1800
+    );
+    render();
+  }
+
+  // ---------- Render ----------
+  function render() {
+    mount();
+    layer.classList.toggle('hidden', !state.visible);
+    layer.innerHTML = '';
+
+    for (const t of [...state.threads, ...state.remote]) {
+      if (t.resolved && !state.showResolved && t.id !== state.openId && !t.remote) continue;
+      const b = document.createElement('button');
+      b.className = 'pin' + (t.resolved ? ' resolved' : '') + (t.remote ? ' remote' : '') + (t.id === state.openId ? ' active' : '');
+      b.dataset.id = t.id;
+      b.textContent = t.n;
+      b.title = snippetOf(t.comments[0]).slice(0, 80);
+      b.setAttribute('aria-label', `Comentario ${t.n}`);
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (state.draft && draftHasText()) return;
+        state.draft = null;
+        state.editing = null;
+        state.openId = state.openId === t.id ? null : t.id;
+        render();
+      });
+      layer.appendChild(b);
+    }
+
+    if (state.draft) {
+      const d = document.createElement('div');
+      d.className = 'pin draft';
+      d.dataset.draft = '1';
+      layer.appendChild(d);
+    }
+
+    renderPopover();
+    renderPanel();
+    tab.querySelector('.n').textContent = state.threads.filter((t) => !t.resolved).length;
+    layout();
+  }
+
+  function composerHTML(placeholder, label) {
+    return `
+      <div class="composer">
+        <textarea rows="1" placeholder="${placeholder}" aria-label="${label}"></textarea>
+        <span class="quick">
+          <button class="tool" data-act="shot" title="Capturar la pantalla" aria-label="Adjuntar captura de la pantalla">${CAMERA_SVG}</button>
+          <button class="tool" data-act="pick" title="Adjuntar imagen (también podés pegarla con ⌘V)" aria-label="Adjuntar imagen">${IMAGE_SVG}</button>
+        </span>
+        <button class="send" disabled aria-label="Enviar">${SEND_SVG}</button>
+        <div class="atts" hidden></div>
+        <input type="file" accept="image/*" multiple hidden>
+        <div class="tools">
+          <button class="tool" data-act="emoji" title="Emoji" aria-label="Agregar emoji" aria-expanded="false">☺</button>
+          <button class="tool" data-act="shot" title="Capturar la pantalla" aria-label="Adjuntar captura de la pantalla">${CAMERA_SVG}</button>
+          <button class="tool" data-act="pick" title="Adjuntar imagen (también podés pegarla con ⌘V)" aria-label="Adjuntar imagen">${IMAGE_SVG}</button>
+          <span class="spacer"></span>
+          <button class="send" disabled aria-label="Enviar">${SEND_SVG}</button>
+        </div>
+      </div>`;
+  }
+
+  function renderPopover() {
+    state.menu = null;
+    popwrap.innerHTML = '';
+    if (!state.visible) return;
+
+    if (state.draft) {
+      const pop = document.createElement('div');
+      pop.className = 'pop new';
+      pop.setAttribute('role', 'dialog');
+      pop.setAttribute('aria-label', 'Nuevo comentario');
+      pop.style.width = '300px';
+      pop.innerHTML = composerHTML('Agregá un comentario', 'Comentario');
+      popwrap.appendChild(pop);
+      wireCompose(pop, (text, images) => {
+        const n = state.threads.reduce((m, t) => Math.max(m, t.n), 0) + 1;
+        state.threads.push({
+          id: uid(),
+          n,
+          ...state.draft,
+          url: location.href.split('#')[0],
+          resolved: false,
+          createdAt: Date.now(),
+          comments: [{ id: uid(), author: state.name, text, ...(images.length ? { images } : {}), createdAt: Date.now() }],
+        });
+        state.draft = null;
+        state.openId = null;
+        save();
+        render();
+      }, closeAll);
+      return;
+    }
+
+    const t = findThread(state.openId);
+    if (!t) return;
+
+    const pop = document.createElement('div');
+    pop.className = 'pop thread';
+    pop.setAttribute('role', 'dialog');
+    pop.setAttribute('aria-label', `Comentario ${t.n}`);
+    pop.innerHTML = `
+      <div class="head">
+        <span class="title">
+          <span class="t">Comentario <small>#${t.n}${t.resolved ? ' · Resuelto' : ''}</small>${t.remote ? '<span class="chip remote">Compartido con vos</span>' : t.share ? '<span class="chip">Compartido</span>' : ''}</span>
+          <span class="en">en</span>
+          <a href="${esc(threadUrl(t))}" target="_blank" rel="noopener" title="Abrir ${esc(threadUrl(t))} en una pestaña nueva">${esc(prettyUrl(threadUrl(t)))}</a>
+        </span>
+        <button class="icon" data-menu="thread" title="Más opciones" aria-label="Más opciones" aria-haspopup="menu" aria-expanded="false">${DOTS_SVG}</button>
+        ${t.remote ? '' : `<button class="icon" data-act="resolve" title="${t.resolved ? 'Reabrir' : 'Marcar como resuelto'}" aria-label="${t.resolved ? 'Reabrir' : 'Marcar como resuelto'}">${t.resolved ? REOPEN_SVG : CHECK_SVG}</button>`}
+        <button class="icon" data-act="close" title="Cerrar" aria-label="Cerrar">${CLOSE_SVG}</button>
+      </div>
+      <div class="list">
+        ${t.comments
+          .map((c) => {
+            const who = c.author || state.name;
+            const body =
+              state.editing === c.id
+                ? `<textarea class="edit-box" rows="2" aria-label="Editar comentario">${esc(c.text)}</textarea>
+                   <div class="edit-hint">Enter para guardar · Esc para cancelar</div>`
+                : `${c.text ? `<div class="text">${esc(c.text)}${c.editedAt ? ' <span class="edited">(editado)</span>' : ''}</div>` : ''}${
+                    c.images && c.images.length
+                      ? `<div class="imgs${c.images.length > 1 ? ' many' : ''}">${c.images
+                          .map((src, i) => `<button type="button" data-img="${c.id}:${i}" aria-label="Ver imagen ${i + 1} en grande"><img src="${src}" alt="Imagen ${i + 1} del comentario"></button>`)
+                          .join('')}</div>`
+                      : ''
+                  }`;
+            return `<div class="c" data-cid="${c.id}">
+              <span class="avatar" aria-hidden="true">${esc(initials(who))}</span>
+              <div class="main">
+                <div class="who">
+                  <span class="name">${esc(who)}</span>
+                  <span class="time">${timeAgo(c.createdAt)}</span>
+                  ${t.remote ? '' : `<button class="icon" data-menu="comment" data-cid="${c.id}" title="Más opciones" aria-label="Más opciones" aria-haspopup="menu" aria-expanded="false">${DOTS_SVG}</button>`}
+                </div>
+                ${body}
+              </div>
+            </div>`;
+          })
+          .join('')}
+      </div>
+      ${
+        t.remote
+          ? `<div class="ro"><span>Solo lectura. Lo compartió ${esc((t.comments[0] && t.comments[0].author) || 'alguien')}.</span><button type="button" data-act="keep">Guardar en mis comentarios</button></div>`
+          : `<div class="reply">
+        <span class="avatar" aria-hidden="true">${esc(initials(state.name))}</span>
+        ${composerHTML('Responder', 'Responder')}
+      </div>`
+      }`;
+    popwrap.appendChild(pop);
+
+    pop.querySelector('[data-act="close"]').addEventListener('click', closeAll);
+    const resolveBtn = pop.querySelector('[data-act="resolve"]');
+    if (resolveBtn) resolveBtn.addEventListener('click', () => {
+      t.resolved = !t.resolved;
+      if (t.resolved && !state.showResolved) state.openId = null;
+      save();
+      syncShare(t);
+      render();
+    });
+    const keepBtn = pop.querySelector('[data-act="keep"]');
+    if (keepBtn) keepBtn.addEventListener('click', () => keepRemote(t));
+
+    pop.querySelectorAll('[data-img]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const [cid, i] = b.dataset.img.split(':');
+        const c = t.comments.find((x) => x.id === cid);
+        if (c && c.images && c.images[i]) openLightbox(c.images[i]);
+      })
+    );
+    // Re-ubicar cuando cargan las imágenes
+    pop.querySelectorAll('.imgs img').forEach((img) => img.addEventListener('load', () => {
+      layout();
+      const l = pop.querySelector('.list');
+      if (l) l.scrollTop = l.scrollHeight;
+    }));
+
+    // Menús ···
+    pop.querySelectorAll('[data-menu]').forEach((btn) =>
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isThread = btn.dataset.menu === 'thread';
+        const items = isThread
+          ? t.remote
+            ? [
+                ['Copiar link', () => copyText(`${SHARE_BASE}/c/${t.remoteId}`, 'Link copiado')],
+                ['Guardar en mis comentarios', () => keepRemote(t)],
+                ['Copiar dirección de la página', () => copyText(threadUrl(t), 'Dirección copiada')],
+              ]
+            : [
+              ['Copiar link para compartir', () => shareThread(t)],
+              ...(t.share ? [['Dejar de compartir', () => unshareThread(t)]] : []),
+              ['Copiar dirección de la página', () => copyText(threadUrl(t), 'Dirección copiada')],
+              ['Copiar hilo con la dirección', () => copyText(threadUrl(t) + '\n\n' + t.comments.map((c) => `${c.author || state.name}: ${c.text}`).join('\n'))],
+              [t.resolved ? 'Marcar como no resuelto' : 'Marcar como resuelto', () => { t.resolved = !t.resolved; save(); render(); }],
+              ['Borrar hilo', () => deleteThread(t)],
+            ]
+          : [
+              ['Editar', () => { state.editing = btn.dataset.cid; render(); }],
+              ['Copiar texto', () => copyText((t.comments.find((c) => c.id === btn.dataset.cid) || {}).text || '')],
+              ['Borrar comentario', () => deleteComment(t, btn.dataset.cid)],
+            ];
+        openMenu(pop, btn, items);
+      })
+    );
+
+    // Edición en el lugar
+    const editBox = pop.querySelector('.edit-box');
+    if (editBox) {
+      const c = t.comments.find((x) => x.id === state.editing);
+      editBox.style.height = editBox.scrollHeight + 2 + 'px';
+      editBox.addEventListener('keydown', (e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+          e.preventDefault();
+          const v = editBox.value.trim();
+          if (v && c && v !== c.text) {
+            c.text = v;
+            c.editedAt = Date.now();
+            save();
+            syncShare(t);
+          }
+          state.editing = null;
+          render();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          state.editing = null;
+          render();
+        }
+      });
+      ['keyup', 'keypress'].forEach((ev) => editBox.addEventListener(ev, (e) => e.stopPropagation()));
+      editBox.addEventListener('input', () => {
+        editBox.style.height = 'auto';
+        editBox.style.height = editBox.scrollHeight + 2 + 'px';
+      });
+      setTimeout(() => {
+        editBox.focus();
+        editBox.setSelectionRange(editBox.value.length, editBox.value.length);
+      }, 0);
+    }
+
+    wireCompose(pop, (text, images) => {
+      t.comments.push({ id: uid(), author: state.name, text, ...(images.length ? { images } : {}), createdAt: Date.now() });
+      save();
+      syncShare(t);
+      render();
+    }, closeAll, !state.editing);
+
+    const list = pop.querySelector('.list');
+    list.scrollTop = list.scrollHeight;
+  }
+
+  // ---------- Compartir ----------
+  async function api(method, path, body, headers) {
+    const res = await chrome.runtime.sendMessage({ type: 'api', method, path, body, headers });
+    if (!res) throw new Error('No se pudo conectar. Revisá tu internet.');
+    if (res.error && !res.status) throw new Error(res.error);
+    return res;
+  }
+
+  function sharePayload(t) {
+    return {
+      thread: {
+        n: t.n,
+        url: threadUrl(t),
+        title: document.title,
+        selector: t.selector,
+        xPct: t.xPct,
+        yPct: t.yPct,
+        pageX: t.pageX,
+        pageY: t.pageY,
+        resolved: !!t.resolved,
+        comments: t.comments.map((c) => ({
+          author: c.author || state.name,
+          text: c.text || '',
+          images: c.images || [],
+          createdAt: c.createdAt,
+        })),
+      },
+      ...(t.share ? { id: t.share.id, token: t.share.token } : {}),
+    };
+  }
+
+  async function pushShare(t) {
+    const body = sharePayload(t);
+    if (JSON.stringify(body).length > 5_500_000) {
+      throw new Error('Este comentario tiene demasiadas imágenes para compartir. Probá sacando alguna.');
+    }
+    const res = await api('POST', '/api/share', body);
+    if (res.status >= 400 || !res.data || !res.data.id) {
+      throw new Error((res.data && res.data.error) || 'No se pudo compartir. Probá de nuevo.');
+    }
+    t.share = { id: res.data.id, token: res.data.token, at: Date.now() };
+    save();
+    return `${SHARE_BASE}/c/${res.data.id}`;
+  }
+
+  async function shareThread(t) {
+    showToast(t.share ? 'Actualizando link…' : 'Generando link…');
+    try {
+      const link = await pushShare(t);
+      try {
+        await navigator.clipboard.writeText(link);
+        showToast('Link copiado · Cualquiera con el link puede ver este comentario', 3000);
+      } catch (_) {
+        showToast(`Link: ${esc(link)}`, 8000);
+      }
+      render();
+    } catch (err) {
+      showToast(esc(err.message), 4000);
+    }
+  }
+
+  // Mantiene actualizado el link cuando respondés, editás o resolvés
+  const syncTimers = {};
+  function syncShare(t) {
+    if (!t || !t.share || t.remote) return;
+    clearTimeout(syncTimers[t.id]);
+    syncTimers[t.id] = setTimeout(() => pushShare(t).catch(() => {}), 800);
+  }
+
+  async function unshareThread(t) {
+    if (!t.share) return;
+    if (!confirm('¿Dejar de compartir este comentario? El link va a dejar de funcionar.')) return;
+    try {
+      const res = await api('DELETE', `/api/c/${t.share.id}`, null, { 'x-comentalo-token': t.share.token });
+      if (res.status >= 400 && res.status !== 404) throw new Error((res.data && res.data.error) || 'No se pudo dejar de compartir.');
+      delete t.share;
+      save();
+      render();
+      showToast('Ya no está compartido', 2000);
+    } catch (err) {
+      showToast(esc(err.message), 3000);
+    }
+  }
+
+  // Abrir un comentario compartido: https://pagina#comentalo=<id>
+  async function checkSharedHash() {
+    const m = location.hash.match(/comentalo=([a-z0-9]{6,20})/);
+    if (!m) return;
+    const id = m[1];
+    if (state.remote.some((t) => t.remoteId === id)) return;
+    // Si es uno propio, abrirlo directamente
+    const mine = state.threads.find((t) => t.share && t.share.id === id);
+    if (mine) return focusThread(mine.id);
+    try {
+      const res = await api('GET', `/api/c/${id}`);
+      if (res.status >= 400 || !res.data) throw new Error((res.data && res.data.error) || 'Este comentario ya no está compartido.');
+      const d = res.data;
+      const t = {
+        id: 'remote-' + id,
+        remoteId: id,
+        remote: true,
+        n: d.n,
+        url: d.url,
+        resolved: !!d.resolved,
+        selector: d.pin && d.pin.selector,
+        xPct: (d.pin && d.pin.xPct) || 0,
+        yPct: (d.pin && d.pin.yPct) || 0,
+        pageX: (d.pin && d.pin.pageX) || 0,
+        pageY: (d.pin && d.pin.pageY) || 0,
+        createdAt: d.sharedAt || Date.now(),
+        comments: d.comments.map((c, i) => ({ id: `r${i}`, ...c })),
+      };
+      state.remote.push(t);
+      focusThread(t.id);
+    } catch (err) {
+      showToast(esc(err.message), 4000);
+    }
+  }
+  window.addEventListener('hashchange', checkSharedHash);
+
+  function keepRemote(t) {
+    const n = state.threads.reduce((m, x) => Math.max(m, x.n), 0) + 1;
+    const copy = {
+      id: uid(),
+      n,
+      selector: t.selector,
+      xPct: t.xPct,
+      yPct: t.yPct,
+      pageX: t.pageX,
+      pageY: t.pageY,
+      url: t.url,
+      resolved: false,
+      createdAt: Date.now(),
+      comments: t.comments.map((c) => ({ ...c, id: uid() })),
+    };
+    state.threads.push(copy);
+    state.remote = state.remote.filter((x) => x.id !== t.id);
+    state.openId = copy.id;
+    save();
+    render();
+    showToast('Guardado en tus comentarios', 2000);
+  }
+
+  function deleteThread(t) {
+    if (!confirm(`¿Borrar el comentario #${t.n} y sus respuestas?${t.share ? ' El link compartido también va a dejar de funcionar.' : ''}`)) return;
+    if (t.share) api('DELETE', `/api/c/${t.share.id}`, null, { 'x-comentalo-token': t.share.token }).catch(() => {});
+    state.threads = state.threads.filter((x) => x.id !== t.id);
+    state.openId = null;
+    save();
+    render();
+  }
+
+  function deleteComment(t, cid) {
+    if (t.comments.length === 1) return deleteThread(t);
+    if (!confirm('¿Borrar este comentario?')) return;
+    t.comments = t.comments.filter((c) => c.id !== cid);
+    save();
+    render();
+  }
+
+  function copyText(text, msg = 'Copiado') {
+    navigator.clipboard.writeText(text).then(
+      () => showToast(msg, 1200),
+      () => showToast('No se pudo copiar', 1500)
+    );
+  }
+
+  function openMenu(pop, btn, items) {
+    closeMenu();
+    const menu = document.createElement('div');
+    menu.className = 'menu';
+    menu.setAttribute('role', 'menu');
+    items.forEach(([label, fn]) => {
+      const b = document.createElement('button');
+      b.setAttribute('role', 'menuitem');
+      b.textContent = label;
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeMenu();
+        fn();
+      });
+      menu.appendChild(b);
+    });
+    pop.appendChild(menu);
+    const pr = pop.getBoundingClientRect();
+    const br = btn.getBoundingClientRect();
+    menu.style.top = br.bottom - pr.top + 4 + 'px';
+    menu.style.right = pr.right - br.right + 'px';
+    btn.setAttribute('aria-expanded', 'true');
+    state.menu = { menu, btn };
+    setTimeout(() => menu.querySelector('button').focus(), 0);
+  }
+
+  function closeMenu() {
+    if (!state.menu) return;
+    state.menu.menu.remove();
+    state.menu.btn.setAttribute('aria-expanded', 'false');
+    state.menu = null;
+  }
+  root.addEventListener('click', (e) => {
+    if (state.menu && !state.menu.menu.contains(e.composedPath()[0])) closeMenu();
+  });
+
+  function wireCompose(pop, onSubmit, onCancel, autofocus = true) {
+    const box = pop.querySelector('.composer');
+    if (!box) return;
+    const ta = box.querySelector('textarea');
+    const sends = box.querySelectorAll('.send');
+    const emojiBtn = box.querySelector('[data-act="emoji"]');
+    const attsEl = box.querySelector('.atts');
+    const fileIn = box.querySelector('input[type="file"]');
+    const images = []; // dataURLs ya comprimidas
+    let pending = 0;
+
+    const update = () => {
+      const has = !!ta.value.trim() || images.length > 0;
+      box.classList.toggle('filled', has || pending > 0 || !!box.querySelector('.emojis'));
+      sends.forEach((b) => (b.disabled = !has || pending > 0));
+      attsEl.hidden = !images.length && !pending;
+      ta.style.height = 'auto';
+      ta.style.height = Math.min(Math.max(ta.scrollHeight, 32), 180) + 'px';
+      layout();
+    };
+    const submit = () => {
+      if (pending) return;
+      const v = ta.value.trim();
+      if (v || images.length) onSubmit(v, images.slice());
+    };
+
+    function drawAtts() {
+      attsEl.innerHTML = '';
+      images.forEach((src, i) => {
+        const d = document.createElement('div');
+        d.className = 'att';
+        d.innerHTML = `<img src="${src}" alt="Imagen adjunta ${i + 1}"><button type="button" aria-label="Quitar imagen ${i + 1}">✕</button>`;
+        d.querySelector('button').addEventListener('click', () => {
+          images.splice(i, 1);
+          drawAtts();
+          update();
+        });
+        attsEl.appendChild(d);
+      });
+      for (let i = 0; i < pending; i++) {
+        const d = document.createElement('div');
+        d.className = 'att loading';
+        attsEl.appendChild(d);
+      }
+    }
+
+    async function addImage(promise) {
+      pending++;
+      drawAtts();
+      update();
+      try {
+        const src = await promise;
+        if (src) images.push(src);
+      } catch (err) {
+        showToast(err && err.message ? esc(err.message) : 'No se pudo agregar la imagen', 2500);
+      }
+      pending--;
+      drawAtts();
+      update();
+      ta.focus();
+    }
+
+    function addFiles(files) {
+      Array.from(files || [])
+        .filter((f) => f.type.startsWith('image/'))
+        .forEach((f) => addImage(compressImage(f)));
+    }
+
+    ta.addEventListener('input', update);
+    ta.addEventListener('keydown', (e) => {
+      e.stopPropagation(); // que la web no reciba las teclas
+      if (shortcutOf(e)) return; // Option+C sigue funcionando
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        submit();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        onCancel();
+      }
+    });
+    ['keyup', 'keypress'].forEach((ev) => ta.addEventListener(ev, (e) => e.stopPropagation()));
+    sends.forEach((b) => b.addEventListener('click', submit));
+
+    // Pegar una imagen (por ejemplo, un screenshot copiado con Cmd+Ctrl+Shift+4)
+    ta.addEventListener('paste', (e) => {
+      e.stopPropagation();
+      const files = Array.from((e.clipboardData && e.clipboardData.files) || []).filter((f) => f.type.startsWith('image/'));
+      if (files.length) {
+        e.preventDefault();
+        addFiles(files);
+      }
+    });
+
+    // Arrastrar y soltar
+    box.addEventListener('dragover', (e) => {
+      if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
+        e.preventDefault();
+        box.classList.add('drag');
+      }
+    });
+    box.addEventListener('dragleave', () => box.classList.remove('drag'));
+    box.addEventListener('drop', (e) => {
+      box.classList.remove('drag');
+      if (e.dataTransfer && e.dataTransfer.files.length) {
+        e.preventDefault();
+        addFiles(e.dataTransfer.files);
+      }
+    });
+
+    box.querySelectorAll('[data-act="pick"]').forEach((b) => b.addEventListener('click', () => fileIn.click()));
+    fileIn.addEventListener('change', () => {
+      addFiles(fileIn.files);
+      fileIn.value = '';
+    });
+    box.querySelectorAll('[data-act="shot"]').forEach((b) => b.addEventListener('click', () => addImage(captureScreen())));
+
+    emojiBtn.addEventListener('click', () => {
+      const open = box.querySelector('.emojis');
+      if (open) {
+        open.remove();
+        emojiBtn.setAttribute('aria-expanded', 'false');
+      } else {
+        const grid = document.createElement('div');
+        grid.className = 'emojis';
+        grid.innerHTML = EMOJIS.map((em) => `<button type="button" aria-label="${em}">${em}</button>`).join('');
+        grid.querySelectorAll('button').forEach((b) =>
+          b.addEventListener('click', () => {
+            const s = ta.selectionStart ?? ta.value.length;
+            const end = ta.selectionEnd ?? s;
+            ta.value = ta.value.slice(0, s) + b.textContent + ta.value.slice(end);
+            const p = s + b.textContent.length;
+            ta.focus();
+            ta.setSelectionRange(p, p);
+            update();
+          })
+        );
+        box.appendChild(grid);
+        emojiBtn.setAttribute('aria-expanded', 'true');
+      }
+      update();
+    });
+
+    update();
+    if (autofocus) setTimeout(() => ta.focus(), 0);
+  }
+
+  // ---------- Imágenes ----------
+  const MAX_SIDE = 1600;
+
+  function loadImg(src) {
+    return new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => res(img);
+      img.onerror = () => rej(new Error('No se pudo leer la imagen'));
+      img.src = src;
+    });
+  }
+
+  function toDataURL(canvas) {
+    const webp = canvas.toDataURL('image/webp', 0.82);
+    return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', 0.82);
+  }
+
+  async function compressImage(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await loadImg(url);
+      const k = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k);
+      c.height = Math.round(img.naturalHeight * k);
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff';
+      g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
+      return toDataURL(c);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  // Captura lo que se ve en pantalla (sin los elementos de Comentalo) y marca el pin
+  async function captureScreen() {
+    const target = state.draft ? posOf(state.draft) : (() => {
+      const t = findThread(state.openId);
+      return t ? posOf(t) : null;
+    })();
+    const vw = window.innerWidth;
+    const prev = host.style.visibility;
+    host.style.visibility = 'hidden';
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 60))));
+    let res;
+    try {
+      res = await chrome.runtime.sendMessage({ type: 'capture' });
+    } finally {
+      host.style.visibility = prev;
+    }
+    if (!res || !res.dataUrl) throw new Error((res && res.error) || 'Chrome no permitió capturar esta pestaña');
+
+    const img = await loadImg(res.dataUrl);
+    const scale = img.naturalWidth / vw;
+    const k = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k);
+    c.height = Math.round(img.naturalHeight * k);
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0, c.width, c.height);
+
+    if (target) {
+      // Pin dibujado en la captura, con la misma forma que en la página
+      const s = scale * k;
+      const x = target.x * s;
+      const y = target.y * s;
+      const r = 14 * s;
+      g.save();
+      g.translate(x, y - 2 * r);
+      g.beginPath();
+      g.moveTo(0, 2 * r);
+      g.lineTo(0, r);
+      g.arc(r, r, r, Math.PI, 0.5 * Math.PI, false);
+      g.closePath();
+      g.shadowColor = 'rgba(0,0,0,.3)';
+      g.shadowBlur = 6 * s;
+      g.fillStyle = ACCENT;
+      g.fill();
+      g.shadowColor = 'transparent';
+      g.lineWidth = 2.5 * s;
+      g.strokeStyle = '#fff';
+      g.stroke();
+      g.restore();
+    }
+    return toDataURL(c);
+  }
+
+  function openLightbox(src) {
+    closeLightbox();
+    const lb = document.createElement('div');
+    lb.className = 'lightbox';
+    lb.setAttribute('role', 'dialog');
+    lb.setAttribute('aria-label', 'Imagen del comentario');
+    const ext = src.startsWith('data:image/webp') ? 'webp' : 'jpg';
+    lb.innerHTML = `<img src="${src}" alt="Imagen del comentario">
+      <div class="lb-bar">
+        <a href="${src}" download="comentalo-${new Date().toISOString().slice(0, 10)}.${ext}">Descargar</a>
+        <button type="button">Cerrar</button>
+      </div>`;
+    lb.addEventListener('click', (e) => {
+      if (e.target === lb || e.target.tagName === 'BUTTON') closeLightbox();
+    });
+    root.appendChild(lb);
+    state.lightbox = lb;
+    lb.querySelector('button').focus();
+  }
+
+  function closeLightbox() {
+    if (state.lightbox) {
+      state.lightbox.remove();
+      state.lightbox = null;
+    }
+  }
+
+  // ---------- Posiciones ----------
+  function layout() {
+    const pw = panelWidth();
+    const minX = state.panelLeft ? pw : 0;
+    const vw = window.innerWidth - (state.panelLeft ? 0 : pw);
+    const vh = window.innerHeight;
+    let anchor = null;
+
+    layer.querySelectorAll('.pin').forEach((pin) => {
+      let p;
+      if (pin.dataset.draft) {
+        p = posOf(state.draft);
+        anchor = p;
+      } else {
+        const t = findThread(pin.dataset.id);
+        if (!t) return;
+        p = posOf(t);
+        if (t.id === state.openId) anchor = p;
+      }
+      // El pin apunta con su esquina inferior izquierda
+      pin.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y - 32)}px)`;
+    });
+
+    const pop = popwrap.querySelector('.pop');
+    if (pop && anchor) {
+      const w = pop.offsetWidth;
+      const h = pop.offsetHeight;
+      const pinCenterY = anchor.y - 16;
+      // Como en Figma: la caja va a la izquierda del pin; si no entra, a la derecha
+      let left = anchor.x - w - 12;
+      if (left < minX + 8) left = anchor.x + 44;
+      let top = pop.classList.contains('new') ? pinCenterY - 22 : pinCenterY - 24;
+      left = Math.max(minX + 8, Math.min(left, vw - w - 8));
+      top = Math.max(8, Math.min(top, vh - h - 8));
+      pop.style.left = left + 'px';
+      pop.style.top = top + 'px';
+    }
+  }
+
+  let raf = 0;
+  const schedule = () => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      layout();
+    });
+  };
+  window.addEventListener('scroll', schedule, { capture: true, passive: true });
+  window.addEventListener('resize', schedule);
+  new MutationObserver((muts) => {
+    if (muts.every((m) => m.target === host)) return;
+    schedule();
+  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true });
+
+  // Navegación dentro de apps de una sola página
+  setInterval(() => {
+    const k = keyFor(location);
+    if (k !== pageKey) {
+      pageKey = k;
+      state.draft = null;
+      state.openId = null;
+      state.remote = [];
+      load();
+    }
+  }, 800);
+
+  // ---------- Mensajes del popup ----------
+  chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+    if (!msg || !msg.type) return;
+    if (msg.type === 'toggleMode') setMode(!state.mode);
+    if (msg.type === 'toggleVisible') toggleVisible();
+    if (msg.type === 'escape') {
+      if (state.lightbox) closeLightbox();
+      else if (state.menu) closeMenu();
+      else if (state.draft || state.openId) closeAll();
+      else if (state.mode) setMode(false);
+    }
+    if (msg.type === 'focus') focusThread(msg.id);
+    if (msg.type === 'ping') reply({ ok: true, key: pageKey });
+  });
+
+  load();
+})();

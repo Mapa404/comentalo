@@ -1,0 +1,11 @@
+[build]
+  publish = "public"
+
+[functions]
+  directory = "netlify/functions"
+
+# La página de cada comentario compartido: /c/<id>
+[[redirects]]
+  from = "/c/*"
+  to = "/c.html"
+  status = 200
