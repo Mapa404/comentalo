@@ -48,7 +48,7 @@
     menu: null,
     lightbox: null,
     remote: [],
-    panelCollapsed: false,
+    panelCollapsed: true, // el panel arranca plegado; se abre desde la pastilla
     panelLeft: false,
   };
   let pageKey = keyFor(location);
@@ -491,7 +491,6 @@
   function applySettings(s) {
     state.showResolved = !!(s && s.showResolved);
     state.name = (s && s.name && s.name.trim()) || 'Vos';
-    state.panelCollapsed = !!(s && s.panelCollapsed);
     state.panelLeft = !!(s && s.panelLeft);
     applyPanel();
     pResolved.checked = state.showResolved;
@@ -528,6 +527,7 @@
   // ---------- Modo comentario ----------
   function setMode(on) {
     state.mode = on;
+    if (on) state.panelCollapsed = true; // siempre arranca plegado
     overlay.classList.toggle('on', on);
     applyPanel();
     if (on) {
@@ -603,13 +603,11 @@
   root.querySelector('[data-act="collapse"]').addEventListener('click', () => {
     state.panelCollapsed = true;
     applyPanel();
-    saveSetting({ panelCollapsed: true });
     tab.focus();
   });
   tab.addEventListener('click', () => {
     state.panelCollapsed = false;
     applyPanel();
-    saveSetting({ panelCollapsed: false });
   });
   root.querySelector('[data-act="side"]').addEventListener('click', () => {
     state.panelLeft = !state.panelLeft;
