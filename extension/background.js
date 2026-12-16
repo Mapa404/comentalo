@@ -40,6 +40,24 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   return true;
 });
 
+// Subir un adjunto (imagen, GIF o video) para compartir
+const MAX_UPLOAD = Math.floor(4.4 * 1024 * 1024);
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (!msg || msg.type !== 'upload' || typeof msg.dataUrl !== 'string' || !msg.dataUrl.startsWith('data:')) return;
+  fetch(msg.dataUrl)
+    .then((r) => r.blob())
+    .then((blob) => {
+      if (blob.size > MAX_UPLOAD) {
+        return reply({ status: 413, data: { error: `Un adjunto pesa ${(blob.size / 1048576).toFixed(1)} MB y para compartir el máximo es 4 MB. Probá con un video más corto.` } });
+      }
+      return fetch(API_BASE + '/api/media', { method: 'POST', headers: { 'content-type': blob.type }, body: blob }).then(async (r) =>
+        reply({ status: r.status, data: await r.json().catch(() => null) })
+      );
+    })
+    .catch(() => reply({ error: 'No se pudo subir el adjunto. Revisá tu internet.' }));
+  return true;
+});
+
 function friendlyError(e) {
   const m = String((e && e.message) || e || '');
   if (/MAX_CAPTURE|per second/i.test(m)) return 'Esperá un segundo y volvé a intentar la captura';

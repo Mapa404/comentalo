@@ -1,9 +1,21 @@
 (() => {
   const $ = (id) => document.getElementById(id);
+  const t = (k, v) => (window.i18n ? window.i18n.t(k, v) : k);
   const esc = (s) =>
     String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const card = $('card');
   const id = location.pathname.split('/').filter(Boolean)[1] || '';
+  let data = null;
+  let error = null;
+
+  const isVideo = (src) => /^data:video\//.test(src) || /\.(webm|mp4|mov)(\?|$)/i.test(src);
+  const ext = (src) => {
+    const m = src.match(/^data:(?:image|video)\/([a-z0-9.+-]+)/i) || src.match(/\.([a-z0-9]+)(\?|$)/i);
+    const e = m ? m[1].toLowerCase() : 'webp';
+    return { jpeg: 'jpg', quicktime: 'mov' }[e] || e;
+  };
+  // Solo adjuntos propios del sitio o imágenes inline: nada de URLs externas
+  const safeSrc = (src) => (/^\/api\/media\/[a-z0-9]{12}\.[a-z0-9]+$/.test(src) || /^data:image\/(webp|jpeg|png|gif);base64,/.test(src) ? src : null);
 
   function initials(name) {
     const p = String(name || '').trim().split(/\s+/).filter(Boolean);
@@ -20,94 +32,121 @@
   }
   function when(ts) {
     const s = Math.round((Date.now() - ts) / 1000);
-    if (s < 60) return 'recién';
+    if (s < 60) return t('c.now');
     const m = Math.round(s / 60);
-    if (m < 60) return `hace ${m} min`;
+    if (m < 60) return t('c.min', { n: m });
     const h = Math.round(m / 60);
-    if (h < 24) return `hace ${h} h`;
-    return new Date(ts).toLocaleDateString('es-AR', { day: 'numeric', month: 'short', year: 'numeric' });
+    if (h < 24) return t('c.hours', { n: h });
+    const lang = window.i18n && window.i18n.lang === 'en' ? 'en-US' : 'es-AR';
+    return new Date(ts).toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric' });
   }
 
-  function showError(msg) {
-    card.className = 'card';
-    card.innerHTML = `<h1 class="title">No encontramos este comentario</h1><p class="muted">${esc(msg)}</p>`;
-    document.title = 'Comentario no disponible · Comentalo';
+  function showError() {
+    card.className = 'card pad';
+    card.innerHTML = `<h1 class="title">${esc(t('c.notFound'))}</h1>
+      <p class="muted">${esc(t(error))}</p>
+      <p class="cta-row"><a class="btn-ghost" href="/">Comentalo</a></p>`;
+    document.title = t('c.notFound') + ' · Comentalo';
   }
 
   async function load() {
-    if (!id) return showError('El link está incompleto.');
+    if (!id) {
+      error = 'c.err.incomplete';
+      return showError();
+    }
     let res;
     try {
       res = await fetch(`/api/c/${encodeURIComponent(id)}`);
     } catch (_) {
-      return showError('No hay conexión. Revisá tu internet y volvé a cargar la página.');
+      error = 'c.err.offline';
+      return showError();
     }
-    const data = await res.json().catch(() => null);
-    if (!res.ok || !data) return showError((data && data.error) || 'Puede que quien lo compartió lo haya dejado de compartir.');
-    render(data);
+    const d = await res.json().catch(() => null);
+    if (!res.ok || !d) {
+      error = 'c.err.gone';
+      return showError();
+    }
+    data = d;
+    render();
   }
 
-  function render(d) {
+  function render() {
+    if (error) return showError();
+    if (!data) return;
+    const d = data;
     const first = d.comments[0] || {};
-    document.title = `${first.author || 'Alguien'} comentó en ${pretty(d.url)} · Comentalo`;
+    document.title = t('c.titleFor', { author: first.author || t('c.someone'), where: pretty(d.url) });
     const openUrl = d.url.split('#')[0] + '#comentalo=' + d.id;
 
     card.className = 'card';
     card.innerHTML = `
       <div class="head">
-        <h1 class="title">Comentario <span class="num">#${d.n}</span>${d.resolved ? '<span class="badge">Resuelto</span>' : ''}</h1>
-        <p class="where">en <a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(pretty(d.url))}</a></p>
+        <h1 class="title">${esc(t('c.comment'))} <span class="num">#${d.n}</span>${d.resolved ? `<span class="badge">${esc(t('c.resolved'))}</span>` : ''}</h1>
+        <p class="where">${esc(t('c.on'))} <a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(pretty(d.url))}</a></p>
         ${d.title ? `<p class="page-title">${esc(d.title)}</p>` : ''}
       </div>
       <ol class="thread">
         ${d.comments
-          .map(
-            (c, ci) => `<li class="c">
+          .map((c, ci) => {
+            const media = (c.images || []).map(safeSrc).filter(Boolean);
+            return `<li class="c">
               <span class="avatar" aria-hidden="true">${esc(initials(c.author))}</span>
               <div class="main">
                 <p class="who"><strong>${esc(c.author)}</strong> <span class="time">${when(c.createdAt)}</span></p>
                 ${c.text ? `<p class="text">${esc(c.text)}</p>` : ''}
                 ${
-                  c.images && c.images.length
-                    ? `<div class="imgs${c.images.length > 1 ? ' many' : ''}">${c.images
-                        .map(
-                          (src, i) =>
-                            `<button type="button" data-img="${ci}:${i}" aria-label="Ver imagen ${i + 1} en grande"><img src="${src}" alt="Imagen ${i + 1} del comentario de ${esc(c.author)}"></button>`
-                        )
+                  media.length
+                    ? `<div class="imgs${media.length > 1 ? ' many' : ''}">${media
+                        .map((src, i) => {
+                          const v = isVideo(src);
+                          const label = t(v ? 'c.video' : 'c.image', { n: i + 1, author: c.author });
+                          const tag = v
+                            ? `<video src="${src}" muted loop autoplay playsinline preload="metadata" aria-label="${esc(label)}"></video><span class="tag">▶ VIDEO</span>`
+                            : `<img src="${src}" alt="${esc(label)}" loading="lazy">${ext(src) === 'gif' ? '<span class="tag">GIF</span>' : ''}`;
+                          return `<button type="button" data-img="${ci}:${i}" aria-label="${esc(t('c.view', { kind: t(v ? 'c.kind.video' : 'c.kind.image'), n: i + 1 }))}">${tag}</button>`;
+                        })
                         .join('')}</div>`
                     : ''
                 }
               </div>
-            </li>`
-          )
+            </li>`;
+          })
           .join('')}
       </ol>
       <div class="actions">
-        <a class="btn" href="${esc(openUrl)}">Ver en la página</a>
-        <p class="hint">Si tenés la extensión <strong>Comentalo</strong> en Chrome, vas a ver el comentario marcado sobre la web.</p>
+        <p class="cta-row left">
+          <a class="btn" href="${esc(openUrl)}">${esc(t('c.open'))}</a>
+          <a class="btn-ghost" href="/instalar">${esc(t('c.install'))}</a>
+        </p>
+        <p class="hint">${esc(t('c.hint'))}</p>
       </div>`;
 
     card.querySelectorAll('[data-img]').forEach((b) =>
       b.addEventListener('click', () => {
         const [ci, i] = b.dataset.img.split(':').map(Number);
-        openLightbox(d.comments[ci].images[i], b);
+        const media = (d.comments[ci].images || []).map(safeSrc).filter(Boolean);
+        openLightbox(media[i], b);
       })
     );
   }
 
-  // Imagen en grande
+  // Adjunto en grande
   const lb = $('lightbox');
   let lastFocus = null;
   function openLightbox(src, from) {
+    if (!src) return;
     lastFocus = from;
-    $('lb-img').src = src;
+    $('lb-media').innerHTML = isVideo(src)
+      ? `<video src="${src}" controls autoplay loop playsinline></video>`
+      : `<img src="${src}" alt="">`;
     $('lb-download').href = src;
-    $('lb-download').download = `comentalo-${id}.${src.startsWith('data:image/png') ? 'png' : src.startsWith('data:image/jpeg') ? 'jpg' : 'webp'}`;
+    $('lb-download').download = `comentalo-${id}.${ext(src)}`;
     lb.hidden = false;
     $('lb-close').focus();
   }
   function closeLightbox() {
     lb.hidden = true;
+    $('lb-media').innerHTML = '';
     if (lastFocus) lastFocus.focus();
   }
   $('lb-close').addEventListener('click', closeLightbox);
@@ -118,5 +157,6 @@
     if (e.key === 'Escape' && !lb.hidden) closeLightbox();
   });
 
+  if (window.i18n) window.i18n.onChange(render);
   load();
 })();

@@ -1,29 +1,89 @@
 <!doctype html>
-<html lang="es">
+<html lang="es-AR">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Comentalo · Comentarios tipo Figma en cualquier web</title>
-  <meta name="description" content="Extensión de Chrome para dejar comentarios sobre cualquier página web y compartirlos con un link.">
+  <meta name="description" content="Extensión de Chrome para dejar comentarios, capturas, GIF y videos sobre cualquier página web, y compartirlos con un link.">
+  <meta name="author" content="Mapa Bianchi">
+  <meta name="theme-color" content="#0A6FC0">
+  <link rel="canonical" href="https://comentalo.netlify.app/">
+
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Comentalo">
+  <meta property="og:url" content="https://comentalo.netlify.app/">
+  <meta property="og:title" content="Comentalo · Comentarios tipo Figma en cualquier web">
+  <meta property="og:description" content="Dejá comentarios, capturas, GIF y videos sobre cualquier página web, y compartilos con un link.">
+  <meta property="og:image" content="https://comentalo.netlify.app/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Comentalo: un comentario con un pin azul sobre una página web.">
+  <meta property="og:locale" content="es_AR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Comentalo · Comentarios tipo Figma en cualquier web">
+  <meta name="twitter:description" content="Dejá comentarios, capturas, GIF y videos sobre cualquier página web, y compartilos con un link.">
+  <meta name="twitter:image" content="https://comentalo.netlify.app/og-image.png">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Comentalo",
+    "url": "https://comentalo.netlify.app/",
+    "applicationCategory": "BrowserApplication",
+    "operatingSystem": "Chrome",
+    "description": "Extensión de Chrome para dejar comentarios tipo Figma, capturas, GIF y videos sobre cualquier página web, y compartirlos con un link.",
+    "inLanguage": ["es", "en"],
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "author": { "@type": "Person", "name": "Mapa Bianchi", "url": "https://mapabianchi.online" },
+    "image": "https://comentalo.netlify.app/og-image.png"
+  }
+  </script>
+
   <link rel="stylesheet" href="/styles.css">
+  <script src="/i18n.js" defer></script>
 </head>
-<body>
+<body data-page="home">
+  <a class="skip" href="#main" data-i18n="skip">Saltar al contenido</a>
+
   <header class="top">
     <a class="brand" href="/"><img src="/favicon.svg" alt="" width="24" height="24"> Comentalo</a>
-  </header>
-  <main class="wrap">
-    <section class="hero">
-      <img src="/favicon.svg" alt="" width="56" height="56">
-      <h1>Comentarios tipo Figma en cualquier web</h1>
-      <p>Una extensión de Chrome para dejar notas sobre cualquier página y compartirlas con un link.</p>
-    </section>
-    <div class="steps">
-      <div class="step"><strong>Comentá</strong><span>Apretá <kbd>⌥ Option</kbd> + <kbd>C</kbd>, hacé clic en la página y escribí. Podés sumar capturas e imágenes.</span></div>
-      <div class="step"><strong>Guardá</strong><span>Los comentarios quedan en tu navegador y vuelven a aparecer cada vez que entrás a esa página.</span></div>
-      <div class="step"><strong>Compartí</strong><span>Desde el menú ··· copiás el link de un comentario y se lo mandás a quien quieras.</span></div>
+    <div class="lang" role="group" aria-label="Idioma" data-i18n-attr="aria-label:lang.label">
+      <button type="button" data-lang="es" aria-pressed="true" lang="es">ES</button>
+      <button type="button" data-lang="en" aria-pressed="false" lang="en">EN</button>
     </div>
+  </header>
+
+  <main id="main" class="wrap" tabindex="-1">
+    <section class="hero" aria-labelledby="h1">
+      <img src="/favicon.svg" alt="" width="64" height="64">
+      <h1 id="h1" data-i18n="home.h1">Comentarios tipo Figma en cualquier web</h1>
+      <p class="lead" data-i18n="home.lead">Una extensión de Chrome para dejar notas sobre cualquier página, con capturas, GIF y videos, y compartirlas con un link.</p>
+      <p class="cta-row">
+        <a class="btn" href="/instalar" data-i18n="cta.install">Instalar la extensión</a>
+        <a class="btn-ghost" href="#como-funciona" data-i18n="cta.how">Cómo funciona</a>
+      </p>
+      <p class="small" data-i18n="home.note">Gratis · Para Chrome en Mac y Windows</p>
+    </section>
+
+    <section id="como-funciona" aria-labelledby="h-how">
+      <h2 id="h-how" class="section-title" data-i18n="home.how">Cómo funciona</h2>
+      <ol class="steps">
+        <li class="step"><h3 data-i18n="home.s1.t">Comentá</h3><p data-i18n-html="home.s1.d">Apretá <kbd>⌥ Option</kbd> + <kbd>C</kbd> (<kbd>Alt</kbd> + <kbd>C</kbd> en Windows), hacé clic en la página y escribí.</p></li>
+        <li class="step"><h3 data-i18n="home.s2.t">Mostrá</h3><p data-i18n="home.s2.d">Sumá capturas de pantalla, GIF o un video corto de la pestaña para mostrar una animación o un error.</p></li>
+        <li class="step"><h3 data-i18n="home.s3.t">Guardá</h3><p data-i18n="home.s3.d">Los comentarios quedan en tu navegador y vuelven a aparecer cada vez que entrás a esa página.</p></li>
+        <li class="step"><h3 data-i18n="home.s4.t">Compartí</h3><p data-i18n="home.s4.d">Desde el menú ··· copiás el link de un comentario y se lo mandás a quien quieras.</p></li>
+      </ol>
+      <p class="cta-row center"><a class="btn" href="/instalar" data-i18n="cta.install">Instalar la extensión</a></p>
+    </section>
   </main>
-  <footer class="foot">Diseñado por Mapa Bianchi</footer>
+
+  <footer class="foot"><span data-i18n="footer.by">Diseñado por</span> <a href="https://mapabianchi.online" rel="author">Mapa Bianchi</a></footer>
 </body>
 </html>

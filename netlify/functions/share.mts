@@ -5,13 +5,82 @@ import type { Config, Context } from "@netlify/functions"
 //  POST   /api/share        crea o actualiza un comentario compartido
 //  GET    /api/c/:id        devuelve el comentario (público, solo lectura)
 //  DELETE /api/c/:id        deja de compartir (requiere el token de quien lo compartió)
+//  POST   /api/media        sube un adjunto (imagen, GIF o video corto) y devuelve su ruta
+//  GET    /api/media/:file  devuelve el adjunto
 
 const store = () => getStore({ name: "shared-comments", consistency: "strong" })
 
 const MAX_COMMENTS = 200
 const MAX_TEXT = 5000
 const MAX_IMAGES_PER_COMMENT = 6
+// Adjuntos: rutas de /api/media (nuevo) o imágenes inline (comentarios compartidos con la versión 2.0)
+const MEDIA_PATH_RE = /^\/api\/media\/[a-z0-9]{12}\.(webp|jpg|png|gif|webm|mp4|mov)$/
 const IMAGE_RE = /^data:image\/(webp|jpeg|png|gif);base64,[A-Za-z0-9+/=]+$/
+const isMedia = (s: unknown) => typeof s === "string" && (MEDIA_PATH_RE.test(s) || (s.length < 3_000_000 && IMAGE_RE.test(s)))
+
+const media = () => getStore({ name: "shared-media", consistency: "strong" })
+const MAX_MEDIA_BYTES = Math.floor(4.4 * 1024 * 1024)
+const MEDIA_TYPES: Record<string, string> = {
+  "image/webp": "webp",
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/gif": "gif",
+  "video/webm": "webm",
+  "video/mp4": "mp4",
+  "video/quicktime": "mov",
+}
+const EXT_TYPES = Object.fromEntries(Object.entries(MEDIA_TYPES).map(([t, e]) => [e, t]))
+
+async function handleUpload(req: Request) {
+  const type = (req.headers.get("content-type") || "").split(";")[0].trim().toLowerCase()
+  const ext = MEDIA_TYPES[type]
+  if (!ext) return json({ error: "Ese tipo de archivo no se puede compartir." }, 415)
+  const buf = await req.arrayBuffer()
+  if (!buf.byteLength) return json({ error: "El archivo está vacío." }, 400)
+  if (buf.byteLength > MAX_MEDIA_BYTES) return json({ error: "El archivo es demasiado grande para compartir (máximo 4 MB)." }, 413)
+  for (let i = 0; i < 5; i++) {
+    const file = `${randomId(12)}.${ext}`
+    const { modified } = await media().set(`m/${file}`, buf, { metadata: { type, size: buf.byteLength }, onlyIfNew: true })
+    if (modified) return json({ path: `/api/media/${file}` }, 201)
+  }
+  return json({ error: "No se pudo guardar el archivo." }, 500)
+}
+
+async function handleMedia(req: Request, file: string) {
+  if (!/^[a-z0-9]{12}\.(webp|jpg|png|gif|webm|mp4|mov)$/.test(file)) return new Response("No encontrado", { status: 404 })
+  const data = await media().get(`m/${file}`, { type: "arrayBuffer" })
+  if (!data) return new Response("No encontrado", { status: 404 })
+  const type = EXT_TYPES[file.split(".").pop() as string]
+  const total = data.byteLength
+  const headers: Record<string, string> = {
+    "content-type": type,
+    "accept-ranges": "bytes",
+    "cache-control": "public, max-age=31536000, immutable",
+    "x-content-type-options": "nosniff",
+    "access-control-allow-origin": "*",
+  }
+  // Rangos de bytes: Safari los necesita para reproducir videos
+  const range = req.headers.get("range")
+  const m = range && range.match(/^bytes=(\d*)-(\d*)$/)
+  if (m && (m[1] || m[2])) {
+    let start = m[1] ? parseInt(m[1], 10) : total - parseInt(m[2], 10)
+    let end = m[1] && m[2] ? parseInt(m[2], 10) : total - 1
+    start = Math.max(0, start)
+    end = Math.min(total - 1, end)
+    if (start > end) return new Response(null, { status: 416, headers: { "content-range": `bytes */${total}` } })
+    return new Response(data.slice(start, end + 1), {
+      status: 206,
+      headers: { ...headers, "content-range": `bytes ${start}-${end}/${total}`, "content-length": String(end - start + 1) },
+    })
+  }
+  return new Response(data, { headers: { ...headers, "content-length": String(total) } })
+}
+
+async function deleteMediaOf(data: any) {
+  const files = new Set<string>()
+  for (const c of data?.comments || []) for (const src of c.images || []) if (MEDIA_PATH_RE.test(src)) files.add(src.split("/").pop())
+  await Promise.all([...files].map((f) => media().delete(`m/${f}`).catch(() => {})))
+}
 
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -47,7 +116,7 @@ function cleanThread(t: any) {
     author: str(c?.author, 60) || "Alguien",
     text: str(c?.text, MAX_TEXT),
     images: Array.isArray(c?.images)
-      ? c.images.filter((s: unknown) => typeof s === "string" && IMAGE_RE.test(s)).slice(0, MAX_IMAGES_PER_COMMENT)
+      ? c.images.filter(isMedia).slice(0, MAX_IMAGES_PER_COMMENT)
       : [],
     createdAt: num(c?.createdAt) || Date.now(),
   }))
@@ -113,6 +182,7 @@ async function handleComment(req: Request, id: string) {
     const token = req.headers.get("x-comentalo-token") || ""
     if (data.tokenHash !== (await sha256(token))) return json({ error: "No autorizado." }, 403)
     await s.delete(`c/${id}`)
+    await deleteMediaOf(data)
     return json({ ok: true })
   }
 
@@ -121,12 +191,16 @@ async function handleComment(req: Request, id: string) {
 }
 
 export default async (req: Request, context: Context) => {
+  if (context.params.file) return handleMedia(req, context.params.file)
+  if (new URL(req.url).pathname === "/api/media") {
+    return req.method === "POST" ? handleUpload(req) : json({ error: "Método no permitido." }, 405)
+  }
   if (context.params.id) return handleComment(req, context.params.id)
   if (req.method === "POST") return handleShare(req)
   return json({ error: "Método no permitido." }, 405)
 }
 
 export const config: Config = {
-  path: ["/api/share", "/api/c/:id"],
+  path: ["/api/share", "/api/c/:id", "/api/media", "/api/media/:file"],
   method: ["GET", "POST", "DELETE"],
 }

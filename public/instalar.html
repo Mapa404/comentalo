@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Instalá Comentalo · Extensión de Chrome</title>
+  <meta name="description" content="Cómo instalar Comentalo en Chrome en un minuto: descargá el archivo, activá el modo de desarrollador y cargá la carpeta.">
+  <meta name="author" content="Mapa Bianchi">
+  <meta name="theme-color" content="#0A6FC0">
+  <link rel="canonical" href="https://comentalo.netlify.app/instalar">
+
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Comentalo">
+  <meta property="og:url" content="https://comentalo.netlify.app/instalar">
+  <meta property="og:title" content="Instalá Comentalo · Extensión de Chrome">
+  <meta property="og:description" content="Comentarios tipo Figma en cualquier web. Se instala en Chrome en un minuto.">
+  <meta property="og:image" content="https://comentalo.netlify.app/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Comentalo: un comentario con un pin azul sobre una página web.">
+  <meta property="og:locale" content="es_AR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Instalá Comentalo · Extensión de Chrome">
+  <meta name="twitter:description" content="Comentarios tipo Figma en cualquier web. Se instala en Chrome en un minuto.">
+  <meta name="twitter:image" content="https://comentalo.netlify.app/og-image.png">
+
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/i18n.js" defer></script>
+</head>
+<body data-page="install">
+  <a class="skip" href="#main" data-i18n="skip">Saltar al contenido</a>
+
+  <header class="top">
+    <a class="brand" href="/"><img src="/favicon.svg" alt="" width="24" height="24"> Comentalo</a>
+    <div class="lang" role="group" aria-label="Idioma" data-i18n-attr="aria-label:lang.label">
+      <button type="button" data-lang="es" aria-pressed="true" lang="es">ES</button>
+      <button type="button" data-lang="en" aria-pressed="false" lang="en">EN</button>
+    </div>
+  </header>
+
+  <main id="main" class="wrap" tabindex="-1">
+    <section class="hero compact" aria-labelledby="h1">
+      <h1 id="h1" data-i18n="install.h1">Instalá Comentalo</h1>
+      <p class="lead" data-i18n="install.lead">Todavía no está en la Chrome Web Store, así que se instala a mano. Tarda un minuto.</p>
+      <p class="cta-row">
+        <a class="btn" href="/comentalo.zip" download>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+          <span data-i18n="install.download">Descargar Comentalo</span>
+        </a>
+      </p>
+      <p class="small" data-i18n="install.version">Versión 2.2 · archivo ZIP</p>
+    </section>
+
+    <section class="card pad" aria-labelledby="h-steps">
+      <h2 id="h-steps" class="card-title" data-i18n="install.steps">Pasos</h2>
+      <ol class="install-steps">
+        <li data-i18n-html="install.1">Descomprimí el archivo que descargaste. Queda una carpeta llamada <strong>comentalo</strong>.</li>
+        <li>
+          <span data-i18n="install.2">En Chrome, abrí la página de extensiones:</span>
+          <span class="copy-row">
+            <code id="ext-url">chrome://extensions</code>
+            <button type="button" class="btn-small" id="copy" data-i18n="install.copy">Copiar</button>
+          </span>
+          <span class="small block" data-i18n="install.2b">Pegala en la barra de direcciones y apretá Enter.</span>
+        </li>
+        <li data-i18n-html="install.3">Activá el <strong>Modo de desarrollador</strong>, arriba a la derecha.</li>
+        <li data-i18n-html="install.4">Tocá <strong>Cargar descomprimida</strong> y elegí la carpeta <strong>comentalo</strong>.</li>
+        <li data-i18n-html="install.5">Listo. Entrá a cualquier web y apretá <kbd>⌥ Option</kbd> + <kbd>C</kbd> para comentar.</li>
+      </ol>
+      <p class="status" id="copy-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="card pad" aria-labelledby="h-update">
+      <h2 id="h-update" class="card-title" data-i18n="install.update.h">¿Ya la tenías instalada?</h2>
+      <p class="muted" data-i18n="install.update.d">Para actualizarla, reemplazá la carpeta por la nueva y tocá el ícono de recargar en Comentalo, dentro de chrome://extensions. Tus comentarios se mantienen. No la elimines: si la quitás de Chrome, se borran los comentarios guardados.</p>
+    </section>
+  </main>
+
+  <footer class="foot"><span data-i18n="footer.by">Diseñado por</span> <a href="https://mapabianchi.online" rel="author">Mapa Bianchi</a></footer>
+
+  <script>
+    document.getElementById('copy').addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      try {
+        await navigator.clipboard.writeText('chrome://extensions');
+        btn.textContent = window.i18n ? i18n.t('install.copied') : 'Copiado';
+        setTimeout(() => (btn.textContent = window.i18n ? i18n.t('install.copy') : 'Copiar'), 1800);
+      } catch (_) {
+        const r = document.createRange();
+        r.selectNodeContents(document.getElementById('ext-url'));
+        getSelection().removeAllRanges();
+        getSelection().addRange(r);
+      }
+    });
+  </script>
+</body>
+</html>

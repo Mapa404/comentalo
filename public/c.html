@@ -1,38 +1,64 @@
 <!doctype html>
-<html lang="es">
+<html lang="es-AR">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Comentario compartido · Comentalo</title>
   <meta name="description" content="Un comentario sobre una página web, compartido con Comentalo.">
   <meta name="robots" content="noindex">
+  <meta name="author" content="Mapa Bianchi">
+  <meta name="theme-color" content="#0A6FC0">
+
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Comentalo">
   <meta property="og:title" content="Te compartieron un comentario">
   <meta property="og:description" content="Abrilo para ver el comentario y la página a la que se refiere.">
-  <meta property="og:type" content="website">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <meta property="og:image" content="https://comentalo.netlify.app/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Comentalo: un comentario con un pin azul sobre una página web.">
+  <meta property="og:locale" content="es_AR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Te compartieron un comentario">
+  <meta name="twitter:description" content="Abrilo para ver el comentario y la página a la que se refiere.">
+  <meta name="twitter:image" content="https://comentalo.netlify.app/og-image.png">
+
   <link rel="stylesheet" href="/styles.css">
+  <script src="/i18n.js" defer></script>
 </head>
-<body>
+<body data-page="c">
+  <a class="skip" href="#main" data-i18n="skip">Saltar al contenido</a>
+
   <header class="top">
     <a class="brand" href="/"><img src="/favicon.svg" alt="" width="24" height="24"> Comentalo</a>
+    <div class="lang" role="group" aria-label="Idioma" data-i18n-attr="aria-label:lang.label">
+      <button type="button" data-lang="es" aria-pressed="true" lang="es">ES</button>
+      <button type="button" data-lang="en" aria-pressed="false" lang="en">EN</button>
+    </div>
   </header>
 
-  <main id="main" class="wrap" aria-live="polite">
+  <main id="main" class="wrap" tabindex="-1" aria-live="polite">
     <div class="card loading" id="card">
-      <p class="muted">Cargando comentario…</p>
+      <p class="muted" data-i18n="c.loading">Cargando comentario…</p>
     </div>
   </main>
 
-  <footer class="foot">Diseñado por Mapa Bianchi</footer>
+  <footer class="foot"><span data-i18n="footer.by">Diseñado por</span> <a href="https://mapabianchi.online" rel="author">Mapa Bianchi</a></footer>
 
-  <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Imagen del comentario">
-    <img id="lb-img" alt="">
+  <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Adjunto del comentario" data-i18n-attr="aria-label:c.lb">
+    <div id="lb-media"></div>
     <div class="lb-bar">
-      <a id="lb-download" download>Descargar</a>
-      <button type="button" id="lb-close">Cerrar</button>
+      <a id="lb-download" download data-i18n="c.download">Descargar</a>
+      <button type="button" id="lb-close" data-i18n="c.close">Cerrar</button>
     </div>
   </div>
 
-  <script src="/c.js"></script>
+  <script src="/c.js" defer></script>
 </body>
 </html>

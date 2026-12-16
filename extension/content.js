@@ -135,7 +135,8 @@
     .atts { display: flex; flex-wrap: wrap; gap: 6px; }
     .atts[hidden] { display: none; }
     .att { position: relative; width: 64px; height: 48px; border-radius: 6px; overflow: hidden; background: #f2f2f2; box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
-    .att img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .att img, .att video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .att .kind { position: absolute; left: 3px; bottom: 3px; font-size: 9px; font-weight: 700; color: #fff; background: rgba(30,30,30,.75); border-radius: 4px; padding: 0 4px; }
     .att button {
       all: unset; position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 50%;
       background: rgba(30,30,30,.8); color: #fff; font-size: 11px; display: grid; place-items: center; cursor: pointer;
@@ -144,13 +145,23 @@
     .imgs { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 8px; }
     .imgs button { all: unset; cursor: zoom-in; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px rgba(0,0,0,.1); }
     .imgs button:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 2px; }
-    .imgs img { display: block; max-width: 248px; max-height: 160px; }
-    .imgs.many img { width: 120px; height: 80px; object-fit: cover; }
+    .imgs img, .imgs video { display: block; max-width: 248px; max-height: 160px; }
+    .imgs button { position: relative; }
+    .imgs .play { position: absolute; left: 6px; bottom: 6px; font-size: 10px; font-weight: 700; color: #fff; background: rgba(30,30,30,.75); border-radius: 4px; padding: 1px 5px; }
+    .rec-bar {
+      position: fixed; left: 50%; top: 14px; transform: translateX(-50%); pointer-events: auto;
+      display: flex; align-items: center; gap: 10px; padding: 9px 16px; border-radius: 999px;
+      background: #1e1e1e; color: #fff; font-size: 13px; box-shadow: 0 6px 24px rgba(0,0,0,.3);
+    }
+    .rec-bar .dot { width: 10px; height: 10px; border-radius: 50%; background: #E5484D; animation: comentalo-pulse 1s infinite; }
+    .rec-bar kbd { background: rgba(255,255,255,.15); border-color: transparent; color: #fff; }
+    @keyframes comentalo-pulse { 50% { opacity: .35; } }
+    .imgs.many img, .imgs.many video { width: 120px; height: 80px; object-fit: cover; }
     .lightbox {
       position: fixed; inset: 0; background: rgba(15,15,15,.82); pointer-events: auto;
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 32px;
     }
-    .lightbox img { max-width: 100%; max-height: calc(100% - 56px); border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,.4); background: #fff; }
+    .lightbox img, .lightbox video { max-width: 100%; max-height: calc(100% - 56px); border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,.4); background: #fff; }
     .lb-bar { display: flex; gap: 8px; }
     .lb-bar a, .lb-bar button {
       all: unset; cursor: pointer; padding: 7px 14px; border-radius: 999px; font-size: 13px;
@@ -341,6 +352,8 @@
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   const IMAGE_SVG =
     '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.7"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4.5 4"/></svg>';
+  const REC_SVG =
+    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/><circle cx="9.5" cy="12" r="2.2" fill="#E5484D" stroke="none"/></svg>';
   const CAMERA_SVG =
     '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 8.5A2 2 0 0 1 6 6.5h1.8l1.4-2h5.6l1.4 2H18a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.4"/></svg>';
   const LINK_SVG =
@@ -409,11 +422,29 @@
     return state.threads.find((x) => x.id === id) || state.remote.find((x) => x.id === id);
   }
 
+  // Adjuntos: data: URLs (guardados en el navegador) o links de comentalo.netlify.app (compartidos)
+  function isVideo(src) {
+    return /^data:video\//.test(src) || /\.(webm|mp4|mov)(\?|$)/i.test(src);
+  }
+  function mediaExt(src) {
+    const m = src.match(/^data:(?:image|video)\/([a-z0-9+.-]+)/i) || src.match(/\.([a-z0-9]+)(\?|$)/i);
+    const t = m ? m[1].toLowerCase() : 'webp';
+    return { jpeg: 'jpg', quicktime: 'mov', 'svg+xml': 'svg' }[t] || t;
+  }
+  function mediaHTML(src, cls, label) {
+    return isVideo(src)
+      ? `<video class="${cls}" src="${src}" muted loop autoplay playsinline preload="metadata" aria-label="${label}"></video>`
+      : `<img class="${cls}" src="${src}" alt="${label}">`;
+  }
+
   function snippetOf(c) {
     if (!c) return '';
     if (c.text) return c.text;
-    const n = (c.images || []).length;
-    return n ? (n === 1 ? '📷 Imagen' : `📷 ${n} imágenes`) : '';
+    const all = c.images || [];
+    const v = all.filter(isVideo).length;
+    const i = all.length - v;
+    if (v && !i) return v === 1 ? '🎬 Video' : `🎬 ${v} videos`;
+    return all.length ? (all.length === 1 ? '📷 Imagen' : `📷 ${all.length} adjuntos`) : '';
   }
 
   function threadUrl(t) {
@@ -724,6 +755,7 @@
         else setMode(!state.mode);
         return;
       }
+      if (state.recording) return;
       if (e.key === 'Escape' && state.lightbox) {
         e.stopPropagation();
         closeLightbox();
@@ -800,15 +832,17 @@
         <textarea rows="1" placeholder="${placeholder}" aria-label="${label}"></textarea>
         <span class="quick">
           <button class="tool" data-act="shot" title="Capturar la pantalla" aria-label="Adjuntar captura de la pantalla">${CAMERA_SVG}</button>
-          <button class="tool" data-act="pick" title="Adjuntar imagen (también podés pegarla con ⌘V)" aria-label="Adjuntar imagen">${IMAGE_SVG}</button>
+          <button class="tool" data-act="rec" title="Grabar un video corto de la pestaña (hasta 15 s)" aria-label="Grabar un video corto de la pestaña">${REC_SVG}</button>
+          <button class="tool" data-act="pick" title="Adjuntar imagen, GIF o video (también podés pegar con ⌘V)" aria-label="Adjuntar imagen, GIF o video">${IMAGE_SVG}</button>
         </span>
         <button class="send" disabled aria-label="Enviar">${SEND_SVG}</button>
         <div class="atts" hidden></div>
-        <input type="file" accept="image/*" multiple hidden>
+        <input type="file" accept="image/*,video/mp4,video/webm,video/quicktime" multiple hidden>
         <div class="tools">
           <button class="tool" data-act="emoji" title="Emoji" aria-label="Agregar emoji" aria-expanded="false">☺</button>
           <button class="tool" data-act="shot" title="Capturar la pantalla" aria-label="Adjuntar captura de la pantalla">${CAMERA_SVG}</button>
-          <button class="tool" data-act="pick" title="Adjuntar imagen (también podés pegarla con ⌘V)" aria-label="Adjuntar imagen">${IMAGE_SVG}</button>
+          <button class="tool" data-act="rec" title="Grabar un video corto de la pestaña (hasta 15 s)" aria-label="Grabar un video corto de la pestaña">${REC_SVG}</button>
+          <button class="tool" data-act="pick" title="Adjuntar imagen, GIF o video (también podés pegar con ⌘V)" aria-label="Adjuntar imagen, GIF o video">${IMAGE_SVG}</button>
           <span class="spacer"></span>
           <button class="send" disabled aria-label="Enviar">${SEND_SVG}</button>
         </div>
@@ -876,7 +910,7 @@
                 : `${c.text ? `<div class="text">${esc(c.text)}${c.editedAt ? ' <span class="edited">(editado)</span>' : ''}</div>` : ''}${
                     c.images && c.images.length
                       ? `<div class="imgs${c.images.length > 1 ? ' many' : ''}">${c.images
-                          .map((src, i) => `<button type="button" data-img="${c.id}:${i}" aria-label="Ver imagen ${i + 1} en grande"><img src="${src}" alt="Imagen ${i + 1} del comentario"></button>`)
+                          .map((src, i) => `<button type="button" data-img="${c.id}:${i}" aria-label="Ver ${isVideo(src) ? 'video' : 'imagen'} ${i + 1} en grande">${mediaHTML(src, '', `${isVideo(src) ? 'Video' : 'Imagen'} ${i + 1} del comentario`)}${isVideo(src) ? '<span class="play">▶ VIDEO</span>' : /gif$/.test(mediaExt(src)) ? '<span class="play">GIF</span>' : ''}</button>`)
                           .join('')}</div>`
                       : ''
                   }`;
@@ -924,7 +958,7 @@
       })
     );
     // Re-ubicar cuando cargan las imágenes
-    pop.querySelectorAll('.imgs img').forEach((img) => img.addEventListener('load', () => {
+    pop.querySelectorAll('.imgs img, .imgs video').forEach((img) => img.addEventListener(img.tagName === 'VIDEO' ? 'loadedmetadata' : 'load', () => {
       layout();
       const l = pop.querySelector('.list');
       if (l) l.scrollTop = l.scrollHeight;
@@ -1013,7 +1047,37 @@
     return res;
   }
 
-  function sharePayload(t) {
+  // Sube cada adjunto una sola vez y devuelve su link en comentalo.netlify.app
+  async function fingerprint(src) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(src));
+    return Array.from(new Uint8Array(buf).slice(0, 12), (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  async function uploadMedia(t, src) {
+    if (!src.startsWith('data:')) {
+      // Ya está en el servidor (por ejemplo, un comentario compartido que guardaste)
+      return src.startsWith(SHARE_BASE + '/api/media/') ? src.slice(SHARE_BASE.length) : null;
+    }
+    t.media = t.media || {};
+    const key = await fingerprint(src);
+    if (t.media[key]) return t.media[key];
+    const res = await chrome.runtime.sendMessage({ type: 'upload', dataUrl: src });
+    if (!res || res.status >= 400 || !res.data || !res.data.path) {
+      throw new Error((res && res.data && res.data.error) || (res && res.error) || 'No se pudo subir un adjunto.');
+    }
+    t.media[key] = res.data.path;
+    return res.data.path;
+  }
+
+  async function sharePayload(t) {
+    const comments = [];
+    for (const c of t.comments) {
+      const images = [];
+      for (const src of c.images || []) {
+        const path = await uploadMedia(t, src);
+        if (path) images.push(path);
+      }
+      comments.push({ author: c.author || state.name, text: c.text || '', images, createdAt: c.createdAt });
+    }
     return {
       thread: {
         n: t.n,
@@ -1025,22 +1089,14 @@
         pageX: t.pageX,
         pageY: t.pageY,
         resolved: !!t.resolved,
-        comments: t.comments.map((c) => ({
-          author: c.author || state.name,
-          text: c.text || '',
-          images: c.images || [],
-          createdAt: c.createdAt,
-        })),
+        comments,
       },
       ...(t.share ? { id: t.share.id, token: t.share.token } : {}),
     };
   }
 
   async function pushShare(t) {
-    const body = sharePayload(t);
-    if (JSON.stringify(body).length > 5_500_000) {
-      throw new Error('Este comentario tiene demasiadas imágenes para compartir. Probá sacando alguna.');
-    }
+    const body = await sharePayload(t);
     const res = await api('POST', '/api/share', body);
     if (res.status >= 400 || !res.data || !res.data.id) {
       throw new Error((res.data && res.data.error) || 'No se pudo compartir. Probá de nuevo.');
@@ -1115,7 +1171,11 @@
         pageX: (d.pin && d.pin.pageX) || 0,
         pageY: (d.pin && d.pin.pageY) || 0,
         createdAt: d.sharedAt || Date.now(),
-        comments: d.comments.map((c, i) => ({ id: `r${i}`, ...c })),
+        comments: d.comments.map((c, i) => ({
+          id: `r${i}`,
+          ...c,
+          images: (c.images || []).map((src) => (src.startsWith('/api/media/') ? SHARE_BASE + src : src)),
+        })),
       };
       state.remote.push(t);
       focusThread(t.id);
@@ -1239,7 +1299,8 @@
       images.forEach((src, i) => {
         const d = document.createElement('div');
         d.className = 'att';
-        d.innerHTML = `<img src="${src}" alt="Imagen adjunta ${i + 1}"><button type="button" aria-label="Quitar imagen ${i + 1}">✕</button>`;
+        const kind = isVideo(src) ? 'VIDEO' : /gif$/.test(mediaExt(src)) ? 'GIF' : '';
+        d.innerHTML = `${mediaHTML(src, '', `Adjunto ${i + 1}`)}${kind ? `<span class="kind">${kind}</span>` : ''}<button type="button" aria-label="Quitar adjunto ${i + 1}">✕</button>`;
         d.querySelector('button').addEventListener('click', () => {
           images.splice(i, 1);
           drawAtts();
@@ -1262,7 +1323,8 @@
         const src = await promise;
         if (src) images.push(src);
       } catch (err) {
-        showToast(err && err.message ? esc(err.message) : 'No se pudo agregar la imagen', 2500);
+        if (err && err.name === 'NotAllowedError') showToast('Grabación cancelada', 1800);
+        else showToast(err && err.message ? esc(err.message) : 'No se pudo agregar el adjunto', 3000);
       }
       pending--;
       drawAtts();
@@ -1271,9 +1333,10 @@
     }
 
     function addFiles(files) {
-      Array.from(files || [])
-        .filter((f) => f.type.startsWith('image/'))
-        .forEach((f) => addImage(compressImage(f)));
+      Array.from(files || []).forEach((f) => {
+        if (f.type === 'image/gif' || f.type.startsWith('video/')) addImage(readMedia(f));
+        else if (f.type.startsWith('image/')) addImage(compressImage(f));
+      });
     }
 
     ta.addEventListener('input', update);
@@ -1294,7 +1357,7 @@
     // Pegar una imagen (por ejemplo, un screenshot copiado con Cmd+Ctrl+Shift+4)
     ta.addEventListener('paste', (e) => {
       e.stopPropagation();
-      const files = Array.from((e.clipboardData && e.clipboardData.files) || []).filter((f) => f.type.startsWith('image/'));
+      const files = Array.from((e.clipboardData && e.clipboardData.files) || []).filter((f) => /^(image|video)\//.test(f.type));
       if (files.length) {
         e.preventDefault();
         addFiles(files);
@@ -1323,6 +1386,12 @@
       fileIn.value = '';
     });
     box.querySelectorAll('[data-act="shot"]').forEach((b) => b.addEventListener('click', () => addImage(captureScreen())));
+    box.querySelectorAll('[data-act="rec"]').forEach((b) =>
+      b.addEventListener('click', () => {
+        if (state.recording) return;
+        addImage(recordTab());
+      })
+    );
 
     emojiBtn.addEventListener('click', () => {
       const open = box.querySelector('.emojis');
@@ -1442,14 +1511,132 @@
     return toDataURL(c);
   }
 
+  // GIF y videos se guardan tal cual, para no perder la animación
+  const MAX_MEDIA_BYTES = 12 * 1024 * 1024;
+  function readMedia(file) {
+    return new Promise((res, rej) => {
+      if (file.size > MAX_MEDIA_BYTES) {
+        rej(new Error(`El archivo pesa ${(file.size / 1048576).toFixed(1)} MB. El máximo es 12 MB: probá con un video más corto.`));
+        return;
+      }
+      const r = new FileReader();
+      r.onload = () => res(r.result);
+      r.onerror = () => rej(new Error('No se pudo leer el archivo'));
+      r.readAsDataURL(file);
+    });
+  }
+
+  // Graba un video corto de la pestaña (sin los elementos de Comentalo)
+  const MAX_REC_SECONDS = 15;
+  async function recordTab() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia || !window.MediaRecorder) {
+      throw new Error('Este navegador no permite grabar la pestaña');
+    }
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: 30, width: { max: 1600 }, height: { max: 1000 } },
+        audio: false,
+        preferCurrentTab: true,
+        selfBrowserSurface: 'include',
+        surfaceSwitching: 'exclude',
+      });
+    } catch (err) {
+      if (err && err.name === 'NotAllowedError') throw err;
+      throw new Error('Esta página no permite grabar la pantalla. Podés grabar con la Mac (⌘⇧5) y arrastrar el video.');
+    }
+    const type = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t)) || '';
+    const rec = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), videoBitsPerSecond: 1_500_000 });
+    const chunks = [];
+    rec.ondataavailable = (e) => e.data && e.data.size && chunks.push(e.data);
+
+    // Ocultar pines, panel y cajas para que no salgan en el video; solo queda la barra de grabación
+    state.recording = true;
+    const hidden = [overlay, layer, popwrap, panel, tab];
+    hidden.forEach((el) => (el.style.visibility = 'hidden'));
+    toast.classList.remove('show');
+    const bar = document.createElement('div');
+    bar.className = 'rec-bar';
+    bar.setAttribute('role', 'status');
+    bar.setAttribute('aria-live', 'assertive');
+    root.appendChild(bar);
+    const say = (html) => (bar.innerHTML = html);
+
+    return new Promise((resolve, reject) => {
+      let timer;
+      let done = false;
+      const stop = () => {
+        if (rec.state !== 'inactive') rec.stop();
+        else finish();
+      };
+      const cleanup = () => {
+        clearInterval(timer);
+        stream.getTracks().forEach((tr) => tr.stop());
+        bar.remove();
+        hidden.forEach((el) => (el.style.visibility = ''));
+        state.recording = false;
+        window.removeEventListener('keydown', onKey, true);
+      };
+      const finish = () => {
+        if (done) return;
+        done = true;
+        cleanup();
+        reject(Object.assign(new Error('Grabación cancelada'), { name: 'NotAllowedError' }));
+      };
+      const onKey = (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          stop();
+        }
+      };
+      window.addEventListener('keydown', onKey, true);
+      stream.getVideoTracks()[0].addEventListener('ended', stop); // "Dejar de compartir" de Chrome
+      rec.onstop = async () => {
+        if (done) return;
+        done = true;
+        cleanup();
+        const blob = new Blob(chunks, { type: (rec.mimeType || 'video/webm').split(';')[0] });
+        if (!blob.size) return reject(new Error('La grabación quedó vacía'));
+        try {
+          resolve(await readMedia(blob));
+        } catch (err) {
+          reject(err);
+        }
+      };
+
+      // Cuenta regresiva; la barra desaparece antes de grabar para no salir en el video
+      let n = 3;
+      const tick = () => {
+        if (done) return;
+        if (n > 0) {
+          say(`<span class="dot" aria-hidden="true"></span>Empieza en ${n}… · Para terminar: <kbd>Esc</kbd> o “Dejar de compartir” · máx. ${MAX_REC_SECONDS} s`);
+          n--;
+          setTimeout(tick, 900);
+          return;
+        }
+        bar.style.visibility = 'hidden';
+        setTimeout(() => {
+          if (done) return;
+          rec.start(500);
+          const t0 = Date.now();
+          timer = setInterval(() => {
+            if ((Date.now() - t0) / 1000 >= MAX_REC_SECONDS) stop();
+          }, 250);
+        }, 150);
+      };
+      tick();
+    });
+  }
+
   function openLightbox(src) {
     closeLightbox();
     const lb = document.createElement('div');
     lb.className = 'lightbox';
     lb.setAttribute('role', 'dialog');
-    lb.setAttribute('aria-label', 'Imagen del comentario');
-    const ext = src.startsWith('data:image/webp') ? 'webp' : 'jpg';
-    lb.innerHTML = `<img src="${src}" alt="Imagen del comentario">
+    lb.setAttribute('aria-label', isVideo(src) ? 'Video del comentario' : 'Imagen del comentario');
+    const ext = mediaExt(src);
+    lb.innerHTML = `${isVideo(src) ? `<video src="${src}" controls autoplay loop playsinline></video>` : `<img src="${src}" alt="Imagen del comentario">`}
       <div class="lb-bar">
         <a href="${src}" download="comentalo-${new Date().toISOString().slice(0, 10)}.${ext}">Descargar</a>
         <button type="button">Cerrar</button>
