@@ -156,6 +156,29 @@
     .rec-bar .dot { width: 10px; height: 10px; border-radius: 50%; background: #E5484D; animation: comentalo-pulse 1s infinite; }
     .rec-bar kbd { background: rgba(255,255,255,.15); border-color: transparent; color: #fff; }
     @keyframes comentalo-pulse { 50% { opacity: .35; } }
+    .region { position: fixed; inset: 0; pointer-events: auto; cursor: crosshair; background: rgba(15,15,15,.28); touch-action: none; }
+    .region.dragging { background: transparent; }
+    .region-box {
+      position: fixed; border: 1.5px dashed #fff; outline: 1px solid rgba(0,0,0,.35);
+      box-shadow: 0 0 0 100vmax rgba(15,15,15,.32);
+    }
+    .region-box[hidden] { display: none; }
+    .region-size {
+      position: absolute; right: 0; bottom: -26px; font-size: 11px; font-weight: 600; color: #fff;
+      background: rgba(20,20,20,.85); border-radius: 4px; padding: 2px 6px; white-space: nowrap;
+    }
+    .region-hint {
+      position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); cursor: default;
+      display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; border-radius: 12px;
+      background: #1e1e1e; color: #fff; font-size: 13px; box-shadow: 0 8px 28px rgba(0,0,0,.35); white-space: nowrap;
+    }
+    .region-hint button {
+      all: unset; cursor: pointer; padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,.12); font-size: 12px; font-weight: 600;
+    }
+    .region-hint button:hover { background: rgba(255,255,255,.22); }
+    .region-hint button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    .region-hint kbd { background: rgba(255,255,255,.15); border-color: transparent; color: #fff; margin-left: 4px; }
+    .rec-frame { position: fixed; border: 3px solid #E5484D; border-radius: 4px; pointer-events: none; box-sizing: border-box; }
     .imgs.many img, .imgs.many video { width: 120px; height: 80px; object-fit: cover; }
     .lightbox {
       position: fixed; inset: 0; background: rgba(15,15,15,.82); pointer-events: auto;
@@ -755,7 +778,7 @@
         else setMode(!state.mode);
         return;
       }
-      if (state.recording) return;
+      if (state.recording || state.selecting) return;
       if (e.key === 'Escape' && state.lightbox) {
         e.stopPropagation();
         closeLightbox();
@@ -1458,45 +1481,143 @@
     }
   }
 
-  // Captura lo que se ve en pantalla (sin los elementos de Comentalo) y marca el pin
+  // ---------- Elegir una zona (como ⌘⇧4 / ⌘⇧5 en la Mac) ----------
+  // Devuelve {x, y, w, h} en píxeles de la ventana, o null para "toda la pestaña".
+  // Rechaza con NotAllowedError si se cancela.
+  function selectRegion(action) {
+    return new Promise((resolve, reject) => {
+      const sel = document.createElement('div');
+      sel.className = 'region';
+      sel.innerHTML = `
+        <div class="region-box" hidden><span class="region-size"></span></div>
+        <div class="region-hint" role="dialog" aria-label="Elegir zona">
+          <span>Arrastrá para elegir la zona ${action === 'rec' ? 'a grabar' : 'a capturar'}</span>
+          <button type="button" data-r="full">Toda la pestaña <kbd>Enter</kbd></button>
+          <button type="button" data-r="cancel">Cancelar <kbd>Esc</kbd></button>
+        </div>`;
+      root.appendChild(sel);
+      state.selecting = true;
+      const box = sel.querySelector('.region-box');
+      const size = sel.querySelector('.region-size');
+      const hint = sel.querySelector('.region-hint');
+      let start = null;
+      let rect = null;
+
+      const finish = (val, cancel) => {
+        window.removeEventListener('keydown', onKey, true);
+        sel.remove();
+        setTimeout(() => (state.selecting = false), 0);
+        if (cancel) reject(Object.assign(new Error('Cancelado'), { name: 'NotAllowedError' }));
+        else resolve(val);
+      };
+      const onKey = (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          finish(null, true);
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          e.stopPropagation();
+          finish(null);
+        }
+      };
+      window.addEventListener('keydown', onKey, true);
+      hint.querySelector('[data-r="full"]').addEventListener('click', () => finish(null));
+      hint.querySelector('[data-r="cancel"]').addEventListener('click', () => finish(null, true));
+      hint.addEventListener('pointerdown', (e) => e.stopPropagation());
+
+      const draw = () => {
+        box.hidden = false;
+        box.style.left = rect.x + 'px';
+        box.style.top = rect.y + 'px';
+        box.style.width = rect.w + 'px';
+        box.style.height = rect.h + 'px';
+        size.textContent = `${Math.round(rect.w)} × ${Math.round(rect.h)}`;
+        sel.classList.add('dragging');
+      };
+      sel.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        sel.setPointerCapture(e.pointerId);
+        start = { x: e.clientX, y: e.clientY };
+        rect = { x: start.x, y: start.y, w: 0, h: 0 };
+      });
+      sel.addEventListener('pointermove', (e) => {
+        if (!start) return;
+        const x = Math.max(0, Math.min(e.clientX, innerWidth));
+        const y = Math.max(0, Math.min(e.clientY, innerHeight));
+        rect = { x: Math.min(start.x, x), y: Math.min(start.y, y), w: Math.abs(x - start.x), h: Math.abs(y - start.y) };
+        draw();
+      });
+      sel.addEventListener('pointerup', () => {
+        if (!start) return;
+        start = null;
+        // Un clic sin arrastrar no elige nada: sigue esperando
+        if (!rect || rect.w < 24 || rect.h < 24) {
+          box.hidden = true;
+          sel.classList.remove('dragging');
+          return;
+        }
+        finish(rect);
+      });
+    });
+  }
+
+  function hideUI() {
+    const els = [overlay, layer, popwrap, panel, tab];
+    const prev = els.map((el) => el.style.visibility);
+    els.forEach((el) => (el.style.visibility = 'hidden'));
+    toast.classList.remove('show');
+    return () => els.forEach((el, i) => (el.style.visibility = prev[i]));
+  }
+
+  const nextFrame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 60))));
+
+  // Captura lo que se ve en pantalla (o una zona) sin los elementos de Comentalo, y marca el pin
   async function captureScreen() {
     const target = state.draft ? posOf(state.draft) : (() => {
       const t = findThread(state.openId);
       return t ? posOf(t) : null;
     })();
     const vw = window.innerWidth;
-    const prev = host.style.visibility;
-    host.style.visibility = 'hidden';
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 60))));
+    const vh = window.innerHeight;
+    const restore = hideUI();
+    let region;
     let res;
     try {
+      region = await selectRegion('shot');
+      await nextFrame();
       res = await chrome.runtime.sendMessage({ type: 'capture' });
     } finally {
-      host.style.visibility = prev;
+      restore();
     }
     if (!res || !res.dataUrl) throw new Error((res && res.error) || 'Chrome no permitió capturar esta pestaña');
 
     const img = await loadImg(res.dataUrl);
-    const scale = img.naturalWidth / vw;
-    const k = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+    const sx = img.naturalWidth / vw;
+    const sy = img.naturalHeight / vh;
+    const r = region || { x: 0, y: 0, w: vw, h: vh };
+    const srcW = r.w * sx;
+    const srcH = r.h * sy;
+    const k = Math.min(1, MAX_SIDE / Math.max(srcW, srcH));
     const c = document.createElement('canvas');
-    c.width = Math.round(img.naturalWidth * k);
-    c.height = Math.round(img.naturalHeight * k);
+    c.width = Math.round(srcW * k);
+    c.height = Math.round(srcH * k);
     const g = c.getContext('2d');
-    g.drawImage(img, 0, 0, c.width, c.height);
+    g.drawImage(img, r.x * sx, r.y * sy, srcW, srcH, 0, 0, c.width, c.height);
 
-    if (target) {
-      // Pin dibujado en la captura, con la misma forma que en la página
-      const s = scale * k;
-      const x = target.x * s;
-      const y = target.y * s;
-      const r = 14 * s;
+    // Pin dibujado en la captura, si cae dentro de la zona
+    if (target && target.x >= r.x && target.x <= r.x + r.w && target.y >= r.y && target.y <= r.y + r.h) {
+      const s = sx * k;
+      const x = (target.x - r.x) * s;
+      const y = (target.y - r.y) * s;
+      const rad = 14 * s;
       g.save();
-      g.translate(x, y - 2 * r);
+      g.translate(x, y - 2 * rad);
       g.beginPath();
-      g.moveTo(0, 2 * r);
-      g.lineTo(0, r);
-      g.arc(r, r, r, Math.PI, 0.5 * Math.PI, false);
+      g.moveTo(0, 2 * rad);
+      g.lineTo(0, rad);
+      g.arc(rad, rad, rad, Math.PI, 0.5 * Math.PI, false);
       g.closePath();
       g.shadowColor = 'rgba(0,0,0,.3)';
       g.shadowBlur = 6 * s;
@@ -1526,7 +1647,7 @@
     });
   }
 
-  // Graba un video corto de la pestaña (sin los elementos de Comentalo)
+  // Graba un video corto de la pestaña o de una zona (sin los elementos de Comentalo)
   const MAX_REC_SECONDS = 15;
   async function recordTab() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia || !window.MediaRecorder) {
@@ -1535,7 +1656,7 @@
     let stream;
     try {
       stream = await navigator.mediaDevices.getDisplayMedia({
-        video: { frameRate: 30, width: { max: 1600 }, height: { max: 1000 } },
+        video: { frameRate: 30, width: { max: 2560 }, height: { max: 1600 } },
         audio: false,
         preferCurrentTab: true,
         selfBrowserSurface: 'include',
@@ -1545,22 +1666,76 @@
       if (err && err.name === 'NotAllowedError') throw err;
       throw new Error('Esta página no permite grabar la pantalla. Podés grabar con la Mac (⌘⇧5) y arrastrar el video.');
     }
+
+    state.recording = true;
+    const restore = hideUI();
+    const stopStream = () => stream.getTracks().forEach((tr) => tr.stop());
+
+    // 1. Elegir la zona
+    let region;
+    try {
+      region = await selectRegion('rec');
+    } catch (err) {
+      stopStream();
+      restore();
+      state.recording = false;
+      throw err;
+    }
+
+    // 2. Si hay zona, recortar cada cuadro en un canvas y grabar el canvas
+    let recStream = stream;
+    let drawTimer = null;
+    let frame = null;
+    if (region) {
+      const video = document.createElement('video');
+      video.muted = true;
+      video.playsInline = true;
+      video.srcObject = stream;
+      await video.play().catch(() => {});
+      if (!video.videoWidth) await new Promise((r) => video.addEventListener('loadedmetadata', r, { once: true }));
+      const sx = video.videoWidth / innerWidth;
+      const sy = video.videoHeight / innerHeight;
+      const srcW = region.w * sx;
+      const srcH = region.h * sy;
+      const k = Math.min(1, 1600 / Math.max(srcW, srcH));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(2, Math.round((srcW * k) / 2) * 2);
+      canvas.height = Math.max(2, Math.round((srcH * k) / 2) * 2);
+      const g = canvas.getContext('2d');
+      const drawFrame = () => g.drawImage(video, region.x * sx, region.y * sy, srcW, srcH, 0, 0, canvas.width, canvas.height);
+      drawFrame();
+      drawTimer = setInterval(drawFrame, 1000 / 30);
+      recStream = canvas.captureStream(30);
+
+      // Marco alrededor de la zona (afuera del recorte, no sale en el video)
+      frame = document.createElement('div');
+      frame.className = 'rec-frame';
+      Object.assign(frame.style, {
+        left: region.x - 3 + 'px',
+        top: region.y - 3 + 'px',
+        width: region.w + 6 + 'px',
+        height: region.h + 6 + 'px',
+      });
+      root.appendChild(frame);
+    }
+
     const type = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t)) || '';
-    const rec = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), videoBitsPerSecond: 1_500_000 });
+    const rec = new MediaRecorder(recStream, { ...(type ? { mimeType: type } : {}), videoBitsPerSecond: 1_500_000 });
     const chunks = [];
     rec.ondataavailable = (e) => e.data && e.data.size && chunks.push(e.data);
 
-    // Ocultar pines, panel y cajas para que no salgan en el video; solo queda la barra de grabación
-    state.recording = true;
-    const hidden = [overlay, layer, popwrap, panel, tab];
-    hidden.forEach((el) => (el.style.visibility = 'hidden'));
-    toast.classList.remove('show');
     const bar = document.createElement('div');
     bar.className = 'rec-bar';
     bar.setAttribute('role', 'status');
     bar.setAttribute('aria-live', 'assertive');
     root.appendChild(bar);
     const say = (html) => (bar.innerHTML = html);
+    // Con zona elegida, la barra puede quedar visible si no se superpone con la zona
+    const barOverlaps = () => {
+      if (!region) return true;
+      const b = bar.getBoundingClientRect();
+      return !(b.right < region.x - 4 || b.left > region.x + region.w + 4 || b.bottom < region.y - 4 || b.top > region.y + region.h + 4);
+    };
 
     return new Promise((resolve, reject) => {
       let timer;
@@ -1571,9 +1746,12 @@
       };
       const cleanup = () => {
         clearInterval(timer);
-        stream.getTracks().forEach((tr) => tr.stop());
+        clearInterval(drawTimer);
+        stopStream();
+        recStream.getTracks().forEach((tr) => tr.stop());
         bar.remove();
-        hidden.forEach((el) => (el.style.visibility = ''));
+        if (frame) frame.remove();
+        restore();
         state.recording = false;
         window.removeEventListener('keydown', onKey, true);
       };
@@ -1605,7 +1783,7 @@
         }
       };
 
-      // Cuenta regresiva; la barra desaparece antes de grabar para no salir en el video
+      // Cuenta regresiva
       let n = 3;
       const tick = () => {
         if (done) return;
@@ -1615,12 +1793,15 @@
           setTimeout(tick, 900);
           return;
         }
-        bar.style.visibility = 'hidden';
+        const showBar = region && !barOverlaps();
+        if (!showBar) bar.style.visibility = 'hidden';
         setTimeout(() => {
           if (done) return;
           rec.start(500);
           const t0 = Date.now();
           timer = setInterval(() => {
+            const sec = Math.floor((Date.now() - t0) / 1000);
+            if (showBar) say(`<span class="dot" aria-hidden="true"></span>Grabando · 0:${String(sec).padStart(2, '0')} de 0:${MAX_REC_SECONDS} · <kbd>Esc</kbd> para terminar`);
             if ((Date.now() - t0) / 1000 >= MAX_REC_SECONDS) stop();
           }, 250);
         }, 150);
