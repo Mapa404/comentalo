@@ -8,9 +8,9 @@
       'cta.install': 'Instalar la extensión',
       'cta.how': 'Cómo funciona',
 
-      'home.title': 'Comentalo · Comentarios tipo Figma en cualquier web',
+      'home.title': 'Comentalo · Comentarios en cualquier web',
       'home.desc': 'Extensión de Chrome para dejar comentarios, capturas, GIF y videos sobre cualquier página web, y compartirlos con un link.',
-      'home.h1': 'Comentarios tipo Figma en cualquier web',
+      'home.h1': 'Comentarios en cualquier web',
       'home.lead': 'Una extensión de Chrome para dejar notas sobre cualquier página, con capturas, GIF y videos, y compartirlas con un link.',
       'home.note': 'Gratis · Para Chrome en Mac y Windows',
       'home.how': 'Cómo funciona',
@@ -109,9 +109,9 @@
       'cta.install': 'Install the extension',
       'cta.how': 'How it works',
 
-      'home.title': 'Comentalo · Figma-style comments on any website',
+      'home.title': 'Comentalo · Comments on any website',
       'home.desc': 'A Chrome extension to leave comments, screenshots, GIFs and videos on any web page, and share them with a link.',
-      'home.h1': 'Figma-style comments on any website',
+      'home.h1': 'Comments on any website',
       'home.lead': 'A Chrome extension to leave notes on any page, with screenshots, GIFs and videos, and share them with a link.',
       'home.note': 'Free · For Chrome on Mac and Windows',
       'home.how': 'How it works',

@@ -1,6 +1,6 @@
 # Comentalo
 
-Extensión de Chrome para dejar comentarios tipo Figma en cualquier web —con capturas, GIF y videos cortos— y compartirlos con un link. Este repo tiene la extensión (`extension/`) y el sitio con la API (`public/` y `netlify/`).
+Extensión de Chrome para dejar comentarios en cualquier web —con capturas, GIF y videos cortos— y compartirlos con un link. Este repo tiene la extensión (`extension/`) y el sitio con la API (`public/` y `netlify/`).
 
 - `public/` — portada (`/`) y página de un comentario compartido (`/c/<id>`).
 - `public/instalar.html` — página para descargar e instalar la extensión (`public/comentalo.zip`).

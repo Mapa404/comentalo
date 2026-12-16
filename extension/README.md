@@ -1,6 +1,6 @@
 # Comentalo
 
-Extensión de Chrome para dejar comentarios tipo Figma en cualquier web.
+Extensión de Chrome para dejar comentarios en cualquier web.
 
 - **⌥ Option + C**: activa el modo comentario (funciona también en Google Sheets y Docs). Hacés clic donde quieras, escribís y con **Enter** publicás.
 - **⌥ Option + Shift + C**: muestra u oculta los comentarios.

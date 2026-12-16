@@ -1,7 +1,7 @@
 {
   "name": "Comentalo",
   "short_name": "Comentalo",
-  "description": "Comentarios tipo Figma en cualquier web.",
+  "description": "Comentarios en cualquier web.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f5f6f8",

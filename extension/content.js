@@ -1,4 +1,4 @@
-/* Comentalo — comentarios tipo Figma en cualquier web.
+/* Comentalo — comentarios en cualquier web.
    C: modo comentario · Shift+C: mostrar/ocultar · Esc: salir */
 (() => {
   if (window.__comentalo) return;

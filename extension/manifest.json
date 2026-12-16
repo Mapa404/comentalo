@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Comentalo",
   "version": "2.4.0",
-  "description": "Dejá comentarios tipo Figma en cualquier web, con capturas, GIF y videos, y compartilos con un link.",
+  "description": "Dejá comentarios en cualquier web, con capturas, GIF y videos, y compartilos con un link.",
   "permissions": [
     "storage",
     "unlimitedStorage",
