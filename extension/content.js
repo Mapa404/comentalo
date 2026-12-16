@@ -32,6 +32,9 @@
 
   const ACCENT = '#0D99FF';
   const SHARE_BASE = 'https://comentalo.netlify.app';
+  const IS_MAC = /mac/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '');
+  const ALT = IS_MAC ? '⌥' : 'Alt+';
+  const SHIFT = IS_MAC ? '⇧' : 'Shift+';
   const EMOJIS = ['👍', '👎', '❤️', '🔥', '👀', '✅', '❌', '⚠️', '💡', '🎨', '✏️', '🐛', '🤔', '😅', '🙌', '⭐', '📌', '🚀', '😍', '👌', '💬', '🔗', '📱', '🖥️'];
 
   // ---------- Estado ----------
@@ -346,7 +349,7 @@
     <label class="p-filter"><input type="checkbox" data-act="resolved"> Mostrar resueltos</label>
     <div class="p-list"></div>
     <div class="p-foot">
-      <div class="keys"><kbd>⌥C</kbd> comentar · <kbd>⌥⇧C</kbd> ocultar · <kbd>Esc</kbd> salir</div>
+      <div class="keys"><kbd>${ALT}C</kbd> comentar · <kbd>${ALT}${SHIFT}C</kbd> ocultar · <kbd>Esc</kbd> salir</div>
     </div>
   </aside>
   <button class="tab" type="button" aria-label="Mostrar el panel de comentarios">${PANEL_SVG}<span>Comentarios</span><span class="n">0</span></button>
@@ -805,7 +808,7 @@
       if (state.mode) setMode(false);
     }
     showToast(
-      state.visible ? 'Comentarios visibles' : 'Comentarios ocultos · <kbd>⌥</kbd>+<kbd>⇧</kbd>+<kbd>C</kbd> para mostrarlos',
+      state.visible ? 'Comentarios visibles' : `Comentarios ocultos · <kbd>${ALT}${SHIFT}C</kbd> para mostrarlos`,
       1800
     );
     render();
@@ -1129,7 +1132,26 @@
     return `${SHARE_BASE}/c/${res.data.id}`;
   }
 
+  async function confirmFirstShare() {
+    try {
+      const { settings = {} } = await chrome.storage.local.get('settings');
+      if (settings.shareConsent) return true;
+      const ok = confirm(
+        'Compartir este comentario\n\n' +
+          'Para crear el link, este comentario (texto, imágenes y videos, tu nombre y la dirección de la página) se sube a comentalo.netlify.app. ' +
+          'Cualquier persona que tenga el link lo va a poder ver.\n\n' +
+          'Tus otros comentarios siguen guardados solo en tu navegador. Podés dejar de compartir cuando quieras desde el menú ···.\n\n' +
+          '¿Compartir?'
+      );
+      if (ok) await chrome.storage.local.set({ settings: { ...settings, shareConsent: true } });
+      return ok;
+    } catch (_) {
+      return false;
+    }
+  }
+
   async function shareThread(t) {
+    if (!t.share && !(await confirmFirstShare())) return;
     showToast(t.share ? 'Actualizando link…' : 'Generando link…');
     try {
       const link = await pushShare(t);

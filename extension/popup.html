@@ -12,7 +12,7 @@
   </header>
 
   <section class="actions">
-    <button id="toggle" class="primary">Comentar en esta página <kbd>⌥ C</kbd></button>
+    <button id="toggle" class="primary">Comentar en esta página <kbd class="k-c">⌥ C</kbd></button>
     <p id="blocked" class="note" hidden>Chrome no deja comentar en esta página (páginas internas o la Web Store).</p>
     <p id="reload" class="note" hidden>Recargá la página para empezar a comentar. Pasa con las pestañas que ya estaban abiertas cuando instalaste la extensión.</p>
   </section>
@@ -36,11 +36,11 @@
       <button id="import">Importar copia</button>
       <input type="file" id="file" accept="application/json" hidden>
     </div>
-    <p class="note">Los comentarios se guardan en este navegador. Borrar el historial no los afecta; solo se pierden si desinstalás la extensión. Exportá una copia de vez en cuando.</p>
-    <p class="note">Atajos: <kbd>⌥ C</kbd> comentar · <kbd>⌥ ⇧ C</kbd> ocultar · <kbd>Esc</kbd> salir. Se cambian en <a href="#" id="shortcuts">chrome://extensions/shortcuts</a>.</p>
+    <p class="note">Los comentarios se guardan en este navegador. Solo se suben a comentalo.netlify.app los que compartís con un link. Borrar el historial no los afecta; solo se pierden si desinstalás la extensión. Exportá una copia de vez en cuando.</p>
+    <p class="note">Atajos: <kbd class="k-c">⌥ C</kbd> comentar · <kbd class="k-sc">⌥ ⇧ C</kbd> ocultar · <kbd>Esc</kbd> salir. Se cambian en <a href="#" id="shortcuts">chrome://extensions/shortcuts</a>.</p>
   </details>
 
-  <footer>Diseñado por Mapa Bianchi</footer>
+  <footer>Diseñado por Mapa Bianchi · <a href="https://comentalo.netlify.app/privacidad" target="_blank" rel="noopener">Privacidad</a></footer>
 
   <script src="popup.js"></script>
 </body>

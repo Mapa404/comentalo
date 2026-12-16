@@ -1,4 +1,9 @@
 const $ = (id) => document.getElementById(id);
+const IS_MAC = /mac/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '');
+const KEY_C = IS_MAC ? '⌥ C' : 'Alt + C';
+const KEY_SC = IS_MAC ? '⌥ ⇧ C' : 'Alt + Shift + C';
+document.querySelectorAll('.k-c').forEach((k) => (k.textContent = KEY_C));
+document.querySelectorAll('.k-sc').forEach((k) => (k.textContent = KEY_SC));
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -92,7 +97,7 @@ async function render() {
     html ||
     `<div class="empty">${
       view === 'page'
-        ? 'Todavía no hay comentarios en esta página. Apretá <kbd>⌥ C</kbd> y hacé clic donde quieras comentar.'
+        ? `Todavía no hay comentarios en esta página. Apretá <kbd>${KEY_C}</kbd> y hacé clic donde quieras comentar.`
         : 'Todavía no dejaste comentarios en ninguna web.'
     }</div>`;
 

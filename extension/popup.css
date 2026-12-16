@@ -57,3 +57,4 @@ body.full { width: auto; max-width: 520px; margin: 24px auto; border: 1px solid 
 body.full .settings { display: block; }
 .group-url { display: block; text-transform: none; letter-spacing: 0; font-weight: 400; color: #a0a0a0; overflow: hidden; text-overflow: ellipsis; }
 .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+footer a { color: inherit; }
