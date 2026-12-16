@@ -9,3 +9,13 @@
   from = "/c/*"
   to = "/c.html"
   status = 200
+
+[[headers]]
+  for = "/site.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
+
+[[headers]]
+  for = "/comentalo.zip"
+  [headers.values]
+    Cache-Control = "no-cache"
