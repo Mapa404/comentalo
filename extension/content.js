@@ -183,6 +183,23 @@
     .region-hint kbd { background: rgba(255,255,255,.15); border-color: transparent; color: #fff; margin-left: 4px; }
     .rec-frame { position: fixed; border: 3px solid #E5484D; border-radius: 4px; pointer-events: none; box-sizing: border-box; }
     .att .mark { right: auto; left: 2px; font-size: 10px; }
+    .annot { position: fixed; inset: 0; pointer-events: auto; cursor: default; touch-action: none; }
+    .annot-frame { position: fixed; outline: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.35), 0 0 0 100vmax rgba(15,15,15,.32); pointer-events: none; }
+    .annot canvas { position: fixed; cursor: crosshair; touch-action: none; }
+    .annot-bar {
+      position: fixed; display: flex; flex-direction: row; align-items: center; gap: 2px; padding: 5px; border-radius: 12px;
+      background: #fff; box-shadow: 0 8px 28px rgba(0,0,0,.22), 0 0 0 1px rgba(0,0,0,.06);
+    }
+    .annot-bar button {
+      all: unset; cursor: pointer; width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; color: #1e1e1e;
+    }
+    .annot-bar button:hover { background: #f0f0f0; }
+    .annot-bar button:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 1px; }
+    .annot-bar button[aria-pressed="true"] { background: #E5F4FF; color: ${ACCENT}; }
+    .annot-bar button[disabled] { opacity: .35; cursor: default; background: none; }
+    .annot-bar .go { background: ${ACCENT}; color: #fff; width: auto; display: inline-flex; gap: 6px; padding: 0 12px 0 10px; font-size: 13px; font-weight: 600; margin-left: 4px; }
+    .annot-bar .go:hover { background: ${ACCENT}; filter: brightness(1.08); }
+    .annot-bar hr { all: unset; display: block; width: 1px; height: 22px; background: #e6e6e6; margin: 0 4px; }
     .att.editable img { cursor: pointer; }
     .marker {
       position: fixed; inset: 0; background: rgba(15,15,15,.86); pointer-events: auto;
@@ -806,7 +823,7 @@
         else setMode(!state.mode);
         return;
       }
-      if (state.recording || state.selecting) return;
+      if (state.recording || state.selecting || state.annotating) return;
       if (e.key === 'Escape' && state.lightbox) {
         e.stopPropagation();
         closeLightbox();
@@ -1472,7 +1489,7 @@
     });
     box.querySelectorAll('[data-act="shot"]').forEach((b) =>
       b.addEventListener('click', () =>
-        addImage(captureScreen().then(async (src) => (src && (await markImage(src, { afterCapture: true }))) || src))
+        addImage(captureScreen())
       )
     );
     box.querySelectorAll('[data-act="rec"]').forEach((b) =>
@@ -1692,6 +1709,178 @@
     });
   }
 
+  // ---------- Marcar sobre la zona antes de capturar ----------
+  const MARK_RED = '#E5484D';
+  function drawMark(g, m, s) {
+    g.save();
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    if (m.tool === 'hl' || m.tool === 'pen') {
+      g.globalCompositeOperation = m.tool === 'hl' ? 'multiply' : 'source-over';
+      g.strokeStyle = m.tool === 'hl' ? 'rgba(255, 212, 59, .6)' : MARK_RED;
+      g.lineWidth = (m.tool === 'hl' ? 18 : 3) * s;
+      g.beginPath();
+      m.pts.forEach((p, i) => (i ? g.lineTo(p.x * s, p.y * s) : g.moveTo(p.x * s, p.y * s)));
+      if (m.pts.length === 1) g.lineTo(m.pts[0].x * s + 0.1, m.pts[0].y * s);
+      g.stroke();
+    } else {
+      g.strokeStyle = MARK_RED;
+      g.lineWidth = 3 * s;
+      const x1 = m.x1 * s, y1 = m.y1 * s, x2 = m.x2 * s, y2 = m.y2 * s;
+      g.beginPath();
+      if (m.tool === 'box') {
+        const x = Math.min(x1, x2), y = Math.min(y1, y2), w = Math.abs(x2 - x1), h = Math.abs(y2 - y1);
+        if (g.roundRect) g.roundRect(x, y, w, h, Math.min(6 * s, w / 2, h / 2));
+        else g.rect(x, y, w, h);
+      } else if (m.tool === 'circle') {
+        g.ellipse((x1 + x2) / 2, (y1 + y2) / 2, Math.abs(x2 - x1) / 2, Math.abs(y2 - y1) / 2, 0, 0, Math.PI * 2);
+      } else if (m.tool === 'arrow') {
+        const a = Math.atan2(y2 - y1, x2 - x1), hd = 14 * s;
+        g.moveTo(x1, y1);
+        g.lineTo(x2, y2);
+        g.moveTo(x2 - hd * Math.cos(a - 0.5), y2 - hd * Math.sin(a - 0.5));
+        g.lineTo(x2, y2);
+        g.lineTo(x2 - hd * Math.cos(a + 0.5), y2 - hd * Math.sin(a + 0.5));
+      }
+      g.stroke();
+    }
+    g.restore();
+  }
+
+  const ANNOT_ICONS = {
+    go: '<path d="M4 12l15-7-4 15-3-6z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
+    hl: '<path d="M14.5 4.5l5 5-8.2 8.2-5-5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M6.3 12.7l5 5-2 2H5.8l-1.5-1.5v-3.5z" fill="#FFD43B" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+    pen: '<path d="M4 20l1-4L16 5l3 3L8 19z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 7l3 3" stroke="currentColor" stroke-width="1.7"/>',
+    arrow: '<path d="M6 6l12 12M18 9v9H9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    box: '<rect x="5" y="5" width="14" height="14" rx="2" stroke="currentColor" stroke-width="1.8"/>',
+    circle: '<circle cx="12" cy="12" r="7.5" stroke="currentColor" stroke-width="1.8"/>',
+    undo: '<path d="M9 14L4 9l5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  };
+  const svgI = (k) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">${ANNOT_ICONS[k]}</svg>`;
+
+  // Muestra la barra de herramientas al lado de la zona. Devuelve las marcas
+  // (en píxeles de la ventana, relativas a la zona). Rechaza si se cancela.
+  function annotateRegion(r) {
+    return new Promise((resolve, reject) => {
+      const ov = document.createElement('div');
+      ov.className = 'annot';
+      const tools = [
+        ['hl', 'Resaltador'],
+        ['pen', 'Lápiz'],
+        ['arrow', 'Flecha'],
+        ['box', 'Recuadro'],
+        ['circle', 'Círculo'],
+      ];
+      ov.innerHTML = `
+        <div class="annot-frame"></div>
+        <canvas aria-label="Zona a capturar: dibujá para marcar"></canvas>
+        <div class="annot-bar" role="toolbar" aria-label="Marcar la captura">
+          ${tools.map(([k, l], i) => `<button type="button" data-tool="${k}" title="${l}" aria-label="${l}" aria-pressed="${i === 0}">${svgI(k)}</button>`).join('')}
+          <hr>
+          <button type="button" data-a="undo" title="Deshacer (${IS_MAC ? '⌘' : 'Ctrl+'}Z)" aria-label="Deshacer" disabled>${svgI('undo')}</button>
+          <button type="button" data-a="cancel" title="Cancelar (Esc)" aria-label="Cancelar">${svgI('close')}</button>
+          <button type="button" class="go" data-a="go" title="Capturar (Enter)">${svgI('go')}<span>Capturar</span></button>
+        </div>`;
+      const frame = ov.querySelector('.annot-frame');
+      const cv = ov.querySelector('canvas');
+      const bar = ov.querySelector('.annot-bar');
+      const undoBtn = ov.querySelector('[data-a="undo"]');
+      Object.assign(frame.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
+      Object.assign(cv.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
+      const dpr = window.devicePixelRatio || 1;
+      cv.width = Math.round(r.w * dpr);
+      cv.height = Math.round(r.h * dpr);
+      const g = cv.getContext('2d');
+      const marks = [];
+      let tool = 'hl', cur = null;
+
+      const redraw = () => {
+        g.clearRect(0, 0, cv.width, cv.height);
+        marks.forEach((m) => drawMark(g, m, dpr));
+        if (cur) drawMark(g, cur, dpr);
+        undoBtn.disabled = !marks.length;
+      };
+      const pt = (e) => ({
+        x: Math.max(0, Math.min(r.w, e.clientX - r.x)),
+        y: Math.max(0, Math.min(r.h, e.clientY - r.y)),
+      });
+      cv.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        cv.setPointerCapture(e.pointerId);
+        const p = pt(e);
+        cur = tool === 'hl' || tool === 'pen' ? { tool, pts: [p] } : { tool, x1: p.x, y1: p.y, x2: p.x, y2: p.y };
+      });
+      cv.addEventListener('pointermove', (e) => {
+        if (!cur) return;
+        const p = pt(e);
+        if (cur.pts) cur.pts.push(p);
+        else {
+          cur.x2 = p.x;
+          cur.y2 = p.y;
+        }
+        redraw();
+      });
+      const end = () => {
+        if (!cur) return;
+        const big = cur.pts ? true : Math.hypot(cur.x2 - cur.x1, cur.y2 - cur.y1) > 6;
+        if (big) marks.push(cur);
+        cur = null;
+        redraw();
+      };
+      cv.addEventListener('pointerup', end);
+      cv.addEventListener('pointercancel', end);
+      // Que la página no se mueva mientras marcás
+      ov.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
+
+      // Barra: arriba de la zona, alineada a su derecha; si no entra, abajo; si tampoco, adentro
+      root.appendChild(ov);
+      const bw = bar.offsetWidth, bh = bar.offsetHeight, gap = 10;
+      let by = r.y - gap - bh;
+      if (by < 8) by = r.y + r.h + gap;
+      if (by + bh > innerHeight - 8) by = Math.max(8, r.y + 8);
+      const bx = Math.max(8, Math.min(r.x + r.w - bw, innerWidth - bw - 8));
+      Object.assign(bar.style, { left: bx + 'px', top: by + 'px' });
+
+      ov.querySelectorAll('[data-tool]').forEach((b) =>
+        b.addEventListener('click', () => {
+          tool = b.dataset.tool;
+          ov.querySelectorAll('[data-tool]').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+        })
+      );
+      const undo = () => {
+        marks.pop();
+        redraw();
+      };
+      const finish = (cancel) => {
+        window.removeEventListener('keydown', onKey, true);
+        ov.remove();
+        setTimeout(() => (state.annotating = false), 0);
+        if (cancel) reject(Object.assign(new Error('Cancelado'), { name: 'NotAllowedError' }));
+        else resolve(marks);
+      };
+      undoBtn.addEventListener('click', undo);
+      ov.querySelector('[data-a="go"]').addEventListener('click', () => finish(false));
+      ov.querySelector('[data-a="cancel"]').addEventListener('click', () => finish(true));
+      function onKey(e) {
+        e.stopPropagation();
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          finish(true);
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          finish(false);
+        } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          undo();
+        }
+      }
+      window.addEventListener('keydown', onKey, true);
+      state.annotating = true;
+    });
+  }
+
   // ---------- Elegir una zona (como ⌘⇧4 / ⌘⇧5 en la Mac) ----------
   // Devuelve {x, y, w, h} en píxeles de la ventana, o null para "toda la pestaña".
   // Rechaza con NotAllowedError si se cancela.
@@ -1795,8 +1984,11 @@
     const restore = hideUI();
     let region;
     let res;
+    let marks = [];
     try {
       region = await selectRegion('shot');
+      marks = await annotateRegion(region || { x: 0, y: 0, w: vw, h: vh });
+      await nextFrame();
       await nextFrame();
       res = await chrome.runtime.sendMessage({ type: 'capture' });
     } finally {
@@ -1816,6 +2008,7 @@
     c.height = Math.round(srcH * k);
     const g = c.getContext('2d');
     g.drawImage(img, r.x * sx, r.y * sy, srcW, srcH, 0, 0, c.width, c.height);
+    marks.forEach((m) => drawMark(g, m, sx * k));
 
     // Pin dibujado en la captura, si cae dentro de la zona
     if (target && target.x >= r.x && target.x <= r.x + r.w && target.y >= r.y && target.y <= r.y + r.h) {
