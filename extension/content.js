@@ -1563,7 +1563,7 @@
         <div class="marker-stage"><img alt="Imagen a marcar"><canvas aria-label="Arrastrá sobre la imagen para marcar"></canvas></div>
         <div class="marker-bar" role="toolbar" aria-label="Herramientas para marcar">
           <button type="button" data-tool="box" aria-pressed="true"><span class="sw" style="border:2px solid #E5484D;box-sizing:border-box"></span>Recuadro</button>
-          <button type="button" data-tool="hl" aria-pressed="false"><span class="sw" style="background:#FFD43B"></span>Resaltador</button>
+          <button type="button" data-tool="hl" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14.5 4.5l5 5-8.2 8.2-5-5z" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/><path d="M6.3 12.7l5 5-2 2H5.8l-1.5-1.5v-3.5z" fill="#FFD43B" stroke="#FFD43B" stroke-width="1.2" stroke-linejoin="round"/><path d="M3 21h7" stroke="#FFD43B" stroke-width="2" stroke-linecap="round"/></svg>Resaltador</button>
           <span class="sep" aria-hidden="true"></span>
           <button type="button" data-m="undo" disabled>Deshacer</button>
           <button type="button" data-m="cancel">Cancelar</button>
