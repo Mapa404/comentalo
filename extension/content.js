@@ -182,6 +182,31 @@
     .region-hint button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
     .region-hint kbd { background: rgba(255,255,255,.15); border-color: transparent; color: #fff; margin-left: 4px; }
     .rec-frame { position: fixed; border: 3px solid #E5484D; border-radius: 4px; pointer-events: none; box-sizing: border-box; }
+    .att .mark { right: auto; left: 2px; font-size: 10px; }
+    .att.editable img { cursor: pointer; }
+    .marker {
+      position: fixed; inset: 0; background: rgba(15,15,15,.86); pointer-events: auto;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px;
+    }
+    .marker-stage { position: relative; line-height: 0; box-shadow: 0 12px 40px rgba(0,0,0,.45); border-radius: 4px; overflow: hidden; }
+    .marker-stage img { display: block; max-width: calc(100vw - 48px); max-height: calc(100vh - 130px); user-select: none; -webkit-user-drag: none; }
+    .marker-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+    .marker-bar {
+      display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 12px;
+      background: #1e1e1e; color: #fff; font-size: 13px; box-shadow: 0 8px 28px rgba(0,0,0,.35);
+    }
+    .marker-bar button {
+      all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; color: #fff;
+    }
+    .marker-bar button:hover { background: rgba(255,255,255,.12); }
+    .marker-bar button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    .marker-bar button[aria-pressed="true"] { background: rgba(255,255,255,.2); }
+    .marker-bar button[disabled] { opacity: .4; cursor: default; background: none; }
+    .marker-bar .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+    .marker-bar .sep { width: 1px; height: 20px; background: rgba(255,255,255,.18); margin: 0 2px; }
+    .marker-bar .done { background: ${ACCENT}; }
+    .marker-bar .done:hover { background: ${ACCENT}; filter: brightness(1.08); }
     .imgs.many img, .imgs.many video { width: 120px; height: 80px; object-fit: cover; }
     .lightbox {
       position: fixed; inset: 0; background: rgba(15,15,15,.82); pointer-events: auto;
@@ -1345,12 +1370,27 @@
         const d = document.createElement('div');
         d.className = 'att';
         const kind = isVideo(src) ? 'VIDEO' : /gif$/.test(mediaExt(src)) ? 'GIF' : '';
-        d.innerHTML = `${mediaHTML(src, '', `Adjunto ${i + 1}`)}${kind ? `<span class="kind">${kind}</span>` : ''}<button type="button" aria-label="Quitar adjunto ${i + 1}">✕</button>`;
-        d.querySelector('button').addEventListener('click', () => {
+        const editable = !kind;
+        d.innerHTML = `${mediaHTML(src, '', `Adjunto ${i + 1}`)}${kind ? `<span class="kind">${kind}</span>` : ''}${editable ? `<button type="button" class="mark" title="Marcar la imagen" aria-label="Marcar adjunto ${i + 1}">✎</button>` : ''}<button type="button" class="rm" aria-label="Quitar adjunto ${i + 1}">✕</button>`;
+        d.querySelector('.rm').addEventListener('click', () => {
           images.splice(i, 1);
           drawAtts();
           update();
         });
+        if (editable) {
+          d.classList.add('editable');
+          const edit = async () => {
+            const marked = await markImage(images[i]);
+            if (marked) {
+              images[i] = marked;
+              drawAtts();
+              update();
+            }
+            ta.focus();
+          };
+          d.querySelector('.mark').addEventListener('click', edit);
+          d.querySelector('img').addEventListener('click', edit);
+        }
         attsEl.appendChild(d);
       });
       for (let i = 0; i < pending; i++) {
@@ -1501,6 +1541,151 @@
     } finally {
       URL.revokeObjectURL(url);
     }
+  }
+
+  // ---------- Marcar una imagen (recuadro y resaltador) ----------
+  // Devuelve la imagen con las marcas, o null si se cancela.
+  function markImage(src) {
+    return new Promise(async (resolve) => {
+      let img;
+      try {
+        img = await loadImg(src);
+      } catch (_) {
+        return resolve(null);
+      }
+      const W = img.naturalWidth, H = img.naturalHeight;
+      const ov = document.createElement('div');
+      ov.className = 'marker';
+      ov.setAttribute('role', 'dialog');
+      ov.setAttribute('aria-modal', 'true');
+      ov.setAttribute('aria-label', 'Marcar la imagen');
+      ov.innerHTML = `
+        <div class="marker-stage"><img alt="Imagen a marcar"><canvas aria-label="Arrastrá sobre la imagen para marcar"></canvas></div>
+        <div class="marker-bar" role="toolbar" aria-label="Herramientas para marcar">
+          <button type="button" data-tool="box" aria-pressed="true"><span class="sw" style="border:2px solid #E5484D;box-sizing:border-box"></span>Recuadro</button>
+          <button type="button" data-tool="hl" aria-pressed="false"><span class="sw" style="background:#FFD43B"></span>Resaltador</button>
+          <span class="sep" aria-hidden="true"></span>
+          <button type="button" data-m="undo" disabled>Deshacer</button>
+          <button type="button" data-m="cancel">Cancelar</button>
+          <button type="button" data-m="done" class="done">Listo</button>
+        </div>`;
+      ov.querySelector('img').src = src;
+      const cv = ov.querySelector('canvas');
+      cv.width = W;
+      cv.height = H;
+      const g = cv.getContext('2d');
+      const undoBtn = ov.querySelector('[data-m="undo"]');
+      const marks = [];
+      let tool = 'box', cur = null;
+
+      const lw = Math.max(3, Math.round(Math.max(W, H) / 320));
+      function paint(ctx, m) {
+        const x = Math.min(m.x1, m.x2), y = Math.min(m.y1, m.y2);
+        const w = Math.abs(m.x2 - m.x1), h = Math.abs(m.y2 - m.y1);
+        if (m.tool === 'hl') {
+          ctx.save();
+          ctx.globalCompositeOperation = 'multiply';
+          ctx.fillStyle = 'rgba(255, 212, 59, .55)';
+          ctx.fillRect(x, y, w, h);
+          ctx.restore();
+        } else {
+          ctx.save();
+          ctx.strokeStyle = '#E5484D';
+          ctx.lineWidth = lw;
+          ctx.lineJoin = 'round';
+          const r = Math.min(lw * 2, w / 2, h / 2);
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
+          else ctx.rect(x, y, w, h);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+      function redraw() {
+        g.clearRect(0, 0, W, H);
+        marks.forEach((m) => paint(g, m));
+        if (cur) paint(g, cur);
+        undoBtn.disabled = !marks.length;
+      }
+      function pt(e) {
+        const r = cv.getBoundingClientRect();
+        return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
+      }
+      cv.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        cv.setPointerCapture(e.pointerId);
+        const p = pt(e);
+        cur = { tool, x1: p.x, y1: p.y, x2: p.x, y2: p.y };
+      });
+      cv.addEventListener('pointermove', (e) => {
+        if (!cur) return;
+        const p = pt(e);
+        cur.x2 = p.x;
+        cur.y2 = p.y;
+        redraw();
+      });
+      const end = () => {
+        if (!cur) return;
+        if (Math.abs(cur.x2 - cur.x1) > 4 && Math.abs(cur.y2 - cur.y1) > 4) marks.push(cur);
+        cur = null;
+        redraw();
+      };
+      cv.addEventListener('pointerup', end);
+      cv.addEventListener('pointercancel', end);
+
+      ov.querySelectorAll('[data-tool]').forEach((b) =>
+        b.addEventListener('click', () => {
+          tool = b.dataset.tool;
+          ov.querySelectorAll('[data-tool]').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+        })
+      );
+      const undo = () => {
+        marks.pop();
+        redraw();
+      };
+      const close = (val) => {
+        window.removeEventListener('keydown', onKey, true);
+        ov.remove();
+        setTimeout(() => (state.selecting = false), 0);
+        resolve(val);
+      };
+      const finish = () => {
+        if (!marks.length) return close(null);
+        const out = document.createElement('canvas');
+        out.width = W;
+        out.height = H;
+        const o = out.getContext('2d');
+        o.fillStyle = '#fff';
+        o.fillRect(0, 0, W, H);
+        o.drawImage(img, 0, 0);
+        marks.forEach((m) => paint(o, m));
+        close(toDataURL(out));
+      };
+      undoBtn.addEventListener('click', undo);
+      ov.querySelector('[data-m="cancel"]').addEventListener('click', () => close(null));
+      ov.querySelector('[data-m="done"]').addEventListener('click', finish);
+      function onKey(e) {
+        e.stopPropagation();
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          close(null);
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          finish();
+        } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          undo();
+        } else if (!e.metaKey && !e.ctrlKey && !e.altKey && (e.key === 'r' || e.key === 'R')) {
+          ov.querySelector('[data-tool="box"]').click();
+        } else if (!e.metaKey && !e.ctrlKey && !e.altKey && (e.key === 'h' || e.key === 'H')) {
+          ov.querySelector('[data-tool="hl"]').click();
+        }
+      }
+      window.addEventListener('keydown', onKey, true);
+      state.selecting = true;
+      root.appendChild(ov);
+      ov.querySelector('[data-m="done"]').focus();
+    });
   }
 
   // ---------- Elegir una zona (como ⌘⇧4 / ⌘⇧5 en la Mac) ----------
