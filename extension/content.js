@@ -1,6 +1,6 @@
 /* Comentalo — comentarios en cualquier web.
    C: modo comentario · Shift+C: mostrar/ocultar · Esc: salir */
-(() => {
+(async () => {
   if (window.__comentalo) return;
   window.__comentalo = true;
 
@@ -30,6 +30,163 @@
     return;
   }
 
+  // ---------- Idioma ----------
+  let LANG = 'es';
+  try {
+    const { settings: s0 = {} } = await chrome.storage.local.get('settings');
+    const pick = s0.lang && s0.lang !== 'auto' ? s0.lang : (chrome.i18n && chrome.i18n.getUILanguage()) || navigator.language || 'es';
+    LANG = /^es/i.test(pick) ? 'es' : 'en';
+  } catch (_) {}
+  const EN = {
+    "Mover el panel al otro lado": "Move the panel to the other side",
+    "Plegar el panel para ver la página": "Collapse the panel to see the page",
+    "Plegar el panel": "Collapse the panel",
+    "Salir del modo comentario (Esc)": "Exit comment mode (Esc)",
+    "Salir del modo comentario": "Exit comment mode",
+    "Buscar comentarios": "Search comments",
+    "Buscar": "Search",
+    "Mostrar el panel de comentarios": "Show the comments panel",
+    "Mostrar resueltos": "Show resolved",
+    "Comentarios": "Comments",
+    "Comentario": "Comment",
+    "Esta página": "This page",
+    "Dejá feedback, una pregunta o una nota para vos. Hacé clic en cualquier parte de la página para comentar.": "Leave feedback, a question or a note to yourself. Click anywhere on the page to comment.",
+    "No hay comentarios que coincidan con “{q}”.": "No comments match “{q}”.",
+    "Abrir {u}": "Open {u}",
+    "Abrir {u} en una pestaña nueva": "Open {u} in a new tab",
+    "recién": "just now",
+    "hace {n} min": "{n} min ago",
+    "hace {n} h": "{n} h ago",
+    "respuesta": "reply",
+    "respuestas": "replies",
+    "Resuelto": "Resolved",
+    "Hacé clic donde quieras comentar · <kbd>Esc</kbd> para salir": "Click wherever you want to comment · <kbd>Esc</kbd> to exit",
+    "Comentarios visibles": "Comments visible",
+    "Comentarios ocultos · <kbd>{k}</kbd> para mostrarlos": "Comments hidden · <kbd>{k}</kbd> to show them",
+    "No se pudo guardar. Recargá la página e intentá de nuevo.": "Couldn't save. Reload the page and try again.",
+    "Nuevo comentario": "New comment",
+    "Agregá un comentario": "Add a comment",
+    "Responder": "Reply",
+    "Enviar": "Send",
+    "Emoji": "Emoji",
+    "Agregar emoji": "Add emoji",
+    "Adjuntar imagen, GIF o video": "Attach an image, GIF or video",
+    "Adjuntar imagen, GIF o video (también podés pegar con ⌘V)": "Attach an image, GIF or video (you can also paste with ⌘V)",
+    "Adjuntar imagen, GIF o video (también podés pegar con Ctrl+V)": "Attach an image, GIF or video (you can also paste with Ctrl+V)",
+    "Adjuntar captura de la pantalla": "Attach a screenshot",
+    "Capturar la pantalla": "Take a screenshot",
+    "Grabar un video corto de la pestaña": "Record a short video of the tab",
+    "Grabar un video corto de la pestaña (hasta 15 s)": "Record a short video of the tab (up to 15 s)",
+    "Cerrar": "Close",
+    "Más opciones": "More options",
+    "Reabrir": "Reopen",
+    "Marcar como resuelto": "Mark as resolved",
+    "Marcar como no resuelto": "Mark as unresolved",
+    "Compartido con vos": "Shared with you",
+    "Compartido": "Shared",
+    "Editar": "Edit",
+    "Editar comentario": "Edit comment",
+    "(editado)": "(edited)",
+    "Enter para guardar · Esc para cancelar": "Enter to save · Esc to cancel",
+    "Ver {k} {n} en grande": "View {k} {n} larger",
+    "video": "video",
+    "imagen": "image",
+    "Video {n} del comentario": "Comment video {n}",
+    "Imagen {n} del comentario": "Comment image {n}",
+    "Solo lectura. Lo compartió {who}.": "Read only. Shared by {who}.",
+    "alguien": "someone",
+    "Guardar en mis comentarios": "Save to my comments",
+    "Vos": "You",
+    "Copiar link": "Copy link",
+    "Link copiado": "Link copied",
+    "Copiar dirección de la página": "Copy page address",
+    "Dirección copiada": "Address copied",
+    "Copiar link para compartir": "Copy share link",
+    "Dejar de compartir": "Stop sharing",
+    "Copiar hilo con la dirección": "Copy thread with address",
+    "Borrar hilo": "Delete thread",
+    "Copiar texto": "Copy text",
+    "Copiado": "Copied",
+    "Borrar comentario": "Delete comment",
+    "No se pudo copiar": "Couldn't copy",
+    "No se pudo conectar. Revisá tu internet.": "Couldn't connect. Check your internet connection.",
+    "No se pudo subir un adjunto.": "Couldn't upload an attachment.",
+    "No se pudo compartir. Probá de nuevo.": "Couldn't share. Try again.",
+    "SHARE_CONSENT": "Share this comment\n\nTo create the link, this comment (text, images and videos, your name and the page address) is uploaded to comentalo.netlify.app. Anyone with the link will be able to see it.\n\nYour other comments stay stored only in your browser. You can stop sharing anytime from the ··· menu.\n\nShare?",
+    "Actualizando link…": "Updating link…",
+    "Generando link…": "Creating link…",
+    "Link copiado · Cualquiera con el link puede ver este comentario": "Link copied · Anyone with the link can see this comment",
+    "¿Dejar de compartir este comentario? El link va a dejar de funcionar.": "Stop sharing this comment? The link will stop working.",
+    "No se pudo dejar de compartir.": "Couldn't stop sharing.",
+    "Ya no está compartido": "No longer shared",
+    "Este comentario ya no está compartido.": "This comment is no longer shared.",
+    "Guardado en tus comentarios": "Saved to your comments",
+    "¿Borrar el comentario #{n} y sus respuestas?": "Delete comment #{n} and its replies?",
+    " El link compartido también va a dejar de funcionar.": " The shared link will also stop working.",
+    "¿Borrar este comentario?": "Delete this comment?",
+    "Adjunto {n}": "Attachment {n}",
+    "Marcar adjunto {n}": "Mark attachment {n}",
+    "Quitar adjunto {n}": "Remove attachment {n}",
+    "Marcar la imagen": "Mark up the image",
+    "Grabación cancelada": "Recording canceled",
+    "No se pudo agregar el adjunto": "Couldn't add the attachment",
+    "No se pudo leer la imagen": "Couldn't read the image",
+    "No se pudo leer el archivo": "Couldn't read the file",
+    "El archivo pesa {mb} MB. El máximo es 12 MB: probá con un video más corto.": "The file is {mb} MB. The maximum is 12 MB: try a shorter video.",
+    "Imagen a marcar": "Image to mark up",
+    "Arrastrá sobre la imagen para marcar": "Drag over the image to mark it up",
+    "Herramientas para marcar": "Markup tools",
+    "Recuadro": "Box",
+    "Resaltador": "Highlighter",
+    "Deshacer": "Undo",
+    "Cancelar": "Cancel",
+    "Sin marcar": "Skip",
+    "Listo": "Done",
+    "Lápiz": "Pen",
+    "Flecha": "Arrow",
+    "Círculo": "Circle",
+    "Capturar": "Capture",
+    "Capturar (Enter)": "Capture (Enter)",
+    "Cancelar (Esc)": "Cancel (Esc)",
+    "Deshacer ({k}Z)": "Undo ({k}Z)",
+    "Marcar la captura": "Mark up the screenshot",
+    "Zona a capturar: dibujá para marcar": "Area to capture: draw to mark it up",
+    "Elegir zona": "Choose area",
+    "Arrastrá para elegir la zona a capturar": "Drag to choose the area to capture",
+    "Arrastrá para elegir la zona a grabar": "Drag to choose the area to record",
+    "Toda la pestaña": "Whole tab",
+    "Chrome no permitió capturar esta pestaña": "Chrome didn't allow capturing this tab",
+    "Este navegador no permite grabar la pestaña": "This browser can't record the tab",
+    "Esta página no permite grabar la pantalla. Podés grabar con la Mac (⌘⇧5) y arrastrar el video.": "This page doesn't allow screen recording. You can record with your Mac (⌘⇧5) and drag the video in.",
+    "La grabación quedó vacía": "The recording is empty",
+    "Empieza en {n}… · Para terminar: <kbd>Esc</kbd> o “Dejar de compartir” · máx. {max} s": "Starts in {n}… · To stop: <kbd>Esc</kbd> or “Stop sharing” · max. {max} s",
+    "Grabando · 0:{s} de 0:{max} · <kbd>Esc</kbd> para terminar": "Recording · 0:{s} of 0:{max} · <kbd>Esc</kbd> to stop",
+    "Video del comentario": "Comment video",
+    "Imagen del comentario": "Comment image",
+    "Descargar": "Download",
+    "Ruta inválida": "Invalid route",
+    "No se pudo conectar con Comentalo. Revisá tu internet.": "Couldn't connect to Comentalo. Check your internet connection.",
+    "No se pudo subir el adjunto. Revisá tu internet.": "Couldn't upload the attachment. Check your internet connection.",
+    "Esperá un segundo y volvé a intentar la captura": "Wait a second and try the capture again",
+    "Chrome no deja capturar esta página": "Chrome doesn't allow capturing this page",
+    "No se pudo capturar la pantalla": "Couldn't take the screenshot",
+    "Ese tipo de archivo no se puede compartir.": "That file type can't be shared.",
+    "El archivo está vacío.": "The file is empty.",
+    "El archivo es demasiado grande para compartir (máximo 4 MB).": "The file is too large to share (4 MB max).",
+    "No se pudo guardar el archivo.": "Couldn't save the file.",
+    "El comentario es demasiado grande o no es válido.": "The comment is too large or invalid.",
+    "El comentario no es válido.": "The comment is invalid.",
+    "No se pudo generar el link. Probá de nuevo.": "Couldn't create the link. Try again.",
+    "Link inválido.": "Invalid link.",
+    "No autorizado.": "Not authorized.",
+    "Método no permitido.": "Method not allowed."
+  };
+  function L(str, vars) {
+    let out = LANG === 'en' && typeof str === 'string' && EN[str] != null ? EN[str] : str;
+    if (vars) out = String(out).replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m));
+    return out;
+  }
+
   const ACCENT = '#0D99FF';
   const SHARE_BASE = 'https://comentalo.netlify.app';
   const IS_MAC = /mac/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '');
@@ -46,7 +203,7 @@
     openId: null,
     draft: null, // { selector, xPct, yPct, pageX, pageY }
     search: '',
-    name: 'Vos',
+    name: L('Vos'),
     editing: null,
     menu: null,
     lightbox: null,
@@ -375,26 +532,26 @@
   <div class="overlay"></div>
   <div class="layer"></div>
   <div class="popwrap"></div>
-  <aside class="panel" aria-label="Comentarios">
+  <aside class="panel" aria-label="${L('Comentarios')}">
     <div class="p-head">
-      <h2>Comentarios</h2>
-      <button class="icon" data-act="side" title="Mover el panel al otro lado" aria-label="Mover el panel al otro lado">${SIDE_SVG}</button>
-      <button class="icon" data-act="collapse" title="Plegar el panel para ver la página" aria-label="Plegar el panel">${COLLAPSE_SVG}</button>
-      <button class="icon" data-act="close-panel" title="Salir del modo comentario (Esc)" aria-label="Salir del modo comentario">${CLOSE_SVG_P}</button>
+      <h2>${L('Comentarios')}</h2>
+      <button class="icon" data-act="side" title="${L('Mover el panel al otro lado')}" aria-label="${L('Mover el panel al otro lado')}">${SIDE_SVG}</button>
+      <button class="icon" data-act="collapse" title="${L('Plegar el panel para ver la página')}" aria-label="${L('Plegar el panel')}">${COLLAPSE_SVG}</button>
+      <button class="icon" data-act="close-panel" title="${L('Salir del modo comentario (Esc)')}" aria-label="${L('Salir del modo comentario')}">${CLOSE_SVG_P}</button>
     </div>
     <div class="p-search">
       <label>
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#8f8f8f" stroke-width="1.6"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>
-        <input type="search" placeholder="Buscar" aria-label="Buscar comentarios">
+        <input type="search" placeholder="${L('Buscar')}" aria-label="${L('Buscar comentarios')}">
       </label>
     </div>
-    <label class="p-filter"><input type="checkbox" data-act="resolved"> Mostrar resueltos</label>
+    <label class="p-filter"><input type="checkbox" data-act="resolved"> ${L('Mostrar resueltos')}</label>
     <div class="p-list"></div>
     <div class="p-foot">
       <div class="keys"><kbd>${ALT}C</kbd> comentar · <kbd>${ALT}${SHIFT}C</kbd> ocultar · <kbd>Esc</kbd> salir</div>
     </div>
   </aside>
-  <button class="tab" type="button" aria-label="Mostrar el panel de comentarios">${PANEL_SVG}<span>Comentarios</span><span class="n">0</span></button>
+  <button class="tab" type="button" aria-label="${L('Mostrar el panel de comentarios')}">${PANEL_SVG}<span>${L('Comentarios')}</span><span class="n">0</span></button>
   <div class="toast" role="status" aria-live="polite"></div>
   `;
 
@@ -441,12 +598,12 @@
 
   function timeAgo(ts) {
     const s = Math.round((Date.now() - ts) / 1000);
-    if (s < 60) return 'recién';
+    if (s < 60) return L('recién');
     const m = Math.round(s / 60);
-    if (m < 60) return `hace ${m} min`;
+    if (m < 60) return L('hace {n} min', { n: m });
     const h = Math.round(m / 60);
-    if (h < 24) return `hace ${h} h`;
-    return new Date(ts).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' });
+    if (h < 24) return L('hace {n} h', { n: h });
+    return new Date(ts).toLocaleString(LANG === 'en' ? 'en-US' : 'es-AR', { dateStyle: 'short', timeStyle: 'short' });
   }
 
   function cssPath(el) {
@@ -535,7 +692,7 @@
 
   let toastTimer;
   function showToast(html, ms) {
-    toast.innerHTML = html;
+    toast.innerHTML = L(html);
     toast.classList.add('show');
     clearTimeout(toastTimer);
     if (ms) toastTimer = setTimeout(() => toast.classList.remove('show'), ms);
@@ -570,7 +727,7 @@
         });
       }
     } catch (_) {
-      showToast('No se pudo guardar. Recargá la página e intentá de nuevo.', 3000);
+      showToast(L('No se pudo guardar. Recargá la página e intentá de nuevo.'), 3000);
     }
   }
 
@@ -589,7 +746,7 @@
 
   function applySettings(s) {
     state.showResolved = !!(s && s.showResolved);
-    state.name = (s && s.name && s.name.trim()) || 'Vos';
+    state.name = (s && s.name && s.name.trim()) || L('Vos');
     state.panelLeft = !!(s && s.panelLeft);
     applyPanel();
     pResolved.checked = state.showResolved;
@@ -632,7 +789,7 @@
     if (on) {
       state.visible = true;
       loadAllPages();
-      showToast('Hacé clic donde quieras comentar · <kbd>Esc</kbd> para salir', 2500);
+      showToast(L('Hacé clic donde quieras comentar · <kbd>Esc</kbd> para salir'), 2500);
     } else {
       clearTimeout(toastTimer);
       toast.classList.remove('show');
@@ -766,8 +923,8 @@
       total += items.length;
       const short = prettyUrl(p.url);
       html += `<div class="grp">
-        <span class="grp-title">${p.here ? 'Esta página' : esc(p.title || short)}</span>
-        ${p.here ? `<span class="grp-url">${esc(short)}</span>` : `<a class="grp-url" href="${esc(p.url)}" target="_blank" rel="noopener" title="Abrir ${esc(p.url)}">${esc(short)}</a>`}
+        <span class="grp-title">${p.here ? L('Esta página') : esc(p.title || short)}</span>
+        ${p.here ? `<span class="grp-url">${esc(short)}</span>` : `<a class="grp-url" href="${esc(p.url)}" target="_blank" rel="noopener" title="${L('Abrir {u}', { u: esc(p.url) })}">${esc(short)}</a>`}
       </div>`;
       html += items
         .map((t) => {
@@ -778,7 +935,7 @@
             <span class="num">${t.n}</span>
             <span class="body">
               <span class="snippet">${esc(first)}</span>
-              <span class="sub">${timeAgo(last ? last.createdAt : t.createdAt)}${replies ? ` · ${replies} ${replies === 1 ? 'respuesta' : 'respuestas'}` : ''}${t.resolved ? ' · Resuelto' : ''}</span>
+              <span class="sub">${timeAgo(last ? last.createdAt : t.createdAt)}${replies ? ` · ${replies} ${replies === 1 ? L('respuesta') : L('respuestas')}` : ''}${t.resolved ? ` · ${L('Resuelto')}` : ''}</span>
             </span>
           </button>`;
         })
@@ -787,8 +944,8 @@
 
     if (!total) {
       pList.innerHTML = q
-        ? `<div class="empty">No hay comentarios que coincidan con “${esc(state.search)}”.</div>`
-        : `<div class="empty">${EMPTY_SVG}<span>Dejá feedback, una pregunta o una nota para vos. Hacé clic en cualquier parte de la página para comentar.</span></div>`;
+        ? `<div class="empty">${L('No hay comentarios que coincidan con “{q}”.', { q: esc(state.search) })}</div>`
+        : `<div class="empty">${EMPTY_SVG}<span>${L('Dejá feedback, una pregunta o una nota para vos. Hacé clic en cualquier parte de la página para comentar.')}</span></div>`;
       return;
     }
     pList.innerHTML = html;
@@ -850,7 +1007,7 @@
       if (state.mode) setMode(false);
     }
     showToast(
-      state.visible ? 'Comentarios visibles' : `Comentarios ocultos · <kbd>${ALT}${SHIFT}C</kbd> para mostrarlos`,
+      state.visible ? L('Comentarios visibles') : L('Comentarios ocultos · <kbd>{k}</kbd> para mostrarlos', { k: `${ALT}${SHIFT}C` }),
       1800
     );
     render();
@@ -869,7 +1026,7 @@
       b.dataset.id = t.id;
       b.textContent = t.n;
       b.title = snippetOf(t.comments[0]).slice(0, 80);
-      b.setAttribute('aria-label', `Comentario ${t.n}`);
+      b.setAttribute('aria-label', `${L('Comentario')} ${t.n}`);
       b.addEventListener('click', (e) => {
         e.stopPropagation();
         if (state.draft && draftHasText()) return;
@@ -899,20 +1056,20 @@
       <div class="composer">
         <textarea rows="1" placeholder="${placeholder}" aria-label="${label}"></textarea>
         <span class="quick">
-          <button class="tool" data-act="shot" title="Capturar la pantalla" aria-label="Adjuntar captura de la pantalla">${CAMERA_SVG}</button>
-          <button class="tool" data-act="rec" title="Grabar un video corto de la pestaña (hasta 15 s)" aria-label="Grabar un video corto de la pestaña">${REC_SVG}</button>
-          <button class="tool" data-act="pick" title="Adjuntar imagen, GIF o video (también podés pegar con ⌘V)" aria-label="Adjuntar imagen, GIF o video">${IMAGE_SVG}</button>
+          <button class="tool" data-act="shot" title="${L('Capturar la pantalla')}" aria-label="${L('Adjuntar captura de la pantalla')}">${CAMERA_SVG}</button>
+          <button class="tool" data-act="rec" title="${L('Grabar un video corto de la pestaña (hasta 15 s)')}" aria-label="${L('Grabar un video corto de la pestaña')}">${REC_SVG}</button>
+          <button class="tool" data-act="pick" title="${L(IS_MAC ? L('Adjuntar imagen, GIF o video (también podés pegar con ⌘V)') : L('Adjuntar imagen, GIF o video (también podés pegar con Ctrl+V)'))}" aria-label="${L('Adjuntar imagen, GIF o video')}">${IMAGE_SVG}</button>
         </span>
-        <button class="send" disabled aria-label="Enviar">${SEND_SVG}</button>
+        <button class="send" disabled aria-label="${L('Enviar')}">${SEND_SVG}</button>
         <div class="atts" hidden></div>
         <input type="file" accept="image/*,video/mp4,video/webm,video/quicktime" multiple hidden>
         <div class="tools">
-          <button class="tool" data-act="emoji" title="Emoji" aria-label="Agregar emoji" aria-expanded="false">☺</button>
-          <button class="tool" data-act="shot" title="Capturar la pantalla" aria-label="Adjuntar captura de la pantalla">${CAMERA_SVG}</button>
-          <button class="tool" data-act="rec" title="Grabar un video corto de la pestaña (hasta 15 s)" aria-label="Grabar un video corto de la pestaña">${REC_SVG}</button>
-          <button class="tool" data-act="pick" title="Adjuntar imagen, GIF o video (también podés pegar con ⌘V)" aria-label="Adjuntar imagen, GIF o video">${IMAGE_SVG}</button>
+          <button class="tool" data-act="emoji" title="${L('Emoji')}" aria-label="${L('Agregar emoji')}" aria-expanded="false">☺</button>
+          <button class="tool" data-act="shot" title="${L('Capturar la pantalla')}" aria-label="${L('Adjuntar captura de la pantalla')}">${CAMERA_SVG}</button>
+          <button class="tool" data-act="rec" title="${L('Grabar un video corto de la pestaña (hasta 15 s)')}" aria-label="${L('Grabar un video corto de la pestaña')}">${REC_SVG}</button>
+          <button class="tool" data-act="pick" title="${L(IS_MAC ? L('Adjuntar imagen, GIF o video (también podés pegar con ⌘V)') : L('Adjuntar imagen, GIF o video (también podés pegar con Ctrl+V)'))}" aria-label="${L('Adjuntar imagen, GIF o video')}">${IMAGE_SVG}</button>
           <span class="spacer"></span>
-          <button class="send" disabled aria-label="Enviar">${SEND_SVG}</button>
+          <button class="send" disabled aria-label="${L('Enviar')}">${SEND_SVG}</button>
         </div>
       </div>`;
   }
@@ -926,9 +1083,9 @@
       const pop = document.createElement('div');
       pop.className = 'pop new';
       pop.setAttribute('role', 'dialog');
-      pop.setAttribute('aria-label', 'Nuevo comentario');
+      pop.setAttribute('aria-label', L('Nuevo comentario'));
       pop.style.width = '300px';
-      pop.innerHTML = composerHTML('Agregá un comentario', 'Comentario');
+      pop.innerHTML = composerHTML(L('Agregá un comentario'), L('Nuevo comentario'));
       popwrap.appendChild(pop);
       wireCompose(pop, (text, images) => {
         const n = state.threads.reduce((m, t) => Math.max(m, t.n), 0) + 1;
@@ -955,17 +1112,17 @@
     const pop = document.createElement('div');
     pop.className = 'pop thread';
     pop.setAttribute('role', 'dialog');
-    pop.setAttribute('aria-label', `Comentario ${t.n}`);
+    pop.setAttribute('aria-label', `${L('Comentario')} ${t.n}`);
     pop.innerHTML = `
       <div class="head">
         <span class="title">
-          <span class="t">Comentario <small>#${t.n}${t.resolved ? ' · Resuelto' : ''}</small>${t.remote ? '<span class="chip remote">Compartido con vos</span>' : t.share ? '<span class="chip">Compartido</span>' : ''}</span>
+          <span class="t">${L('Comentario')} <small>#${t.n}${t.resolved ? ` · ${L('Resuelto')}` : ''}</small>${t.remote ? `<span class="chip remote">${L('Compartido con vos')}</span>` : t.share ? `<span class="chip">${L('Compartido')}</span>` : ''}</span>
           <span class="en">en</span>
-          <a href="${esc(threadUrl(t))}" target="_blank" rel="noopener" title="Abrir ${esc(threadUrl(t))} en una pestaña nueva">${esc(prettyUrl(threadUrl(t)))}</a>
+          <a href="${esc(threadUrl(t))}" target="_blank" rel="noopener" title="${L('Abrir {u} en una pestaña nueva', { u: esc(threadUrl(t)) })}">${esc(prettyUrl(threadUrl(t)))}</a>
         </span>
-        <button class="icon" data-menu="thread" title="Más opciones" aria-label="Más opciones" aria-haspopup="menu" aria-expanded="false">${DOTS_SVG}</button>
-        ${t.remote ? '' : `<button class="icon" data-act="resolve" title="${t.resolved ? 'Reabrir' : 'Marcar como resuelto'}" aria-label="${t.resolved ? 'Reabrir' : 'Marcar como resuelto'}">${t.resolved ? REOPEN_SVG : CHECK_SVG}</button>`}
-        <button class="icon" data-act="close" title="Cerrar" aria-label="Cerrar">${CLOSE_SVG}</button>
+        <button class="icon" data-menu="thread" title="${L('Más opciones')}" aria-label="${L('Más opciones')}" aria-haspopup="menu" aria-expanded="false">${DOTS_SVG}</button>
+        ${t.remote ? '' : `<button class="icon" data-act="resolve" title="${t.resolved ? L('Reabrir') : L('Marcar como resuelto')}" aria-label="${t.resolved ? L('Reabrir') : L('Marcar como resuelto')}">${t.resolved ? REOPEN_SVG : CHECK_SVG}</button>`}
+        <button class="icon" data-act="close" title="${L('Cerrar')}" aria-label="${L('Cerrar')}">${CLOSE_SVG}</button>
       </div>
       <div class="list">
         ${t.comments
@@ -973,12 +1130,12 @@
             const who = c.author || state.name;
             const body =
               state.editing === c.id
-                ? `<textarea class="edit-box" rows="2" aria-label="Editar comentario">${esc(c.text)}</textarea>
-                   <div class="edit-hint">Enter para guardar · Esc para cancelar</div>`
-                : `${c.text ? `<div class="text">${esc(c.text)}${c.editedAt ? ' <span class="edited">(editado)</span>' : ''}</div>` : ''}${
+                ? `<textarea class="edit-box" rows="2" aria-label="${L('Editar comentario')}">${esc(c.text)}</textarea>
+                   <div class="edit-hint">${L('Enter para guardar · Esc para cancelar')}</div>`
+                : `${c.text ? `<div class="text">${esc(c.text)}${c.editedAt ? ` <span class="edited">${L('(editado)')}</span>` : ''}</div>` : ''}${
                     c.images && c.images.length
                       ? `<div class="imgs${c.images.length > 1 ? ' many' : ''}">${c.images
-                          .map((src, i) => `<button type="button" data-img="${c.id}:${i}" aria-label="Ver ${isVideo(src) ? 'video' : 'imagen'} ${i + 1} en grande">${mediaHTML(src, '', `${isVideo(src) ? 'Video' : 'Imagen'} ${i + 1} del comentario`)}${isVideo(src) ? '<span class="play">▶ VIDEO</span>' : /gif$/.test(mediaExt(src)) ? '<span class="play">GIF</span>' : ''}</button>`)
+                          .map((src, i) => `<button type="button" data-img="${c.id}:${i}" aria-label="${L('Ver {k} {n} en grande', { k: L(isVideo(src) ? L('video') : L('imagen')), n: i + 1 })}">${mediaHTML(src, '', L(isVideo(src) ? 'Video {n} del comentario' : 'Imagen {n} del comentario', { n: i + 1 }))}${isVideo(src) ? '<span class="play">▶ VIDEO</span>' : /gif$/.test(mediaExt(src)) ? '<span class="play">GIF</span>' : ''}</button>`)
                           .join('')}</div>`
                       : ''
                   }`;
@@ -988,7 +1145,7 @@
                 <div class="who">
                   <span class="name">${esc(who)}</span>
                   <span class="time">${timeAgo(c.createdAt)}</span>
-                  ${t.remote ? '' : `<button class="icon" data-menu="comment" data-cid="${c.id}" title="Más opciones" aria-label="Más opciones" aria-haspopup="menu" aria-expanded="false">${DOTS_SVG}</button>`}
+                  ${t.remote ? '' : `<button class="icon" data-menu="comment" data-cid="${c.id}" title="${L('Más opciones')}" aria-label="${L('Más opciones')}" aria-haspopup="menu" aria-expanded="false">${DOTS_SVG}</button>`}
                 </div>
                 ${body}
               </div>
@@ -998,10 +1155,10 @@
       </div>
       ${
         t.remote
-          ? `<div class="ro"><span>Solo lectura. Lo compartió ${esc((t.comments[0] && t.comments[0].author) || 'alguien')}.</span><button type="button" data-act="keep">Guardar en mis comentarios</button></div>`
+          ? `<div class="ro"><span>${L('Solo lectura. Lo compartió {who}.', { who: esc((t.comments[0] && t.comments[0].author) || L('alguien')) })}</span><button type="button" data-act="keep">${L('Guardar en mis comentarios')}</button></div>`
           : `<div class="reply">
         <span class="avatar" aria-hidden="true">${esc(initials(state.name))}</span>
-        ${composerHTML('Responder', 'Responder')}
+        ${composerHTML(L('Responder'), L('Responder'))}
       </div>`
       }`;
     popwrap.appendChild(pop);
@@ -1040,22 +1197,22 @@
         const items = isThread
           ? t.remote
             ? [
-                ['Copiar link', () => copyText(`${SHARE_BASE}/c/${t.remoteId}`, 'Link copiado')],
-                ['Guardar en mis comentarios', () => keepRemote(t)],
-                ['Copiar dirección de la página', () => copyText(threadUrl(t), 'Dirección copiada')],
+                [L('Copiar link'), () => copyText(`${SHARE_BASE}/c/${t.remoteId}`, L('Link copiado'))],
+                [L('Guardar en mis comentarios'), () => keepRemote(t)],
+                [L('Copiar dirección de la página'), () => copyText(threadUrl(t), L('Dirección copiada'))],
               ]
             : [
-              ['Copiar link para compartir', () => shareThread(t)],
-              ...(t.share ? [['Dejar de compartir', () => unshareThread(t)]] : []),
-              ['Copiar dirección de la página', () => copyText(threadUrl(t), 'Dirección copiada')],
-              ['Copiar hilo con la dirección', () => copyText(threadUrl(t) + '\n\n' + t.comments.map((c) => `${c.author || state.name}: ${c.text}`).join('\n'))],
-              [t.resolved ? 'Marcar como no resuelto' : 'Marcar como resuelto', () => { t.resolved = !t.resolved; save(); render(); }],
-              ['Borrar hilo', () => deleteThread(t)],
+              [L('Copiar link para compartir'), () => shareThread(t)],
+              ...(t.share ? [[L('Dejar de compartir'), () => unshareThread(t)]] : []),
+              [L('Copiar dirección de la página'), () => copyText(threadUrl(t), L('Dirección copiada'))],
+              [L('Copiar hilo con la dirección'), () => copyText(threadUrl(t) + '\n\n' + t.comments.map((c) => `${c.author || state.name}: ${c.text}`).join('\n'))],
+              [t.resolved ? L('Marcar como no resuelto') : L('Marcar como resuelto'), () => { t.resolved = !t.resolved; save(); render(); }],
+              [L('Borrar hilo'), () => deleteThread(t)],
             ]
           : [
-              ['Editar', () => { state.editing = btn.dataset.cid; render(); }],
-              ['Copiar texto', () => copyText((t.comments.find((c) => c.id === btn.dataset.cid) || {}).text || '')],
-              ['Borrar comentario', () => deleteComment(t, btn.dataset.cid)],
+              [L('Editar'), () => { state.editing = btn.dataset.cid; render(); }],
+              [L('Copiar texto'), () => copyText((t.comments.find((c) => c.id === btn.dataset.cid) || {}).text || '')],
+              [L('Borrar comentario'), () => deleteComment(t, btn.dataset.cid)],
             ];
         openMenu(pop, btn, items);
       })
@@ -1110,7 +1267,7 @@
   // ---------- Compartir ----------
   async function api(method, path, body, headers) {
     const res = await chrome.runtime.sendMessage({ type: 'api', method, path, body, headers });
-    if (!res) throw new Error('No se pudo conectar. Revisá tu internet.');
+    if (!res) throw new Error(L('No se pudo conectar. Revisá tu internet.'));
     if (res.error && !res.status) throw new Error(res.error);
     return res;
   }
@@ -1130,7 +1287,7 @@
     if (t.media[key]) return t.media[key];
     const res = await chrome.runtime.sendMessage({ type: 'upload', dataUrl: src });
     if (!res || res.status >= 400 || !res.data || !res.data.path) {
-      throw new Error((res && res.data && res.data.error) || (res && res.error) || 'No se pudo subir un adjunto.');
+      throw new Error((res && res.data && res.data.error) || (res && res.error) || L('No se pudo subir un adjunto.'));
     }
     t.media[key] = res.data.path;
     return res.data.path;
@@ -1167,7 +1324,7 @@
     const body = await sharePayload(t);
     const res = await api('POST', '/api/share', body);
     if (res.status >= 400 || !res.data || !res.data.id) {
-      throw new Error((res.data && res.data.error) || 'No se pudo compartir. Probá de nuevo.');
+      throw new Error((res.data && res.data.error) || L('No se pudo compartir. Probá de nuevo.'));
     }
     t.share = { id: res.data.id, token: res.data.token, at: Date.now() };
     save();
@@ -1179,11 +1336,13 @@
       const { settings = {} } = await chrome.storage.local.get('settings');
       if (settings.shareConsent) return true;
       const ok = confirm(
-        'Compartir este comentario\n\n' +
-          'Para crear el link, este comentario (texto, imágenes y videos, tu nombre y la dirección de la página) se sube a comentalo.netlify.app. ' +
-          'Cualquier persona que tenga el link lo va a poder ver.\n\n' +
-          'Tus otros comentarios siguen guardados solo en tu navegador. Podés dejar de compartir cuando quieras desde el menú ···.\n\n' +
-          '¿Compartir?'
+        LANG === 'en'
+          ? EN.SHARE_CONSENT
+          : 'Compartir este comentario\n\n' +
+              'Para crear el link, este comentario (texto, imágenes y videos, tu nombre y la dirección de la página) se sube a comentalo.netlify.app. ' +
+              'Cualquier persona que tenga el link lo va a poder ver.\n\n' +
+              'Tus otros comentarios siguen guardados solo en tu navegador. Podés dejar de compartir cuando quieras desde el menú ···.\n\n' +
+              '¿Compartir?'
       );
       if (ok) await chrome.storage.local.set({ settings: { ...settings, shareConsent: true } });
       return ok;
@@ -1194,12 +1353,12 @@
 
   async function shareThread(t) {
     if (!t.share && !(await confirmFirstShare())) return;
-    showToast(t.share ? 'Actualizando link…' : 'Generando link…');
+    showToast(t.share ? L('Actualizando link…') : L('Generando link…'));
     try {
       const link = await pushShare(t);
       try {
         await navigator.clipboard.writeText(link);
-        showToast('Link copiado · Cualquiera con el link puede ver este comentario', 3000);
+        showToast(L('Link copiado · Cualquiera con el link puede ver este comentario'), 3000);
       } catch (_) {
         showToast(`Link: ${esc(link)}`, 8000);
       }
@@ -1219,14 +1378,14 @@
 
   async function unshareThread(t) {
     if (!t.share) return;
-    if (!confirm('¿Dejar de compartir este comentario? El link va a dejar de funcionar.')) return;
+    if (!confirm(L('¿Dejar de compartir este comentario? El link va a dejar de funcionar.'))) return;
     try {
       const res = await api('DELETE', `/api/c/${t.share.id}`, null, { 'x-comentalo-token': t.share.token });
-      if (res.status >= 400 && res.status !== 404) throw new Error((res.data && res.data.error) || 'No se pudo dejar de compartir.');
+      if (res.status >= 400 && res.status !== 404) throw new Error((res.data && res.data.error) || L('No se pudo dejar de compartir.'));
       delete t.share;
       save();
       render();
-      showToast('Ya no está compartido', 2000);
+      showToast(L('Ya no está compartido'), 2000);
     } catch (err) {
       showToast(esc(err.message), 3000);
     }
@@ -1243,7 +1402,7 @@
     if (mine) return focusThread(mine.id);
     try {
       const res = await api('GET', `/api/c/${id}`);
-      if (res.status >= 400 || !res.data) throw new Error((res.data && res.data.error) || 'Este comentario ya no está compartido.');
+      if (res.status >= 400 || !res.data) throw new Error((res.data && res.data.error) || L('Este comentario ya no está compartido.'));
       const d = res.data;
       const t = {
         id: 'remote-' + id,
@@ -1292,11 +1451,11 @@
     state.openId = copy.id;
     save();
     render();
-    showToast('Guardado en tus comentarios', 2000);
+    showToast(L('Guardado en tus comentarios'), 2000);
   }
 
   function deleteThread(t) {
-    if (!confirm(`¿Borrar el comentario #${t.n} y sus respuestas?${t.share ? ' El link compartido también va a dejar de funcionar.' : ''}`)) return;
+    if (!confirm(L('¿Borrar el comentario #{n} y sus respuestas?', { n: t.n }) + (t.share ? L(' El link compartido también va a dejar de funcionar.') : ''))) return;
     if (t.share) api('DELETE', `/api/c/${t.share.id}`, null, { 'x-comentalo-token': t.share.token }).catch(() => {});
     state.threads = state.threads.filter((x) => x.id !== t.id);
     state.openId = null;
@@ -1306,16 +1465,16 @@
 
   function deleteComment(t, cid) {
     if (t.comments.length === 1) return deleteThread(t);
-    if (!confirm('¿Borrar este comentario?')) return;
+    if (!confirm(L('¿Borrar este comentario?'))) return;
     t.comments = t.comments.filter((c) => c.id !== cid);
     save();
     render();
   }
 
-  function copyText(text, msg = 'Copiado') {
+  function copyText(text, msg = L('Copiado')) {
     navigator.clipboard.writeText(text).then(
       () => showToast(msg, 1200),
-      () => showToast('No se pudo copiar', 1500)
+      () => showToast(L('No se pudo copiar'), 1500)
     );
   }
 
@@ -1388,7 +1547,7 @@
         d.className = 'att';
         const kind = isVideo(src) ? 'VIDEO' : /gif$/.test(mediaExt(src)) ? 'GIF' : '';
         const editable = !kind;
-        d.innerHTML = `${mediaHTML(src, '', `Adjunto ${i + 1}`)}${kind ? `<span class="kind">${kind}</span>` : ''}${editable ? `<button type="button" class="mark" title="Marcar la imagen" aria-label="Marcar adjunto ${i + 1}">✎</button>` : ''}<button type="button" class="rm" aria-label="Quitar adjunto ${i + 1}">✕</button>`;
+        d.innerHTML = `${mediaHTML(src, '', L('Adjunto {n}', { n: i + 1 }))}${kind ? `<span class="kind">${kind}</span>` : ''}${editable ? `<button type="button" class="mark" title="${L('Marcar la imagen')}" aria-label="${L('Marcar adjunto {n}', { n: i + 1 })}">✎</button>` : ''}<button type="button" class="rm" aria-label="${L('Quitar adjunto {n}', { n: i + 1 })}">✕</button>`;
         d.querySelector('.rm').addEventListener('click', () => {
           images.splice(i, 1);
           drawAtts();
@@ -1425,8 +1584,8 @@
         const src = await promise;
         if (src) images.push(src);
       } catch (err) {
-        if (err && err.name === 'NotAllowedError') showToast('Grabación cancelada', 1800);
-        else showToast(err && err.message ? esc(err.message) : 'No se pudo agregar el adjunto', 3000);
+        if (err && err.name === 'NotAllowedError') showToast(L('Grabación cancelada'), 1800);
+        else showToast(err && err.message ? esc(err.message) : L('No se pudo agregar el adjunto'), 3000);
       }
       pending--;
       drawAtts();
@@ -1536,7 +1695,7 @@
     return new Promise((res, rej) => {
       const img = new Image();
       img.onload = () => res(img);
-      img.onerror = () => rej(new Error('No se pudo leer la imagen'));
+      img.onerror = () => rej(new Error(L('No se pudo leer la imagen')));
       img.src = src;
     });
   }
@@ -1579,16 +1738,16 @@
       ov.className = 'marker';
       ov.setAttribute('role', 'dialog');
       ov.setAttribute('aria-modal', 'true');
-      ov.setAttribute('aria-label', 'Marcar la imagen');
+      ov.setAttribute('aria-label', L('Marcar la imagen'));
       ov.innerHTML = `
-        <div class="marker-stage"><img alt="Imagen a marcar"><canvas aria-label="Arrastrá sobre la imagen para marcar"></canvas></div>
-        <div class="marker-bar" role="toolbar" aria-label="Herramientas para marcar">
-          <button type="button" data-tool="box" aria-pressed="true"><span class="sw" style="border:2px solid #E5484D;box-sizing:border-box"></span>Recuadro</button>
-          <button type="button" data-tool="hl" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14.5 4.5l5 5-8.2 8.2-5-5z" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/><path d="M6.3 12.7l5 5-2 2H5.8l-1.5-1.5v-3.5z" fill="#FFD43B" stroke="#FFD43B" stroke-width="1.2" stroke-linejoin="round"/><path d="M3 21h7" stroke="#FFD43B" stroke-width="2" stroke-linecap="round"/></svg>Resaltador</button>
+        <div class="marker-stage"><img alt="${L('Imagen a marcar')}"><canvas aria-label="${L('Arrastrá sobre la imagen para marcar')}"></canvas></div>
+        <div class="marker-bar" role="toolbar" aria-label="${L('Herramientas para marcar')}">
+          <button type="button" data-tool="box" aria-pressed="true"><span class="sw" style="border:2px solid #E5484D;box-sizing:border-box"></span>${L('Recuadro')}</button>
+          <button type="button" data-tool="hl" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14.5 4.5l5 5-8.2 8.2-5-5z" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/><path d="M6.3 12.7l5 5-2 2H5.8l-1.5-1.5v-3.5z" fill="#FFD43B" stroke="#FFD43B" stroke-width="1.2" stroke-linejoin="round"/><path d="M3 21h7" stroke="#FFD43B" stroke-width="2" stroke-linecap="round"/></svg>${L('Resaltador')}</button>
           <span class="sep" aria-hidden="true"></span>
-          <button type="button" data-m="undo" disabled>Deshacer</button>
-          <button type="button" data-m="cancel">${opts.afterCapture ? 'Sin marcar' : 'Cancelar'}</button>
-          <button type="button" data-m="done" class="done">Listo</button>
+          <button type="button" data-m="undo" disabled>${L('Deshacer')}</button>
+          <button type="button" data-m="cancel">${opts.afterCapture ? L('Sin marcar') : L('Cancelar')}</button>
+          <button type="button" data-m="done" class="done">${L('Listo')}</button>
         </div>`;
       ov.querySelector('img').src = src;
       const cv = ov.querySelector('canvas');
@@ -1766,21 +1925,21 @@
       const ov = document.createElement('div');
       ov.className = 'annot';
       const tools = [
-        ['hl', 'Resaltador'],
-        ['pen', 'Lápiz'],
-        ['arrow', 'Flecha'],
-        ['box', 'Recuadro'],
-        ['circle', 'Círculo'],
+        ['hl', L('Resaltador')],
+        ['pen', L('Lápiz')],
+        ['arrow', L('Flecha')],
+        ['box', L('Recuadro')],
+        ['circle', L('Círculo')],
       ];
       ov.innerHTML = `
         <div class="annot-frame"></div>
-        <canvas aria-label="Zona a capturar: dibujá para marcar"></canvas>
-        <div class="annot-bar" role="toolbar" aria-label="Marcar la captura">
+        <canvas aria-label="${L('Zona a capturar: dibujá para marcar')}"></canvas>
+        <div class="annot-bar" role="toolbar" aria-label="${L('Marcar la captura')}">
           ${tools.map(([k, l], i) => `<button type="button" data-tool="${k}" title="${l}" aria-label="${l}" aria-pressed="${i === 0}">${svgI(k)}</button>`).join('')}
           <hr>
-          <button type="button" data-a="undo" title="Deshacer (${IS_MAC ? '⌘' : 'Ctrl+'}Z)" aria-label="Deshacer" disabled>${svgI('undo')}</button>
-          <button type="button" data-a="cancel" title="Cancelar (Esc)" aria-label="Cancelar">${svgI('close')}</button>
-          <button type="button" class="go" data-a="go" title="Capturar (Enter)">${svgI('go')}<span>Capturar</span></button>
+          <button type="button" data-a="undo" title="${L('Deshacer ({k}Z)', { k: IS_MAC ? '⌘' : 'Ctrl+' })}" aria-label="${L('Deshacer')}" disabled>${svgI('undo')}</button>
+          <button type="button" data-a="cancel" title="${L('Cancelar (Esc)')}" aria-label="${L('Cancelar')}">${svgI('close')}</button>
+          <button type="button" class="go" data-a="go" title="${L('Capturar (Enter)')}">${svgI('go')}<span>${L('Capturar')}</span></button>
         </div>`;
       const frame = ov.querySelector('.annot-frame');
       const cv = ov.querySelector('canvas');
@@ -1890,10 +2049,10 @@
       sel.className = 'region';
       sel.innerHTML = `
         <div class="region-box" hidden><span class="region-size"></span></div>
-        <div class="region-hint" role="dialog" aria-label="Elegir zona">
-          <span>Arrastrá para elegir la zona ${action === 'rec' ? 'a grabar' : 'a capturar'}</span>
-          <button type="button" data-r="full">Toda la pestaña <kbd>Enter</kbd></button>
-          <button type="button" data-r="cancel">Cancelar <kbd>Esc</kbd></button>
+        <div class="region-hint" role="dialog" aria-label="${L('Elegir zona')}">
+          <span>${L(action === 'rec' ? L('Arrastrá para elegir la zona a grabar') : L('Arrastrá para elegir la zona a capturar'))}</span>
+          <button type="button" data-r="full">${L('Toda la pestaña')} <kbd>Enter</kbd></button>
+          <button type="button" data-r="cancel">${L('Cancelar')} <kbd>Esc</kbd></button>
         </div>`;
       root.appendChild(sel);
       state.selecting = true;
@@ -1994,7 +2153,7 @@
     } finally {
       restore();
     }
-    if (!res || !res.dataUrl) throw new Error((res && res.error) || 'Chrome no permitió capturar esta pestaña');
+    if (!res || !res.dataUrl) throw new Error((res && res.error) || L('Chrome no permitió capturar esta pestaña'));
 
     const img = await loadImg(res.dataUrl);
     const sx = img.naturalWidth / vw;
@@ -2041,12 +2200,12 @@
   function readMedia(file) {
     return new Promise((res, rej) => {
       if (file.size > MAX_MEDIA_BYTES) {
-        rej(new Error(`El archivo pesa ${(file.size / 1048576).toFixed(1)} MB. El máximo es 12 MB: probá con un video más corto.`));
+        rej(new Error(L('El archivo pesa {mb} MB. El máximo es 12 MB: probá con un video más corto.', { mb: (file.size / 1048576).toFixed(1) })));
         return;
       }
       const r = new FileReader();
       r.onload = () => res(r.result);
-      r.onerror = () => rej(new Error('No se pudo leer el archivo'));
+      r.onerror = () => rej(new Error(L('No se pudo leer el archivo')));
       r.readAsDataURL(file);
     });
   }
@@ -2055,7 +2214,7 @@
   const MAX_REC_SECONDS = 15;
   async function recordTab() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia || !window.MediaRecorder) {
-      throw new Error('Este navegador no permite grabar la pestaña');
+      throw new Error(L('Este navegador no permite grabar la pestaña'));
     }
     let stream;
     try {
@@ -2068,7 +2227,7 @@
       });
     } catch (err) {
       if (err && err.name === 'NotAllowedError') throw err;
-      throw new Error('Esta página no permite grabar la pantalla. Podés grabar con la Mac (⌘⇧5) y arrastrar el video.');
+      throw new Error(L('Esta página no permite grabar la pantalla. Podés grabar con la Mac (⌘⇧5) y arrastrar el video.'));
     }
 
     state.recording = true;
@@ -2091,7 +2250,7 @@
     let drawTimer = null;
     let frame = null;
     if (region) {
-      const video = document.createElement('video');
+      const video = document.createElement(L('video'));
       video.muted = true;
       video.playsInline = true;
       video.srcObject = stream;
@@ -2163,7 +2322,7 @@
         if (done) return;
         done = true;
         cleanup();
-        reject(Object.assign(new Error('Grabación cancelada'), { name: 'NotAllowedError' }));
+        reject(Object.assign(new Error(L('Grabación cancelada')), { name: 'NotAllowedError' }));
       };
       const onKey = (e) => {
         if (e.key === 'Escape') {
@@ -2179,7 +2338,7 @@
         done = true;
         cleanup();
         const blob = new Blob(chunks, { type: (rec.mimeType || 'video/webm').split(';')[0] });
-        if (!blob.size) return reject(new Error('La grabación quedó vacía'));
+        if (!blob.size) return reject(new Error(L('La grabación quedó vacía')));
         try {
           resolve(await readMedia(blob));
         } catch (err) {
@@ -2192,7 +2351,7 @@
       const tick = () => {
         if (done) return;
         if (n > 0) {
-          say(`<span class="dot" aria-hidden="true"></span>Empieza en ${n}… · Para terminar: <kbd>Esc</kbd> o “Dejar de compartir” · máx. ${MAX_REC_SECONDS} s`);
+          say(`<span class="dot" aria-hidden="true"></span>${L('Empieza en {n}… · Para terminar: <kbd>Esc</kbd> o “Dejar de compartir” · máx. {max} s', { n, max: MAX_REC_SECONDS })}`);
           n--;
           setTimeout(tick, 900);
           return;
@@ -2205,7 +2364,7 @@
           const t0 = Date.now();
           timer = setInterval(() => {
             const sec = Math.floor((Date.now() - t0) / 1000);
-            if (showBar) say(`<span class="dot" aria-hidden="true"></span>Grabando · 0:${String(sec).padStart(2, '0')} de 0:${MAX_REC_SECONDS} · <kbd>Esc</kbd> para terminar`);
+            if (showBar) say(`<span class="dot" aria-hidden="true"></span>${L('Grabando · 0:{s} de 0:{max} · <kbd>Esc</kbd> para terminar', { s: String(sec).padStart(2, '0'), max: MAX_REC_SECONDS })}`);
             if ((Date.now() - t0) / 1000 >= MAX_REC_SECONDS) stop();
           }, 250);
         }, 150);
@@ -2219,12 +2378,12 @@
     const lb = document.createElement('div');
     lb.className = 'lightbox';
     lb.setAttribute('role', 'dialog');
-    lb.setAttribute('aria-label', isVideo(src) ? 'Video del comentario' : 'Imagen del comentario');
+    lb.setAttribute('aria-label', isVideo(src) ? L('Video del comentario') : L('Imagen del comentario'));
     const ext = mediaExt(src);
-    lb.innerHTML = `${isVideo(src) ? `<video src="${src}" controls autoplay loop playsinline></video>` : `<img src="${src}" alt="Imagen del comentario">`}
+    lb.innerHTML = `${isVideo(src) ? `<video src="${src}" controls autoplay loop playsinline></video>` : `<img src="${src}" alt="${L('Imagen del comentario')}">`}
       <div class="lb-bar">
-        <a href="${src}" download="comentalo-${new Date().toISOString().slice(0, 10)}.${ext}">Descargar</a>
-        <button type="button">Cerrar</button>
+        <a href="${src}" download="comentalo-${new Date().toISOString().slice(0, 10)}.${ext}">${L('Descargar')}</a>
+        <button type="button">${L('Cerrar')}</button>
       </div>`;
     lb.addEventListener('click', (e) => {
       if (e.target === lb || e.target.tagName === 'BUTTON') closeLightbox();

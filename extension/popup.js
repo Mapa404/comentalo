@@ -1,4 +1,75 @@
 const $ = (id) => document.getElementById(id);
+const STR = {
+  es: {},
+  en: {
+    toggle: 'Comment on this page',
+    blocked: "Chrome doesn't allow comments on this page (internal pages or the Web Store).",
+    reload: 'Reload the page to start commenting. This happens with tabs that were already open when you installed the extension.',
+    thisPage: 'This page',
+    all: 'All',
+    showResolved: 'Show resolved',
+    settings: 'Settings',
+    name: 'Your name on comments',
+    lang: 'Language',
+    langAuto: 'Automatic (Chrome’s)',
+    export: 'Export backup',
+    import: 'Import backup',
+    storageNote: 'Comments are stored in this browser. Only the ones you share with a link are uploaded to comentalo.netlify.app. Clearing your history doesn’t affect them; they’re only lost if you uninstall the extension. Export a backup now and then.',
+    sc1: 'Shortcuts:', sc2: 'comment', sc3: 'hide', sc4: 'exit', sc5: 'Change them at',
+    by: 'Designed by',
+    privacy: 'Privacy',
+    you: 'You',
+    'recién': 'just now',
+    min: '{n} min ago',
+    h: '{n} h ago',
+    image: '📷 Image',
+    images: '📷 {n} images',
+    openIn: 'Open in {u}',
+    inPage: '#{n} on {u}',
+    reply: 'reply', replies: 'replies', resolved: 'Resolved',
+    emptyPage: 'No comments on this page yet. Press <kbd>{k}</kbd> and click wherever you want to comment.',
+    emptyAll: 'You haven’t left comments on any site yet.',
+    exporting: 'Exporting…',
+    exported1: 'Done: 1 comment saved to Downloads as {f}.',
+    exportedN: 'Done: {n} comments saved to Downloads as {f}.',
+    exportFail: "Couldn't export. Try again.",
+    imported1: 'Done: imported comments from 1 page.',
+    importedN: 'Done: imported comments from {n} pages.',
+    importFail: 'That file isn’t a Comentalo backup.',
+    langNote: 'Reload open pages to see the change there.',
+  },
+};
+const ES = {
+  you: 'Vos', 'recién': 'recién', min: 'hace {n} min', h: 'hace {n} h', image: '📷 Imagen', images: '📷 {n} imágenes',
+  openIn: 'Abrir en {u}', inPage: '#{n} en {u}', reply: 'respuesta', replies: 'respuestas', resolved: 'Resuelto',
+  emptyPage: 'Todavía no hay comentarios en esta página. Apretá <kbd>{k}</kbd> y hacé clic donde quieras comentar.',
+  emptyAll: 'Todavía no dejaste comentarios en ninguna web.',
+  exporting: 'Exportando…', exported1: 'Listo: 1 comentario guardado en Descargas como {f}.',
+  exportedN: 'Listo: {n} comentarios guardados en Descargas como {f}.', exportFail: 'No se pudo exportar. Probá de nuevo.',
+  imported1: 'Listo: se importaron comentarios de 1 página.', importedN: 'Listo: se importaron comentarios de {n} páginas.',
+  importFail: 'Ese archivo no es una copia de Comentalo.', langNote: 'Recargá las páginas abiertas para ver el cambio ahí.',
+};
+let LANG = 'es';
+const T = (k, v) => {
+  let s = (LANG === 'en' ? STR.en[k] : ES[k]) || ES[k] || k;
+  if (v) s = s.replace(/\{(\w+)\}/g, (m, x) => (v[x] != null ? v[x] : m));
+  return s;
+};
+const STATIC_ES = {};
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const k = el.dataset.i18n;
+    if (!(k in STATIC_ES)) STATIC_ES[k] = el.textContent;
+    el.textContent = LANG === 'en' && STR.en[k] ? STR.en[k] : STATIC_ES[k];
+  });
+  $('name').placeholder = T('you');
+  document.documentElement.style.visibility = '';
+}
+function resolveLang(pref) {
+  const pick = pref && pref !== 'auto' ? pref : chrome.i18n.getUILanguage() || navigator.language || 'es';
+  return /^es/i.test(pick) ? 'es' : 'en';
+}
 const IS_MAC = /mac/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '');
 const KEY_C = IS_MAC ? '⌥ C' : 'Alt + C';
 const KEY_SC = IS_MAC ? '⌥ ⇧ C' : 'Alt + Shift + C';
@@ -14,12 +85,12 @@ let settings = {};
 
 function timeAgo(ts) {
   const s = Math.round((Date.now() - ts) / 1000);
-  if (s < 60) return 'recién';
+  if (s < 60) return T('recién');
   const m = Math.round(s / 60);
-  if (m < 60) return `hace ${m} min`;
+  if (m < 60) return T('min', { n: m });
   const h = Math.round(m / 60);
-  if (h < 24) return `hace ${h} h`;
-  return new Date(ts).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' });
+  if (h < 24) return T('h', { n: h });
+  return new Date(ts).toLocaleDateString(LANG === 'en' ? 'en-US' : 'es-AR', { day: 'numeric', month: 'short' });
 }
 
 async function init() {
@@ -44,6 +115,9 @@ async function init() {
   }
 
   ({ settings = {} } = await chrome.storage.local.get('settings'));
+  LANG = resolveLang(settings.lang);
+  applyLang();
+  $('lang').value = settings.lang || 'auto';
   $('resolved').checked = !!settings.showResolved;
   $('name').value = settings.name || '';
   render();
@@ -79,16 +153,16 @@ async function render() {
     for (const t of threads) {
       const c0 = t.comments[0] || {};
       const nImg = (c0.images || []).length;
-      const first = c0.text || (nImg ? (nImg === 1 ? '📷 Imagen' : `📷 ${nImg} imágenes`) : '');
+      const first = c0.text || (nImg ? (nImg === 1 ? T('image') : T('images', { n: nImg })) : '');
       const last = t.comments[t.comments.length - 1];
       const replies = t.comments.length - 1;
       const tUrl = t.url || p.url;
       const tShort = tUrl.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
-      html += `<button class="item${t.resolved ? ' resolved' : ''}" data-key="${esc(p.key)}" data-url="${esc(tUrl)}" data-id="${t.id}" title="Abrir en ${esc(tUrl)}">
+      html += `<button class="item${t.resolved ? ' resolved' : ''}" data-key="${esc(p.key)}" data-url="${esc(tUrl)}" data-id="${t.id}" title="${esc(T('openIn', { u: tUrl }))}">
         <span class="num">${t.n}</span>
         <span class="body">
           ${view === 'page' ? '' : ''}<span class="snippet">${esc(first)}</span>
-          <span class="sub">#${t.n} en ${esc(tShort)} · ${timeAgo(last ? last.createdAt : t.createdAt)}${replies ? ` · ${replies} ${replies === 1 ? 'respuesta' : 'respuestas'}` : ''}${t.resolved ? ' · Resuelto' : ''}</span>
+          <span class="sub">${esc(T('inPage', { n: t.n, u: tShort }))} · ${timeAgo(last ? last.createdAt : t.createdAt)}${replies ? ` · ${replies} ${T(replies === 1 ? 'reply' : 'replies')}` : ''}${t.resolved ? ` · ${T('resolved')}` : ''}</span>
         </span>
       </button>`;
     }
@@ -97,8 +171,8 @@ async function render() {
     html ||
     `<div class="empty">${
       view === 'page'
-        ? `Todavía no hay comentarios en esta página. Apretá <kbd>${KEY_C}</kbd> y hacé clic donde quieras comentar.`
-        : 'Todavía no dejaste comentarios en ninguna web.'
+        ? T('emptyPage', { k: KEY_C })
+        : T('emptyAll')
     }</div>`;
 
   list.querySelectorAll('.item').forEach((b) => b.addEventListener('click', () => openThread(b.dataset)));
@@ -138,6 +212,13 @@ $('resolved').addEventListener('change', async (e) => {
   render();
 });
 $('name').addEventListener('change', (e) => saveSettings({ name: e.target.value.trim() }));
+$('lang').addEventListener('change', async (e) => {
+  await saveSettings({ lang: e.target.value });
+  LANG = resolveLang(e.target.value);
+  applyLang();
+  render();
+  showNote(T('langNote'));
+});
 
 $('shortcuts').addEventListener('click', (e) => {
   e.preventDefault();
@@ -148,7 +229,7 @@ $('export').addEventListener('click', async () => {
   const btn = $('export');
   const label = btn.textContent;
   btn.disabled = true;
-  btn.textContent = 'Exportando…';
+  btn.textContent = T('exporting');
   try {
     const all = await chrome.storage.local.get(null);
     const pages = Object.fromEntries(Object.entries(all).filter(([k]) => k.startsWith('page:')));
@@ -168,9 +249,9 @@ $('export').addEventListener('click', async () => {
       a.remove();
     }
     setTimeout(() => URL.revokeObjectURL(url), 60000);
-    showNote(`Listo: ${count} ${count === 1 ? 'comentario guardado' : 'comentarios guardados'} en Descargas como ${filename}.`);
+    showNote(T(count === 1 ? 'exported1' : 'exportedN', { n: count, f: filename }));
   } catch (_) {
-    showNote('No se pudo exportar. Probá de nuevo.');
+    showNote(T('exportFail'));
   }
   btn.disabled = false;
   btn.textContent = label;
@@ -213,12 +294,13 @@ $('file').addEventListener('change', async (e) => {
       merged[k] = { ...v, ...(current[k] || {}), threads, updatedAt: Date.now() };
     }
     await chrome.storage.local.set(merged);
-    showNote(`Listo: se importaron comentarios de ${Object.keys(merged).length} ${Object.keys(merged).length === 1 ? 'página' : 'páginas'}.`);
+    showNote(T(Object.keys(merged).length === 1 ? 'imported1' : 'importedN', { n: Object.keys(merged).length }));
     render();
   } catch (_) {
-    showNote('Ese archivo no es una copia de Comentalo.');
+    showNote(T('importFail'));
   }
   e.target.value = '';
 });
 
 init();
+setTimeout(() => (document.documentElement.style.visibility = ""), 600);

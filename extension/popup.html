@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" style="visibility:hidden">
 <head>
   <meta charset="utf-8">
   <title>Comentalo</title>
@@ -12,35 +12,42 @@
   </header>
 
   <section class="actions">
-    <button id="toggle" class="primary">Comentar en esta página <kbd class="k-c">⌥ C</kbd></button>
-    <p id="blocked" class="note" hidden>Chrome no deja comentar en esta página (páginas internas o la Web Store).</p>
-    <p id="reload" class="note" hidden>Recargá la página para empezar a comentar. Pasa con las pestañas que ya estaban abiertas cuando instalaste la extensión.</p>
+    <button id="toggle" class="primary"><span data-i18n="toggle">Comentar en esta página</span> <kbd class="k-c">⌥ C</kbd></button>
+    <p id="blocked" class="note" data-i18n="blocked" hidden>Chrome no deja comentar en esta página (páginas internas o la Web Store).</p>
+    <p id="reload" class="note" data-i18n="reload" hidden>Recargá la página para empezar a comentar. Pasa con las pestañas que ya estaban abiertas cuando instalaste la extensión.</p>
   </section>
 
   <nav class="tabs" role="tablist">
-    <button role="tab" id="tab-page" aria-selected="true">Esta página <span id="count-page" class="count"></span></button>
-    <button role="tab" id="tab-all" aria-selected="false">Todas <span id="count-all" class="count"></span></button>
+    <button role="tab" id="tab-page" aria-selected="true"><span data-i18n="thisPage">Esta página</span> <span id="count-page" class="count"></span></button>
+    <button role="tab" id="tab-all" aria-selected="false"><span data-i18n="all">Todas</span> <span id="count-all" class="count"></span></button>
   </nav>
 
-  <label class="check"><input type="checkbox" id="resolved"> Mostrar resueltos</label>
+  <label class="check"><input type="checkbox" id="resolved"> <span data-i18n="showResolved">Mostrar resueltos</span></label>
 
   <div id="list" class="list" role="tabpanel"></div>
 
   <details class="settings">
-    <summary>Ajustes</summary>
-    <label class="field">Tu nombre en los comentarios
+    <summary data-i18n="settings">Ajustes</summary>
+    <label class="field"><span data-i18n="name">Tu nombre en los comentarios</span>
       <input type="text" id="name" placeholder="Vos" maxlength="40">
     </label>
+    <label class="field"><span data-i18n="lang">Idioma</span>
+      <select id="lang">
+        <option value="auto" data-i18n="langAuto">Automático (el de Chrome)</option>
+        <option value="es">Español</option>
+        <option value="en">English</option>
+      </select>
+    </label>
     <div class="row-btns">
-      <button id="export">Exportar copia</button>
-      <button id="import">Importar copia</button>
+      <button id="export" data-i18n="export">Exportar copia</button>
+      <button id="import" data-i18n="import">Importar copia</button>
       <input type="file" id="file" accept="application/json" hidden>
     </div>
-    <p class="note">Los comentarios se guardan en este navegador. Solo se suben a comentalo.netlify.app los que compartís con un link. Borrar el historial no los afecta; solo se pierden si desinstalás la extensión. Exportá una copia de vez en cuando.</p>
-    <p class="note">Atajos: <kbd class="k-c">⌥ C</kbd> comentar · <kbd class="k-sc">⌥ ⇧ C</kbd> ocultar · <kbd>Esc</kbd> salir. Se cambian en <a href="#" id="shortcuts">chrome://extensions/shortcuts</a>.</p>
+    <p class="note" data-i18n="storageNote">Los comentarios se guardan en este navegador. Solo se suben a comentalo.netlify.app los que compartís con un link. Borrar el historial no los afecta; solo se pierden si desinstalás la extensión. Exportá una copia de vez en cuando.</p>
+    <p class="note"><span data-i18n="sc1">Atajos:</span> <kbd class="k-c">⌥ C</kbd> <span data-i18n="sc2">comentar</span> · <kbd class="k-sc">⌥ ⇧ C</kbd> <span data-i18n="sc3">ocultar</span> · <kbd>Esc</kbd> <span data-i18n="sc4">salir</span>. <span data-i18n="sc5">Se cambian en</span> <a href="#" id="shortcuts">chrome://extensions/shortcuts</a>.</p>
   </details>
 
-  <footer>Diseñado por Mapa Bianchi · <a href="https://comentalo.netlify.app/privacidad" target="_blank" rel="noopener">Privacidad</a></footer>
+  <footer><span data-i18n="by">Diseñado por</span> Mapa Bianchi · <a href="https://comentalo.netlify.app/privacidad" target="_blank" rel="noopener" data-i18n="privacy">Privacidad</a></footer>
 
   <script src="popup.js"></script>
 </body>

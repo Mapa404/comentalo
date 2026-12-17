@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Comentalo",
-  "version": "2.5.0",
-  "description": "Dejá comentarios en cualquier web, con capturas, GIF y videos, y compartilos con un link.",
+  "version": "2.6.0",
+  "default_locale": "es",
+  "description": "__MSG_desc__",
   "permissions": [
     "storage",
     "unlimitedStorage",
@@ -17,14 +18,14 @@
         "default": "Alt+C",
         "mac": "Alt+C"
       },
-      "description": "Activar o desactivar el modo comentario"
+      "description": "__MSG_cmdComment__"
     },
     "toggle-visible": {
       "suggested_key": {
         "default": "Alt+Shift+C",
         "mac": "Alt+Shift+C"
       },
-      "description": "Mostrar u ocultar los comentarios"
+      "description": "__MSG_cmdVisible__"
     }
   },
   "action": {

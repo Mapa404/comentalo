@@ -1,0 +1,11 @@
+{
+  "desc": {
+    "message": "Dejá comentarios en cualquier web, con capturas, GIF y videos, y compartilos con un link."
+  },
+  "cmdComment": {
+    "message": "Activar o desactivar el modo comentario"
+  },
+  "cmdVisible": {
+    "message": "Mostrar u ocultar los comentarios"
+  }
+}
