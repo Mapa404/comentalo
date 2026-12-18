@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Coméntalo · Comment on any website, right on the text</title>
+  <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="description" content="A free Chrome extension to comment on any website: quote the exact words, point at any element, add screenshots and videos, and share it all with a link.">
   <meta name="author" content="Mapa Bianchi">
   <meta name="theme-color" content="#0A6FC0">
@@ -19,28 +20,118 @@
   <meta property="og:url" content="https://comentalo.netlify.app/">
   <meta property="og:title" content="Coméntalo · Comment on any website, right on the text">
   <meta property="og:description" content="Quote the exact words, point at any element and share your notes with a link. A free Chrome extension.">
-  <meta property="og:image" content="https://comentalo.netlify.app/og-image.png">
+  <meta property="og:image" content="https://comentalo.netlify.app/og-image-v2.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Coméntalo: a highlighted sentence on a web page with a comment next to it.">
   <meta property="og:locale" content="en_US">
+  <meta property="og:image:type" content="image/png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Coméntalo · Comment on any website, right on the text">
   <meta name="twitter:description" content="Quote the exact words, point at any element and share your notes with a link. A free Chrome extension.">
-  <meta name="twitter:image" content="https://comentalo.netlify.app/og-image.png">
+  <meta name="twitter:image" content="https://comentalo.netlify.app/og-image-v2.png">
+  <meta name="twitter:image:alt" content="Coméntalo: a highlighted sentence on a web page with a comment next to it.">
 
   <script type="application/ld+json">
+[
   {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "Coméntalo",
+    "alternateName": "Comentalo",
     "applicationCategory": "BrowserApplication",
-    "operatingSystem": "Chrome",
-    "description": "A Chrome extension to comment on any website: quote text, point at elements, attach screenshots and videos, and share comments with a link.",
+    "applicationSubCategory": "Collaboration",
+    "operatingSystem": "Chrome, Windows, macOS, Linux",
+    "softwareVersion": "2.7.0",
+    "description": "A free Chrome extension to comment on any website: quote the exact text, point at any element, attach screenshots, GIFs and short videos, and share comments with a link.",
     "url": "https://comentalo.netlify.app/",
-    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-    "author": { "@type": "Person", "name": "Mapa Bianchi", "url": "https://mapabianchi.online" }
+    "downloadUrl": "https://comentalo.netlify.app/install",
+    "image": "https://comentalo.netlify.app/og-image-v2.png",
+    "screenshot": "https://comentalo.netlify.app/og-image-v2.png",
+    "inLanguage": "en-US",
+    "isAccessibleForFree": true,
+    "featureList": [
+      "Comment on any website",
+      "Quote and highlight text",
+      "Comment on any page element",
+      "Screenshots with markup",
+      "Short screen videos and GIFs",
+      "Share comments with a link",
+      "No account needed"
+    ],
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "author": {
+      "@type": "Person",
+      "name": "Mapa Bianchi",
+      "url": "https://mapabianchi.online"
+    }
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "Coméntalo",
+    "url": "https://comentalo.netlify.app/",
+    "inLanguage": "en-US"
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What is Coméntalo?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Coméntalo is a free Chrome extension for leaving comments on any website. You select a sentence or click an element, write your note, and it stays pinned to that exact spot."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is Coméntalo free?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Coméntalo is free to use, with no account and no ads."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Do I need an account?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Your comments are saved in your own browser. You only upload a comment when you choose to share it with a link."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does it work on any website?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "It works on regular web pages in Chrome, including live sites, staging environments and pages you are building. Chrome doesn’t let extensions run on its own internal pages or on the Chrome Web Store."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How do I share a comment?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Click “Copy share link” on any comment. Anyone who opens the link sees the note, the quoted text and the attachments, without installing anything."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I attach screenshots and videos?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. You can capture the whole tab or just an area, mark it up with highlights, arrows, boxes and circles, record short videos of up to 15 seconds, and paste or drop GIFs."
+        }
+      }
+    ]
   }
+]
   </script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -61,6 +152,7 @@
       <nav aria-label="Main">
         <a href="#how">How it works</a>
         <a href="#features">Features</a>
+        <a href="#faq">FAQ</a>
         <a href="#privacy">Privacy</a>
       </nav>
       <a class="btn-sm" href="/install">Add to Chrome</a>
@@ -199,6 +291,37 @@
     </section>
 
     <!-- Cierre -->
+    <section id="faq" class="block" aria-labelledby="faq-h">
+      <p class="label">FAQ</p>
+      <h2 id="faq-h">Questions, answered.</h2>
+      <div class="faq">
+        <details class="faq-item">
+          <summary><h3>What is Coméntalo?</h3></summary>
+          <p>Coméntalo is a free Chrome extension for leaving comments on any website. You select a sentence or click an element, write your note, and it stays pinned to that exact spot.</p>
+        </details>
+        <details class="faq-item">
+          <summary><h3>Is Coméntalo free?</h3></summary>
+          <p>Yes. Coméntalo is free to use, with no account and no ads.</p>
+        </details>
+        <details class="faq-item">
+          <summary><h3>Do I need an account?</h3></summary>
+          <p>No. Your comments are saved in your own browser. You only upload a comment when you choose to share it with a link.</p>
+        </details>
+        <details class="faq-item">
+          <summary><h3>Does it work on any website?</h3></summary>
+          <p>It works on regular web pages in Chrome, including live sites, staging environments and pages you are building. Chrome doesn’t let extensions run on its own internal pages or on the Chrome Web Store.</p>
+        </details>
+        <details class="faq-item">
+          <summary><h3>How do I share a comment?</h3></summary>
+          <p>Click “Copy share link” on any comment. Anyone who opens the link sees the note, the quoted text and the attachments, without installing anything.</p>
+        </details>
+        <details class="faq-item">
+          <summary><h3>Can I attach screenshots and videos?</h3></summary>
+          <p>Yes. You can capture the whole tab or just an area, mark it up with highlights, arrows, boxes and circles, record short videos of up to 15 seconds, and paste or drop GIFs.</p>
+        </details>
+      </div>
+    </section>
+
     <section class="final" aria-labelledby="final-h">
       <h2 id="final-h">Make every comment make sense <br>the first time.</h2>
       <p>Free for Chrome on Mac and Windows.</p>
