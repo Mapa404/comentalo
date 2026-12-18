@@ -201,3 +201,15 @@ body.landing { -webkit-text-size-adjust: 100%; line-height: 1.5; }
 .faq-item h3 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
 .faq-item p { margin: 0 0 20px; max-width: 640px; color: var(--muted); font-size: 16px; line-height: 1.6; }
 @media (prefers-reduced-motion: reduce) { .faq-item summary::after { transition: none; } }
+
+/* Selector de idioma */
+.lang { display: inline-flex; padding: 3px; gap: 2px; background: #fff; border-radius: 999px; box-shadow: 0 0 0 1px var(--line); flex: none; }
+.lang button { all: unset; box-sizing: border-box; min-width: 34px; height: 28px; padding: 0 9px; display: inline-grid; place-items: center; border-radius: 999px; font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--muted); cursor: pointer; }
+.lang button:hover { color: var(--ink); }
+.lang button:focus-visible { outline: 2px solid var(--blue-ink); outline-offset: 2px; }
+.lang button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+@media (max-width: 760px) { .nav-in .lang { margin-left: auto; } }
+.brand svg { flex: none; }
+.btn-sm { white-space: nowrap; }
+.hero h1 .mark { white-space: nowrap; }
+@media (max-width: 440px) { .nav-in .btn-sm { display: none; } }

@@ -100,8 +100,28 @@
     });
 
     // Botones de la página que prenden el modo comentario
+    // La extensión se carga recién la primera vez que alguien la prueba, en el idioma elegido
+    let loading = null;
+    const load = () => {
+      if (loading) return loading;
+      const lang = typeof window.comentaloLang === 'function' ? window.comentaloLang() : 'en';
+      store.settings = { ...(store.settings || {}), lang };
+      persist();
+      loading = new Promise((resolve) => {
+        const s = document.createElement('script');
+        s.src = '/demo/content.js';
+        s.onload = () => {
+          document.documentElement.classList.add('demo-ready');
+          setTimeout(resolve, 250);
+        };
+        document.body.appendChild(s);
+      });
+      return loading;
+    };
+    const send = () => messageListeners.forEach((fn) => fn({ type: 'toggleMode' }, {}, () => {}));
     window.comentaloDemo = {
-      toggle: () => messageListeners.forEach((fn) => fn({ type: 'toggleMode' }, {}, () => {})),
+      toggle: () => load().then(send),
+      loaded: () => !!loading,
     };
     document.querySelectorAll('[data-demo-toggle]').forEach((b) =>
       b.addEventListener('click', (e) => {
@@ -111,6 +131,12 @@
     );
 
     window.addEventListener('keydown', (e) => {
+      // ⌥C antes de cargar la extensión: la cargamos y prendemos el modo comentario
+      if (!loading && e.code === 'KeyC' && e.altKey && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.repeat) {
+        e.preventDefault();
+        window.comentaloDemo.toggle();
+        return;
+      }
       if (e.key.toLowerCase() !== 'c' || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
       const t = e.composedPath()[0];
       if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName))) return;
@@ -119,9 +145,5 @@
       window.comentaloDemo.toggle();
     });
 
-    const s = document.createElement('script');
-    s.src = '/demo/content.js';
-    s.onload = () => document.documentElement.classList.add('demo-ready');
-    document.body.appendChild(s);
   }
 })();
