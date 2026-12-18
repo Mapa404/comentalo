@@ -38,6 +38,26 @@
     LANG = /^es/i.test(pick) ? 'es' : 'en';
   } catch (_) {}
   const EN = {
+    "Título": "Heading",
+    "Párrafo": "Paragraph",
+    "Link": "Link",
+    "Botón": "Button",
+    "Imagen": "Image",
+    "Video": "Video",
+    "Campo": "Field",
+    "Etiqueta": "Label",
+    "Ítem de lista": "List item",
+    "Lista": "List",
+    "Menú": "Menu",
+    "Encabezado": "Header",
+    "Pie de página": "Footer",
+    "Formulario": "Form",
+    "Tabla": "Table",
+    "Sección": "Section",
+    "Texto": "Text",
+    "Bloque": "Block",
+    "Captura de": "Screenshot of",
+    "Sobre": "On",
     "Hacé clic en un elemento o seleccioná un texto para comentarlo · <kbd>Esc</kbd> para salir": "Click an element or select text to comment on it · <kbd>Esc</kbd> to exit",
     "Cursor: navegá y seleccioná texto para comentarlo": "Cursor: browse and select text to comment on it",
     "Cursor": "Cursor",
@@ -284,6 +304,7 @@
     .pin.active { box-shadow: 0 0 0 3px rgba(13,153,255,.35), 0 2px 10px rgba(0,0,0,.25); }
     .pin.resolved { background: #b3b3b3; }
     .pin.draft { color: transparent; }
+    .pin.draft.plus { color: #fff; font-size: 19px; font-weight: 500; line-height: 27px; }
     .pin.remote { background: #7B61FF; }
     .chip { display: inline-block; font-size: 11px; font-weight: 600; color: #0A6FC0; background: #E8F3FF; border-radius: 999px; padding: 1px 8px; margin-left: 4px; vertical-align: 1px; }
     .chip.remote { color: #5B3FD9; background: #EFEBFF; }
@@ -556,6 +577,15 @@
     .hov, .selbox { position: fixed; border-radius: 6px; pointer-events: none; box-sizing: border-box; }
     .hov { border: 1.5px solid ${ACCENT}; background: rgba(13, 153, 255, .06); }
     .selbox { border: 2px solid ${ACCENT}; background: rgba(13, 153, 255, .08); }
+    .eltag {
+      position: fixed; pointer-events: none; white-space: nowrap; padding: 2px 7px; border-radius: 5px;
+      background: ${ACCENT}; color: #fff; font: 600 11px/16px system-ui, sans-serif; box-shadow: 0 1px 4px rgba(0,0,0,.18);
+    }
+    .eltag small { font-weight: 500; opacity: .8; margin-left: 4px; }
+    .capnote { display: flex; align-items: center; gap: 6px; margin: 10px 10px 0; font-size: 12px; color: #4a4a4a; }
+    .capnote b { font-weight: 600; color: #1e1e1e; }
+    .capnote small { color: #8a8a8a; font-weight: 600; font-size: 10px; letter-spacing: .02em; }
+    .pop.thread .capnote { margin: 0 12px 6px; }
     .addq {
       all: unset; position: fixed; width: 30px; height: 30px; cursor: pointer; pointer-events: auto;
       display: grid; place-items: center; color: #fff; font: 600 18px/1 system-ui, sans-serif;
@@ -1104,8 +1134,9 @@
 
     if (state.draft) {
       const d = document.createElement('div');
-      d.className = 'pin draft';
+      d.className = 'pin draft' + (IS_B ? ' plus' : '');
       d.dataset.draft = '1';
+      if (IS_B) d.textContent = '+';
       layer.appendChild(d);
     }
 
@@ -1151,6 +1182,7 @@
       pop.style.width = '300px';
       pop.innerHTML = composerHTML(L('Agregá un comentario'), L('Nuevo comentario'));
       if (state.draft.quote) pop.insertAdjacentHTML('afterbegin', `<blockquote class="quote">${esc(state.draft.quote.text)}</blockquote>`);
+      if (state.draft.targetLabel) pop.insertAdjacentHTML('afterbegin', `<div class="capnote">${CAMERA_SVG}<span>${L('Captura de')} <b>${esc(state.draft.targetLabel)}</b></span></div>`);
       popwrap.appendChild(pop);
       wireCompose(pop, (text, images) => {
         const n = state.threads.reduce((m, t) => Math.max(m, t.n), 0) + 1;
@@ -1191,6 +1223,7 @@
         <button class="icon" data-act="close" title="${L('Cerrar')}" aria-label="${L('Cerrar')}">${CLOSE_SVG}</button>
       </div>
       ${t.quote ? `<blockquote class="quote">${esc(t.quote.text)}</blockquote>` : ''}
+      ${t.targetLabel ? `<div class="capnote">${CAMERA_SVG}<span>${L('Sobre')} <b>${esc(t.targetLabel)}</b></span></div>` : ''}
       <div class="list">
         ${t.comments
           .map((c) => {
@@ -2590,6 +2623,35 @@
     return rs[rs.length - 1] || range.getBoundingClientRect();
   }
 
+  function describeEl(el) {
+    const tag = el.tagName.toLowerCase();
+    const role = el.getAttribute('role');
+    let name;
+    if (/^h[1-6]$/.test(tag)) name = L('Título');
+    else if (tag === 'p') name = L('Párrafo');
+    else if (tag === 'a') name = L('Link');
+    else if (tag === 'button' || role === 'button') name = L('Botón');
+    else if (['img', 'picture', 'svg', 'canvas', 'figure'].includes(tag)) name = L('Imagen');
+    else if (tag === 'video') name = L('Video');
+    else if (['input', 'textarea', 'select'].includes(tag)) name = L('Campo');
+    else if (tag === 'label') name = L('Etiqueta');
+    else if (tag === 'li') name = L('Ítem de lista');
+    else if (tag === 'ul' || tag === 'ol') name = L('Lista');
+    else if (tag === 'nav') name = L('Menú');
+    else if (tag === 'header') name = L('Encabezado');
+    else if (tag === 'footer') name = L('Pie de página');
+    else if (tag === 'form') name = L('Formulario');
+    else if (tag === 'table') name = L('Tabla');
+    else if (['section', 'article', 'main', 'aside'].includes(tag)) name = L('Sección');
+    else if (['span', 'strong', 'em', 'b', 'i', 'small', 'code'].includes(tag)) name = L('Texto');
+    else name = L('Bloque');
+    return { name, tag: tag.toUpperCase() };
+  }
+  const elLabel = (el) => {
+    const d = describeEl(el);
+    return `${d.name} · ${d.tag}`;
+  };
+
   function startQuoteDraft() {
     const pq = state.pendingQuote;
     if (!pq) return;
@@ -2629,6 +2691,7 @@
       pageX: x + window.scrollX,
       pageY: y + window.scrollY,
       target: cssPath(el),
+      targetLabel: elLabel(el),
       preImages: [],
     };
     hovEl = null;
@@ -2737,7 +2800,11 @@
     const box = (el, cls) => {
       if (!el) return;
       const r = el.getBoundingClientRect();
-      if (r.width || r.height) html += `<div class="${cls}" style="left:${r.left - 2}px;top:${r.top - 2}px;width:${r.width + 4}px;height:${r.height + 4}px"></div>`;
+      if (!(r.width || r.height)) return;
+      html += `<div class="${cls}" style="left:${r.left - 2}px;top:${r.top - 2}px;width:${r.width + 4}px;height:${r.height + 4}px"></div>`;
+      const d = describeEl(el);
+      const ty = r.top - 24 < 4 ? r.top + 4 : r.top - 24;
+      html += `<div class="eltag" style="left:${Math.max(4, r.left - 2)}px;top:${ty}px">${esc(d.name)}<small>${d.tag}</small></div>`;
     };
     const sel = (s) => {
       try {
