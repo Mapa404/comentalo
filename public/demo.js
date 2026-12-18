@@ -118,6 +118,21 @@
       });
       return loading;
     };
+    // Captura del elemento en la demo (la web no puede usar la captura de Chrome)
+    let shotLib = null;
+    const loadShotLib = () => shotLib || (shotLib = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = '/demo-vendor-modern-screenshot.js';
+      s.onload = () => (window.modernScreenshot ? resolve(window.modernScreenshot) : reject(new Error('lib')));
+      s.onerror = reject;
+      document.head.appendChild(s);
+    }));
+    window.__comentaloDemoCapture = async (el) => {
+      const lib = await loadShotLib();
+      const r = el.getBoundingClientRect();
+      const scale = Math.min(2, 1600 / Math.max(r.width, r.height, 1));
+      return lib.domToJpeg(el, { scale, quality: 0.9, backgroundColor: '#F7F6F3', style: { margin: '0' }, filter: (n) => !(n.tagName && n.tagName.toLowerCase() === 'comentalo-root') });
+    };
     const send = () => messageListeners.forEach((fn) => fn({ type: 'toggleMode' }, {}, () => {}));
     window.comentaloDemo = {
       toggle: () => load().then(send),

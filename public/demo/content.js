@@ -1184,7 +1184,7 @@
       pop.style.width = '300px';
       pop.innerHTML = composerHTML(L('Agregá un comentario'), L('Nuevo comentario'));
       if (state.draft.quote) pop.insertAdjacentHTML('afterbegin', `<blockquote class="quote">${esc(state.draft.quote.text)}</blockquote>`);
-      if (state.draft.targetLabel) pop.insertAdjacentHTML('afterbegin', `<div class="capnote">${CAMERA_SVG}<span>${L(DEMO ? 'Sobre' : 'Captura de')} <b>${esc(state.draft.targetLabel)}</b></span></div>`);
+      if (state.draft.targetLabel) pop.insertAdjacentHTML('afterbegin', `<div class="capnote">${CAMERA_SVG}<span>${L(DEMO && typeof window.__comentaloDemoCapture !== 'function' ? 'Sobre' : 'Captura de')} <b>${esc(state.draft.targetLabel)}</b></span></div>`);
       popwrap.appendChild(pop);
       wireCompose(pop, (text, images) => {
         const n = state.threads.reduce((m, t) => Math.max(m, t.n), 0) + 1;
@@ -2713,9 +2713,9 @@
     hovEl = null;
     render();
     const draft = state.draft;
-    if (DEMO) return;
+    if (DEMO && typeof window.__comentaloDemoCapture !== 'function') return;
     try {
-      const src = await captureRect(r);
+      const src = DEMO ? await window.__comentaloDemoCapture(el) : await captureRect(r);
       if (state.draft !== draft || !src) return;
       draft.preImages.push(src);
       const pop = popwrap.querySelector('.pop.new');
