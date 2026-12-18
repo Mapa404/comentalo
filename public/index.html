@@ -97,6 +97,14 @@
       },
       {
         "@type": "Question",
+        "name": "Will Coméntalo stay free?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Everything in the free extension stays free. Coméntalo for Teams will be a separate paid plan for people who comment together."
+        }
+      },
+      {
+        "@type": "Question",
         "name": "Do I need an account?",
         "acceptedAnswer": {
           "@type": "Answer",
@@ -130,13 +138,14 @@
     ]
   }
 ]
-  </script>
+</script>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
 <link href="/landing.css" rel="stylesheet"/>
 <script defer="" src="/landing-i18n.js"></script>
 <script defer="" src="/demo.js"></script>
+<script defer="" src="/waitlist.js"></script>
 </head>
 <body class="landing">
 <a class="skip" data-i18n="k0" href="#main">Skip to content</a>
@@ -149,6 +158,7 @@
 <nav aria-label="Main">
 <a data-i18n="k3" href="#how">How it works</a>
 <a data-i18n="k4" href="#features">Features</a>
+<a data-i18n="pr_nav" href="#pricing">Pricing</a>
 <a data-i18n="k5" href="#faq">FAQ</a>
 <a data-i18n="k6" href="#privacy">Privacy</a>
 </nav>
@@ -280,6 +290,37 @@
 </div>
 </div>
 </section>
+<section aria-labelledby="price-h" class="block" id="pricing">
+<p class="label" data-i18n="pr_label">Pricing</p>
+<h2 data-i18n="pr_h" id="price-h">Free for you. Soon, for your team.</h2>
+<p class="sub" data-i18n="pr_lead">Coméntalo is free for individuals, with no limits. Coméntalo for Teams adds shared comments and notifications for people who review work together.</p>
+<div class="plans">
+<article aria-labelledby="plan-free" class="plan">
+<p class="plan-tag" data-i18n="pr_f_tag">For individuals</p>
+<h3 id="plan-free">Coméntalo</h3>
+<p class="price"><span class="amt">$0</span> <span class="per" data-i18n="pr_f_per">free forever</span></p>
+<p class="plan-desc" data-i18n="pr_f_desc">For designers, writers, developers and anyone who gives feedback on the web.</p>
+<ul class="feats"><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_f0">Unlimited comments on any website</span></li><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_f1">Quote text or point at any element</span></li><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_f2">Screenshots with markup, short videos and GIFs</span></li><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_f3">Every comment from every site in one panel</span></li><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_f4">Share any comment with a link</span></li><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_f5">Export and import backups</span></li><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_f6">No account: everything stays in your browser</span></li></ul>
+<a class="btn-primary plan-cta" data-i18n="k7" href="/install">Add to Chrome</a>
+</article>
+<article aria-labelledby="plan-teams" class="plan plan-teams">
+<p class="plan-tag"><span data-i18n="pr_t_tag">For teams</span> <span class="soon" data-i18n="pr_soon">Coming soon</span></p>
+<h3 id="plan-teams">Coméntalo for Teams</h3>
+<p class="price"><span class="amt">$25</span> <span class="per" data-i18n="pr_t_per">per person / year</span></p>
+<p class="plan-desc" data-i18n="pr_t_desc">About $2 a month. For studios, agencies and product teams who review sites together.</p>
+<ul class="feats"><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_t0">Everything in Free</span></li><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_t1">Shared comments: your team sees every note on the page</span></li><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_t2">@mentions, with a badge on the extension when someone needs you</span></li><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_t3">Assign comments and resolve them together</span></li><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_t4">Email digest of new replies and mentions</span></li><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_t5">Your comments synced across devices</span></li><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_t6">Free guest access for clients who review your work</span></li></ul>
+<form class="waitlist" id="waitlist" novalidate>
+<label class="wl-label" for="wl-email" data-i18n="pr_wl_label">Get early access</label>
+<div class="wl-row">
+<input autocomplete="email" id="wl-email" inputmode="email" name="email" placeholder="you@studio.com" required type="email" aria-describedby="wl-msg">
+<button class="btn-dark" type="submit" data-i18n="pr_wl_btn">Join the waitlist</button>
+</div>
+<input aria-hidden="true" autocomplete="off" class="hp" name="website" tabindex="-1" type="text">
+<p aria-live="polite" class="wl-msg" id="wl-msg" data-i18n="pr_wl_note">No spam. One email when it launches, with an early-bird price.</p>
+</form>
+</article>
+</div>
+</section>
 <!-- Cierre -->
 <section aria-labelledby="faq-h" class="block" id="faq">
 <p class="label" data-i18n="k5">FAQ</p>
@@ -288,6 +329,10 @@
 <details class="faq-item">
 <summary><h3 data-i18n="k79">What is Coméntalo?</h3></summary>
 <p data-i18n="k80">Coméntalo is a free Chrome extension for leaving comments on any website. You select a sentence or click an element, write your note, and it stays pinned to that exact spot.</p>
+</details>
+<details class="faq-item">
+<summary><h3 data-i18n="fq7q">Will Coméntalo stay free?</h3></summary>
+<p data-i18n="fq7a">Yes. Everything in the free extension stays free. Coméntalo for Teams will be a separate paid plan for people who comment together.</p>
 </details>
 <details class="faq-item">
 <summary><h3 data-i18n="k81">Is Coméntalo free?</h3></summary>
