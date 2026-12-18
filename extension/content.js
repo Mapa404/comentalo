@@ -2584,7 +2584,8 @@
     st.textContent = `
       html.comentalo-inspect ::selection, html.comentalo-comment ::selection { background: rgba(13, 153, 255, .3) !important; }
       html.comentalo-comment, html.comentalo-comment * { cursor: url("${cursorSvg}") 3 21, crosshair !important; }
-      html.comentalo-comment :is(${TEXTY}) { cursor: url("${textCursor}") 5 14, text !important; user-select: text !important; -webkit-user-select: text !important; }`;
+      html.comentalo-comment :is(${TEXTY}) { cursor: url("${textCursor}") 5 14, text !important; user-select: text !important; -webkit-user-select: text !important; }
+      html.comentalo-comment a, html.comentalo-comment a *, html.comentalo-comment img { -webkit-user-drag: none !important; }`;
     (document.head || document.documentElement).appendChild(st);
     dock.querySelectorAll('[data-tool]').forEach((b) =>
       b.addEventListener('click', () => {
@@ -2926,6 +2927,15 @@
       true
     );
     ['pointerdown', 'pointerup', 'touchstart', 'touchend'].forEach((t) => window.addEventListener(t, block, true));
+    // Que arrastrar sobre un link seleccione su texto en vez de mover el link
+    window.addEventListener(
+      'dragstart',
+      (e) => {
+        if (!bActive() || isOurs(e)) return;
+        e.preventDefault();
+      },
+      true
+    );
     ['click', 'dblclick', 'auxclick'].forEach((t) =>
       window.addEventListener(
         t,
