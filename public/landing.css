@@ -157,7 +157,7 @@ body.landing { -webkit-text-size-adjust: 100%; line-height: 1.5; }
 .final p { margin: 14px 0 28px; color: var(--muted); font-size: 18px; }
 
 /* Pie */
-.site-foot { border-top: 1px solid var(--line); }
+.site-foot { }
 .foot-in { max-width: 1120px; margin: 0 auto; padding: 26px 24px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
 .foot-in p { margin: 0; }
 .foot-in nav { display: flex; gap: 16px; margin-left: auto; }
