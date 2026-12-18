@@ -551,8 +551,8 @@
     .toast.show { opacity: 1; }
     .toast kbd { background: rgba(255,255,255,.15); border-color: transparent; color: #fff; }
     .hls { position: fixed; inset: 0; pointer-events: none; }
-    .hl { position: fixed; border-radius: 4px; background: rgba(13, 153, 255, .14); }
-    .hl.on { background: rgba(13, 153, 255, .26); box-shadow: 0 0 0 1px rgba(13, 153, 255, .45); }
+    .hl { position: fixed; border-radius: 4px; background: rgba(13, 153, 255, .12); box-shadow: inset 0 0 0 1px rgba(13, 153, 255, .4); }
+    .hl.on { background: rgba(13, 153, 255, .2); box-shadow: inset 0 0 0 1.5px rgba(13, 153, 255, .7); }
     .hov, .selbox { position: fixed; border-radius: 6px; pointer-events: none; box-sizing: border-box; }
     .hov { border: 1.5px solid ${ACCENT}; background: rgba(13, 153, 255, .06); }
     .selbox { border: 2px solid ${ACCENT}; background: rgba(13, 153, 255, .08); }
@@ -2503,7 +2503,9 @@
       const h = pop.offsetHeight;
       const pinCenterY = anchor.y - 16;
       // Como en Figma: la caja va a la izquierda del pin; si no entra, a la derecha
-      let left = anchor.x - w - 12;
+      const quoteFirst = IS_B && ((state.draft && state.draft.quote) || (!state.draft && (findThread(state.openId) || {}).quote));
+      let left = quoteFirst ? anchor.x + 44 : anchor.x - w - 12;
+      if (quoteFirst && left + w > vw - 8) left = anchor.x - w - 12;
       if (left < minX + 8) left = anchor.x + 44;
       let top = pop.classList.contains('new') ? pinCenterY - 22 : pinCenterY - 24;
       left = Math.max(minX + 8, Math.min(left, vw - w - 8));
@@ -2598,8 +2600,9 @@
     const elOf = (n) => (n.nodeType === 1 ? n : n.parentElement) || document.body;
     const container = elOf(range.commonAncestorContainer);
     const endEl = elOf(range.endContainer);
-    const lr = lastRect(range);
-    const x = lr.right, y = lr.top + 2;
+    const lines = lineRects(range);
+    const fr = lines[0] || lastRect(range);
+    const x = fr.right, y = fr.top + 2;
     const r = endEl.getBoundingClientRect();
     state.draft = {
       selector: cssPath(endEl),
@@ -2823,14 +2826,19 @@
           if (s && !s.isCollapsed && s.rangeCount && s.toString().trim()) {
             clearTimeout(clickTimer);
             state.pendingQuote = { range: s.getRangeAt(0).cloneRange() };
-            schedule();
+            startQuoteDraft(); // como en Tonen: al soltar se abre el comentario
             return;
           }
           if (moved) return;
           clearTimeout(clickTimer);
           clickTimer = setTimeout(() => {
             const s2 = getSelection();
-            if (s2 && !s2.isCollapsed && s2.toString().trim()) return; // fue doble clic
+            if (s2 && !s2.isCollapsed && s2.toString().trim()) {
+              // doble o triple clic sobre una palabra
+              state.pendingQuote = { range: s2.getRangeAt(0).cloneRange() };
+              startQuoteDraft();
+              return;
+            }
             if (target === document.body || target === document.documentElement) {
               if (!canStartDraft()) return;
               const br = document.body.getBoundingClientRect();
