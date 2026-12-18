@@ -38,6 +38,17 @@
     LANG = /^es/i.test(pick) ? 'es' : 'en';
   } catch (_) {}
   const EN = {
+    "comentar": "comment",
+    "ocultar": "hide",
+    "salir": "exit",
+    "en": "on",
+    "Comentar": "Comment",
+    "Comentar el texto seleccionado": "Comment on the selected text",
+    "Modo": "Mode",
+    "Inspeccionar: seleccioná texto o hacé clic en un elemento": "Inspect: select text or click an element",
+    "Inspeccionar": "Inspect",
+    "Comentar en cualquier lugar": "Comment anywhere",
+    "Seleccioná un texto o hacé clic en un elemento · <kbd>Esc</kbd> para salir": "Select text or click an element · <kbd>Esc</kbd> to exit",
     "Mover el panel al otro lado": "Move the panel to the other side",
     "Plegar el panel para ver la página": "Collapse the panel to see the page",
     "Plegar el panel": "Collapse the panel",
@@ -195,6 +206,10 @@
   const EMOJIS = ['👍', '👎', '❤️', '🔥', '👀', '✅', '❌', '⚠️', '💡', '🎨', '✏️', '🐛', '🤔', '😅', '🙌', '⭐', '📌', '🚀', '😍', '👌', '💬', '🔗', '📱', '🖥️'];
 
   // ---------- Estado ----------
+  // Versión B: modo inspector (seleccionar texto o elementos). El build de Comentalo B cambia esta línea.
+  const VARIANT = 'A';
+  const IS_B = VARIANT === 'B';
+
   const state = {
     threads: [],
     mode: false,
@@ -210,6 +225,8 @@
     remote: [],
     panelCollapsed: true, // el panel arranca plegado; se abre desde la pastilla
     panelLeft: false,
+    tool: 'inspect', // solo versión B: 'inspect' | 'comment'
+    pendingQuote: null, // solo versión B: selección de texto lista para comentar
   };
   let pageKey = keyFor(location);
   let lastSavedAt = 0;
@@ -528,8 +545,38 @@
     }
     .toast.show { opacity: 1; }
     .toast kbd { background: rgba(255,255,255,.15); border-color: transparent; color: #fff; }
+    .hls { position: fixed; inset: 0; pointer-events: none; }
+    .hl { position: fixed; border-radius: 4px; background: rgba(13, 153, 255, .14); }
+    .hl.on { background: rgba(13, 153, 255, .26); box-shadow: 0 0 0 1px rgba(13, 153, 255, .45); }
+    .hov, .selbox { position: fixed; border-radius: 6px; pointer-events: none; box-sizing: border-box; }
+    .hov { border: 1.5px solid ${ACCENT}; background: rgba(13, 153, 255, .06); }
+    .selbox { border: 2px solid ${ACCENT}; background: rgba(13, 153, 255, .08); }
+    .addq {
+      all: unset; position: fixed; width: 30px; height: 30px; cursor: pointer; pointer-events: auto;
+      display: grid; place-items: center; color: #fff; font: 600 18px/1 system-ui, sans-serif;
+      background: ${ACCENT}; border: 2px solid #fff; border-radius: 15px 15px 15px 3px; box-shadow: 0 4px 14px rgba(0,0,0,.25);
+    }
+    .addq[hidden] { display: none; }
+    .addq:focus-visible { outline: 2px solid #1e1e1e; outline-offset: 2px; }
+    .dock {
+      position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 2px; padding: 4px;
+      background: #1e1e1e; border-radius: 999px; box-shadow: 0 8px 28px rgba(0,0,0,.28); pointer-events: auto;
+    }
+    .dock[hidden] { display: none; }
+    .dock button { all: unset; cursor: pointer; width: 46px; height: 34px; border-radius: 999px; display: grid; place-items: center; color: #cfcfcf; }
+    .dock button:hover { color: #fff; }
+    .dock button[aria-pressed="true"] { background: ${ACCENT}; color: #fff; }
+    .dock button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+    .quote {
+      margin: 0 0 8px; padding: 6px 10px; border-left: 3px solid ${ACCENT}; background: #F0F8FF; border-radius: 0 6px 6px 0;
+      font-size: 12px; line-height: 1.45; color: #3d3d3d; max-height: 84px; overflow: auto; white-space: pre-wrap;
+    }
+    .pop.new .quote { margin: 10px 10px 0; }
+    .pop.thread .quote { margin: 0 12px 4px; }
+    ${IS_B ? '.toast { bottom: 70px; }' : ''}
   </style>
   <div class="overlay"></div>
+  <div class="hls" aria-hidden="true"></div>
   <div class="layer"></div>
   <div class="popwrap"></div>
   <aside class="panel" aria-label="${L('Comentarios')}">
@@ -548,16 +595,24 @@
     <label class="p-filter"><input type="checkbox" data-act="resolved"> ${L('Mostrar resueltos')}</label>
     <div class="p-list"></div>
     <div class="p-foot">
-      <div class="keys"><kbd>${ALT}C</kbd> comentar · <kbd>${ALT}${SHIFT}C</kbd> ocultar · <kbd>Esc</kbd> salir</div>
+      <div class="keys"><kbd>${ALT}C</kbd> ${L('comentar')} · <kbd>${ALT}${SHIFT}C</kbd> ${L('ocultar')} · <kbd>Esc</kbd> ${L('salir')}</div>
     </div>
   </aside>
   <button class="tab" type="button" aria-label="${L('Mostrar el panel de comentarios')}">${PANEL_SVG}<span>${L('Comentarios')}</span><span class="n">0</span></button>
   <div class="toast" role="status" aria-live="polite"></div>
+  ${IS_B ? `<button type="button" class="addq" hidden title="${L('Comentar')} (C)" aria-label="${L('Comentar el texto seleccionado')}"><span>+</span></button>
+  <div class="dock" role="toolbar" aria-label="${L('Modo')}" hidden>
+    <button type="button" data-tool="inspect" title="${L('Inspeccionar: seleccioná texto o hacé clic en un elemento')} (V)" aria-label="${L('Inspeccionar')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 3l14 7-6.2 1.8L10 18z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
+    <button type="button" data-tool="comment" title="${L('Comentar en cualquier lugar')} (C)" aria-label="${L('Comentar en cualquier lugar')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20V12a8 8 0 1 1 8 8z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
+  </div>` : ''}
   `;
 
   const overlay = root.querySelector('.overlay');
   const layer = root.querySelector('.layer');
   const popwrap = root.querySelector('.popwrap');
+  const hls = root.querySelector('.hls');
+  const dock = root.querySelector('.dock');
+  const addq = root.querySelector('.addq');
   const panel = root.querySelector('.panel');
   const pList = root.querySelector('.p-list');
   const pSearch = root.querySelector('.p-search input');
@@ -786,10 +841,11 @@
     if (on) state.panelCollapsed = true; // siempre arranca plegado
     overlay.classList.toggle('on', on);
     applyPanel();
+    if (IS_B) applyTool();
     if (on) {
       state.visible = true;
       loadAllPages();
-      showToast(L('Hacé clic donde quieras comentar · <kbd>Esc</kbd> para salir'), 2500);
+      showToast(IS_B ? L('Seleccioná un texto o hacé clic en un elemento · <kbd>Esc</kbd> para salir') : L('Hacé clic donde quieras comentar · <kbd>Esc</kbd> para salir'), 2500);
     } else {
       clearTimeout(toastTimer);
       toast.classList.remove('show');
@@ -1086,13 +1142,15 @@
       pop.setAttribute('aria-label', L('Nuevo comentario'));
       pop.style.width = '300px';
       pop.innerHTML = composerHTML(L('Agregá un comentario'), L('Nuevo comentario'));
+      if (state.draft.quote) pop.insertAdjacentHTML('afterbegin', `<blockquote class="quote">${esc(state.draft.quote.text)}</blockquote>`);
       popwrap.appendChild(pop);
       wireCompose(pop, (text, images) => {
         const n = state.threads.reduce((m, t) => Math.max(m, t.n), 0) + 1;
+        const { preImages, ...draftData } = state.draft;
         state.threads.push({
           id: uid(),
           n,
-          ...state.draft,
+          ...draftData,
           url: location.href.split('#')[0],
           resolved: false,
           createdAt: Date.now(),
@@ -1117,13 +1175,14 @@
       <div class="head">
         <span class="title">
           <span class="t">${L('Comentario')} <small>#${t.n}${t.resolved ? ` · ${L('Resuelto')}` : ''}</small>${t.remote ? `<span class="chip remote">${L('Compartido con vos')}</span>` : t.share ? `<span class="chip">${L('Compartido')}</span>` : ''}</span>
-          <span class="en">en</span>
+          <span class="en">${L('en')}</span>
           <a href="${esc(threadUrl(t))}" target="_blank" rel="noopener" title="${L('Abrir {u} en una pestaña nueva', { u: esc(threadUrl(t)) })}">${esc(prettyUrl(threadUrl(t)))}</a>
         </span>
         <button class="icon" data-menu="thread" title="${L('Más opciones')}" aria-label="${L('Más opciones')}" aria-haspopup="menu" aria-expanded="false">${DOTS_SVG}</button>
         ${t.remote ? '' : `<button class="icon" data-act="resolve" title="${t.resolved ? L('Reabrir') : L('Marcar como resuelto')}" aria-label="${t.resolved ? L('Reabrir') : L('Marcar como resuelto')}">${t.resolved ? REOPEN_SVG : CHECK_SVG}</button>`}
         <button class="icon" data-act="close" title="${L('Cerrar')}" aria-label="${L('Cerrar')}">${CLOSE_SVG}</button>
       </div>
+      ${t.quote ? `<blockquote class="quote">${esc(t.quote.text)}</blockquote>` : ''}
       <div class="list">
         ${t.comments
           .map((c) => {
@@ -1522,7 +1581,8 @@
     const emojiBtn = box.querySelector('[data-act="emoji"]');
     const attsEl = box.querySelector('.atts');
     const fileIn = box.querySelector('input[type="file"]');
-    const images = []; // dataURLs ya comprimidas
+    // dataURLs ya comprimidas (en la versión B, la captura del elemento llega precargada)
+    const images = pop.classList.contains('new') && state.draft && state.draft.preImages ? state.draft.preImages : [];
     let pending = 0;
 
     const update = () => {
@@ -1575,6 +1635,11 @@
         attsEl.appendChild(d);
       }
     }
+    pop.__refresh = () => {
+      drawAtts();
+      update();
+    };
+    if (images.length) pop.__refresh();
 
     async function addImage(promise) {
       pending++;
@@ -2123,7 +2188,7 @@
   }
 
   function hideUI() {
-    const els = [overlay, layer, popwrap, panel, tab];
+    const els = [overlay, layer, popwrap, panel, tab, hls].concat(IS_B ? [dock, addq] : []);
     const prev = els.map((el) => el.style.visibility);
     els.forEach((el) => (el.style.visibility = 'hidden'));
     toast.classList.remove('show');
@@ -2402,6 +2467,7 @@
 
   // ---------- Posiciones ----------
   function layout() {
+    if (IS_B) layoutB();
     const pw = panelWidth();
     const minX = state.panelLeft ? pw : 0;
     const vw = window.innerWidth - (state.panelLeft ? 0 : pw);
@@ -2437,6 +2503,362 @@
       pop.style.left = left + 'px';
       pop.style.top = top + 'px';
     }
+  }
+
+
+  // ---------- Versión B: inspector (texto o elemento) ----------
+  const qCache = new Map();
+  let hovEl = null;
+  let downAt = null;
+  let clickTimer = 0;
+
+  function bActive() {
+    return IS_B && state.mode && state.visible && state.tool === 'inspect';
+  }
+  function applyTool() {
+    if (!IS_B) return;
+    const on = state.mode && state.visible;
+    overlay.classList.toggle('on', on && state.tool === 'comment');
+    document.documentElement.classList.toggle('comentalo-inspect', on && state.tool === 'inspect');
+    dock.hidden = !on;
+    dock.querySelectorAll('[data-tool]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tool === state.tool)));
+    if (!(on && state.tool === 'inspect')) {
+      hovEl = null;
+      clearPending();
+    }
+    schedule();
+  }
+  if (IS_B) {
+    const st = document.createElement('style');
+    st.id = 'comentalo-inspect-style';
+    st.textContent = `
+      html.comentalo-inspect, html.comentalo-inspect * { cursor: default !important; }
+      html.comentalo-inspect :is(p, h1, h2, h3, h4, h5, h6, li, a, span, em, strong, b, i, small, label, td, th, dt, dd, blockquote, figcaption, code, pre, q, cite, button, summary),
+      html.comentalo-inspect :is(p, h1, h2, h3, h4, h5, h6, li, a, span, td, blockquote) * { cursor: text !important; user-select: text !important; -webkit-user-select: text !important; }
+      html.comentalo-inspect ::selection { background: rgba(13, 153, 255, .3) !important; }`;
+    (document.head || document.documentElement).appendChild(st);
+    dock.querySelectorAll('[data-tool]').forEach((b) =>
+      b.addEventListener('click', () => {
+        state.tool = b.dataset.tool;
+        applyTool();
+      })
+    );
+    addq.addEventListener('mousedown', (e) => e.preventDefault()); // no perder la selección
+    addq.addEventListener('click', startQuoteDraft);
+  }
+
+  const isOurs = (e) => e.composedPath().includes(host);
+
+  function clearPending() {
+    state.pendingQuote = null;
+    if (addq) addq.hidden = true;
+  }
+
+  // Antes de crear un borrador: mismas reglas que el clic del modo comentario
+  function canStartDraft() {
+    if (state.draft && draftHasText()) {
+      const ta = popwrap.querySelector('textarea');
+      if (ta) ta.focus();
+      return false;
+    }
+    if (state.openId) {
+      state.openId = null;
+      render();
+      return false;
+    }
+    return true;
+  }
+
+  function lastRect(range) {
+    const rs = Array.from(range.getClientRects()).filter((r) => r.width > 1 && r.height > 1);
+    return rs[rs.length - 1] || range.getBoundingClientRect();
+  }
+
+  function startQuoteDraft() {
+    const pq = state.pendingQuote;
+    if (!pq) return;
+    clearPending();
+    if (!canStartDraft()) return;
+    const range = pq.range;
+    const text = range.toString().replace(/\s+/g, ' ').trim().slice(0, 600);
+    const elOf = (n) => (n.nodeType === 1 ? n : n.parentElement) || document.body;
+    const container = elOf(range.commonAncestorContainer);
+    const endEl = elOf(range.endContainer);
+    const lr = lastRect(range);
+    const x = lr.right, y = lr.top + 2;
+    const r = endEl.getBoundingClientRect();
+    state.draft = {
+      selector: cssPath(endEl),
+      xPct: r.width ? (x - r.left) / r.width : 0,
+      yPct: r.height ? (y - r.top) / r.height : 0,
+      pageX: x + window.scrollX,
+      pageY: y + window.scrollY,
+      quote: { text, selector: cssPath(container) },
+    };
+    qCache.set('draft', range.cloneRange());
+    try {
+      getSelection().removeAllRanges();
+    } catch (_) {}
+    render();
+  }
+
+  async function startElementDraft(el) {
+    if (!canStartDraft()) return;
+    const r = el.getBoundingClientRect();
+    state.draft = {
+      selector: cssPath(el),
+      xPct: 1,
+      yPct: 0,
+      pageX: r.right + window.scrollX,
+      pageY: r.top + window.scrollY,
+      target: cssPath(el),
+      preImages: [],
+    };
+    hovEl = null;
+    render();
+    const draft = state.draft;
+    try {
+      const src = await captureRect(r);
+      if (state.draft !== draft || !src) return;
+      draft.preImages.push(src);
+      const pop = popwrap.querySelector('.pop.new');
+      if (pop && pop.__refresh) pop.__refresh();
+    } catch (err) {
+      showToast((err && err.message) || L('No se pudo capturar la pantalla'), 3500);
+    }
+  }
+
+  async function captureRect(r) {
+    const vw = window.innerWidth, vh = window.innerHeight, pad = 8;
+    const x = Math.max(0, r.left - pad), y = Math.max(0, r.top - pad);
+    const w = Math.min(vw, r.right + pad) - x, h = Math.min(vh, r.bottom + pad) - y;
+    if (w < 4 || h < 4) return null;
+    const restore = hideUI();
+    let res;
+    try {
+      await nextFrame();
+      res = await chrome.runtime.sendMessage({ type: 'capture' });
+    } finally {
+      restore();
+    }
+    if (!res || !res.dataUrl) throw new Error((res && res.error) || L('Chrome no permitió capturar esta pestaña'));
+    const img = await loadImg(res.dataUrl);
+    const sx = img.naturalWidth / vw, sy = img.naturalHeight / vh;
+    const k = Math.min(1, MAX_SIDE / Math.max(w * sx, h * sy));
+    const c = document.createElement('canvas');
+    c.width = Math.round(w * sx * k);
+    c.height = Math.round(h * sy * k);
+    c.getContext('2d').drawImage(img, x * sx, y * sy, w * sx, h * sy, 0, 0, c.width, c.height);
+    return toDataURL(c);
+  }
+
+  // Vuelve a encontrar el texto citado en la página (por el texto, dentro de su contenedor)
+  function quoteRange(key, q) {
+    const cached = qCache.get(key);
+    if (cached && cached.startContainer.isConnected && cached.endContainer.isConnected && !cached.collapsed) return cached;
+    let base = null;
+    try {
+      base = document.querySelector(q.selector);
+    } catch (_) {}
+    for (const scope of [base, document.body]) {
+      if (!scope) continue;
+      const r = findText(scope, q.text);
+      if (r) {
+        qCache.set(key, r);
+        return r;
+      }
+    }
+    qCache.set(key, null);
+    return null;
+  }
+  function findText(scope, needle) {
+    const want = needle.replace(/\s+/g, ' ').trim();
+    if (!want) return null;
+    const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => (n.parentElement && n.parentElement.closest('script,style,noscript,comentalo-root') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    });
+    let flat = '', map = [], prevSpace = true, n;
+    while ((n = walker.nextNode())) {
+      const t = n.nodeValue;
+      for (let i = 0; i < t.length; i++) {
+        const sp = /\s/.test(t[i]);
+        if (sp && prevSpace) continue;
+        flat += sp ? ' ' : t[i];
+        map.push([n, i]);
+        prevSpace = sp;
+      }
+      if (flat.length > 400000) break;
+    }
+    const at = flat.indexOf(want);
+    if (at < 0) return null;
+    const a = map[at], b = map[at + want.length - 1];
+    const r = document.createRange();
+    r.setStart(a[0], a[1]);
+    r.setEnd(b[0], b[1] + 1);
+    return r;
+  }
+
+  function lineRects(range) {
+    const out = [];
+    for (const r of range.getClientRects()) {
+      if (r.width < 1 || r.height < 1) continue;
+      const last = out[out.length - 1];
+      if (last && Math.abs(last.top - r.top) < r.height * 0.5) {
+        last.left = Math.min(last.left, r.left);
+        last.right = Math.max(last.right, r.right);
+        last.bottom = Math.max(last.bottom, r.bottom);
+      } else out.push({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+    }
+    return out;
+  }
+
+  function layoutB() {
+    let html = '';
+    const box = (el, cls) => {
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      if (r.width || r.height) html += `<div class="${cls}" style="left:${r.left - 2}px;top:${r.top - 2}px;width:${r.width + 4}px;height:${r.height + 4}px"></div>`;
+    };
+    const sel = (s) => {
+      try {
+        return s ? document.querySelector(s) : null;
+      } catch (_) {
+        return null;
+      }
+    };
+    if (state.visible) {
+      const list = state.threads.filter((t) => t.quote && (state.showResolved || !t.resolved));
+      for (const t of list) {
+        const rg = quoteRange(t.id, t.quote);
+        if (!rg) continue;
+        const on = t.id === state.openId ? ' on' : '';
+        for (const r of lineRects(rg)) html += `<div class="hl${on}" style="left:${r.left - 2}px;top:${r.top - 1}px;width:${r.right - r.left + 4}px;height:${r.bottom - r.top + 2}px"></div>`;
+      }
+      if (state.draft && state.draft.quote) {
+        const rg = qCache.get('draft');
+        if (rg) for (const r of lineRects(rg)) html += `<div class="hl on" style="left:${r.left - 2}px;top:${r.top - 1}px;width:${r.right - r.left + 4}px;height:${r.bottom - r.top + 2}px"></div>`;
+      }
+      const open = state.openId && findThread(state.openId);
+      if (state.draft && state.draft.target) box(sel(state.draft.target), 'selbox');
+      else if (open && open.target) box(sel(open.target), 'selbox');
+      if (bActive() && hovEl && !state.pendingQuote && !(state.draft && state.draft.target)) box(hovEl, 'hov');
+    }
+    hls.innerHTML = html;
+    if (state.pendingQuote) {
+      const lr = lastRect(state.pendingQuote.range);
+      addq.style.left = Math.min(window.innerWidth - 40, lr.right + 6) + 'px';
+      addq.style.top = Math.max(6, lr.top - 26) + 'px';
+      addq.hidden = false;
+    }
+  }
+
+  if (IS_B) {
+    const block = (e) => {
+      if (!bActive() || isOurs(e)) return;
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+    };
+    window.addEventListener(
+      'pointermove',
+      (e) => {
+        if (!bActive() || isOurs(e)) return;
+        const el = e.buttons ? null : e.target;
+        const next = el && el !== document.documentElement && el !== document.body ? el : null;
+        if (next !== hovEl) {
+          hovEl = next;
+          schedule();
+        }
+      },
+      true
+    );
+    window.addEventListener(
+      'mousedown',
+      (e) => {
+        if (!bActive() || isOurs(e)) return;
+        block(e);
+        downAt = { x: e.clientX, y: e.clientY };
+        if (state.pendingQuote) {
+          clearPending();
+          schedule();
+        }
+      },
+      true
+    );
+    window.addEventListener(
+      'mouseup',
+      (e) => {
+        if (!bActive() || isOurs(e) || !downAt) return;
+        block(e);
+        const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 4;
+        downAt = null;
+        const target = e.target;
+        setTimeout(() => {
+          const s = getSelection();
+          if (s && !s.isCollapsed && s.rangeCount && s.toString().trim()) {
+            clearTimeout(clickTimer);
+            state.pendingQuote = { range: s.getRangeAt(0).cloneRange() };
+            schedule();
+            return;
+          }
+          if (moved) return;
+          // Un clic sin selección: elemento (esperamos por si es doble clic)
+          clearTimeout(clickTimer);
+          const pt = { x: e.clientX, y: e.clientY };
+          clickTimer = setTimeout(() => {
+            const s2 = getSelection();
+            if (s2 && !s2.isCollapsed && s2.toString().trim()) return;
+            if (target === document.body || target === document.documentElement) {
+              // Lugar vacío: comentario suelto, como en el modo comentar
+              if (!canStartDraft()) return;
+              const br = document.body.getBoundingClientRect();
+              state.draft = {
+                selector: 'body',
+                xPct: br.width ? (pt.x - br.left) / br.width : 0,
+                yPct: br.height ? (pt.y - br.top) / br.height : 0,
+                pageX: pt.x + window.scrollX,
+                pageY: pt.y + window.scrollY,
+              };
+              render();
+              return;
+            }
+            startElementDraft(target);
+          }, 260);
+        }, 0);
+      },
+      true
+    );
+    ['pointerdown', 'pointerup', 'touchstart', 'touchend'].forEach((t) => window.addEventListener(t, block, true));
+    ['click', 'dblclick', 'auxclick', 'contextmenu'].forEach((t) =>
+      window.addEventListener(
+        t,
+        (e) => {
+          if (!bActive() || isOurs(e)) return;
+          if (t !== 'contextmenu') e.preventDefault();
+          block(e);
+        },
+        true
+      )
+    );
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (!(IS_B && state.mode && state.visible) || isOurs(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+        const ae = document.activeElement;
+        if (ae && (ae.isContentEditable || /^(input|textarea|select)$/i.test(ae.tagName))) return;
+        const k = e.key.toLowerCase();
+        if (k === 'c' && state.pendingQuote) {
+          e.preventDefault();
+          e.stopPropagation();
+          startQuoteDraft();
+        } else if (k === 'v' || k === 'c') {
+          e.preventDefault();
+          e.stopPropagation();
+          state.tool = k === 'v' ? 'inspect' : 'comment';
+          applyTool();
+        }
+      },
+      true
+    );
   }
 
   let raf = 0;
