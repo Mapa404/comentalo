@@ -214,3 +214,5 @@ body.landing { -webkit-text-size-adjust: 100%; line-height: 1.5; }
 .btn-sm { white-space: nowrap; }
 .hero h1 .mark { white-space: nowrap; }
 @media (max-width: 440px) { .nav-in .btn-sm { display: none; } }
+#faq { text-align: center; }
+#faq .faq { margin-left: auto; margin-right: auto; text-align: left; }
