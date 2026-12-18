@@ -38,6 +38,7 @@
     LANG = /^es/i.test(pick) ? 'es' : 'en';
   } catch (_) {}
   const EN = {
+    "Hacé clic en un elemento o seleccioná un texto para comentarlo · <kbd>Esc</kbd> para salir": "Click an element or select text to comment on it · <kbd>Esc</kbd> to exit",
     "Cursor: navegá y seleccioná texto para comentarlo": "Cursor: browse and select text to comment on it",
     "Cursor": "Cursor",
     "Comentar: elegí un elemento de la página": "Comment: pick an element on the page",
@@ -577,7 +578,6 @@
     }
     .pop.new .quote { margin: 10px 10px 0; }
     .pop.thread .quote { margin: 0 12px 4px; }
-    ${IS_B ? '.toast { bottom: 70px; }' : ''}
   </style>
   <div class="overlay"></div>
   <div class="hls" aria-hidden="true"></div>
@@ -849,7 +849,7 @@
     if (on) {
       state.visible = true;
       loadAllPages();
-      showToast(IS_B ? L('Hacé clic en un elemento para comentarlo · <kbd>Esc</kbd> para salir') : L('Hacé clic donde quieras comentar · <kbd>Esc</kbd> para salir'), 2500);
+      showToast(IS_B ? L('Hacé clic en un elemento o seleccioná un texto para comentarlo · <kbd>Esc</kbd> para salir') : L('Hacé clic donde quieras comentar · <kbd>Esc</kbd> para salir'), 2500);
     } else {
       clearTimeout(toastTimer);
       toast.classList.remove('show');
@@ -2529,9 +2529,11 @@
   function applyTool() {
     if (!IS_B) return;
     const on = state.mode && state.visible;
-    overlay.classList.toggle('on', on && state.tool === 'comment');
+    // En la versión B no se usa la capa que tapa la página: así se puede seleccionar texto
+    overlay.classList.remove('on');
     document.documentElement.classList.toggle('comentalo-inspect', on && state.tool === 'pointer');
-    dock.hidden = !on;
+    document.documentElement.classList.toggle('comentalo-comment', on && state.tool === 'comment');
+    dock.hidden = true; // una sola herramienta: comentar (inspecciona y deja seleccionar texto)
     dock.querySelectorAll('[data-tool]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tool === state.tool)));
     hovEl = null;
     if (!(on && state.tool === 'pointer')) clearPending();
@@ -2540,7 +2542,14 @@
   if (IS_B) {
     const st = document.createElement('style');
     st.id = 'comentalo-inspect-style';
-    st.textContent = `html.comentalo-inspect ::selection { background: rgba(13, 153, 255, .3) !important; }`;
+    const textCursor =
+      'data:image/svg+xml;utf8,' +
+      encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="28" viewBox="0 0 10 28"><rect x="2" y="1" width="6" height="26" rx="3" fill="#0D99FF" stroke="#1e1e1e" stroke-width="1.5"/></svg>');
+    const TEXTY = 'p, h1, h2, h3, h4, h5, h6, li, blockquote, figcaption, label, td, th, dt, dd, pre, code, q, cite, span, em, strong, b, i, small, a, summary';
+    st.textContent = `
+      html.comentalo-inspect ::selection, html.comentalo-comment ::selection { background: rgba(13, 153, 255, .3) !important; }
+      html.comentalo-comment, html.comentalo-comment * { cursor: url("${cursorSvg}") 3 21, crosshair !important; }
+      html.comentalo-comment :is(${TEXTY}) { cursor: url("${textCursor}") 5 14, text !important; user-select: text !important; -webkit-user-select: text !important; }`;
     (document.head || document.documentElement).appendChild(st);
     dock.querySelectorAll('[data-tool]').forEach((b) =>
       b.addEventListener('click', () => {
@@ -2766,19 +2775,93 @@
     return el && el !== document.documentElement ? el : null;
   }
   if (IS_B) {
-    overlay.addEventListener('pointermove', (e) => {
-      if (!bActive()) return;
-      const el = elementAt(e.clientX, e.clientY);
-      const next = el && el !== document.body ? el : null;
-      if (next !== hovEl) {
-        hovEl = next;
-        schedule();
-      }
-    });
-    overlay.addEventListener('pointerleave', () => {
-      hovEl = null;
-      schedule();
-    });
+    // Herramienta Comentar: recuadra el elemento de abajo, deja seleccionar texto
+    // y bloquea los clics de la página (links, botones) mientras está activa
+    let downAt = null;
+    const block = (e) => {
+      if (!bActive() || isOurs(e)) return;
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+    };
+    window.addEventListener(
+      'pointermove',
+      (e) => {
+        if (!bActive() || isOurs(e)) return;
+        const el = e.buttons ? null : e.target;
+        const next = el && el !== document.documentElement && el !== document.body ? el : null;
+        if (next !== hovEl) {
+          hovEl = next;
+          schedule();
+        }
+      },
+      true
+    );
+    window.addEventListener(
+      'mousedown',
+      (e) => {
+        if (!bActive() || isOurs(e) || e.button !== 0) return;
+        block(e);
+        downAt = { x: e.clientX, y: e.clientY };
+        if (state.pendingQuote) {
+          clearPending();
+          schedule();
+        }
+      },
+      true
+    );
+    window.addEventListener(
+      'mouseup',
+      (e) => {
+        if (!bActive() || isOurs(e) || !downAt) return;
+        block(e);
+        const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 4;
+        downAt = null;
+        const target = e.target;
+        const pt = { x: e.clientX, y: e.clientY };
+        setTimeout(() => {
+          const s = getSelection();
+          if (s && !s.isCollapsed && s.rangeCount && s.toString().trim()) {
+            clearTimeout(clickTimer);
+            state.pendingQuote = { range: s.getRangeAt(0).cloneRange() };
+            schedule();
+            return;
+          }
+          if (moved) return;
+          clearTimeout(clickTimer);
+          clickTimer = setTimeout(() => {
+            const s2 = getSelection();
+            if (s2 && !s2.isCollapsed && s2.toString().trim()) return; // fue doble clic
+            if (target === document.body || target === document.documentElement) {
+              if (!canStartDraft()) return;
+              const br = document.body.getBoundingClientRect();
+              state.draft = {
+                selector: 'body',
+                xPct: br.width ? (pt.x - br.left) / br.width : 0,
+                yPct: br.height ? (pt.y - br.top) / br.height : 0,
+                pageX: pt.x + window.scrollX,
+                pageY: pt.y + window.scrollY,
+              };
+              render();
+              return;
+            }
+            startElementDraft(target, pt.x, pt.y);
+          }, 240);
+        }, 0);
+      },
+      true
+    );
+    ['pointerdown', 'pointerup', 'touchstart', 'touchend'].forEach((t) => window.addEventListener(t, block, true));
+    ['click', 'dblclick', 'auxclick'].forEach((t) =>
+      window.addEventListener(
+        t,
+        (e) => {
+          if (!bActive() || isOurs(e)) return;
+          e.preventDefault();
+          block(e);
+        },
+        true
+      )
+    );
     // Herramienta Cursor: la página funciona normal; al seleccionar texto aparece el +
     window.addEventListener(
       'mousedown',
@@ -2824,11 +2907,6 @@
           e.preventDefault();
           e.stopPropagation();
           startQuoteDraft();
-        } else if (k === 'v' || k === 'c') {
-          e.preventDefault();
-          e.stopPropagation();
-          state.tool = k === 'v' ? 'pointer' : 'comment';
-          applyTool();
         }
       },
       true
