@@ -2584,7 +2584,8 @@
     st.textContent = `
       html.comentalo-inspect ::selection, html.comentalo-comment ::selection { background: rgba(13, 153, 255, .3) !important; }
       html.comentalo-comment, html.comentalo-comment * { cursor: url("${cursorSvg}") 3 21, crosshair !important; }
-      html.comentalo-comment :is(${TEXTY}) { cursor: url("${textCursor}") 5 14, text !important; user-select: text !important; -webkit-user-select: text !important; }
+      html.comentalo-comment :is(${TEXTY}) { user-select: text !important; -webkit-user-select: text !important; }
+      html.comentalo-comment.comentalo-selecting, html.comentalo-comment.comentalo-selecting * { cursor: url("${textCursor}") 5 14, text !important; }
       html.comentalo-comment a, html.comentalo-comment a *, html.comentalo-comment img { -webkit-user-drag: none !important; }`;
     (document.head || document.documentElement).appendChild(st);
     dock.querySelectorAll('[data-tool]').forEach((b) =>
@@ -2849,6 +2850,8 @@
     // Herramienta Comentar: recuadra el elemento de abajo, deja seleccionar texto
     // y bloquea los clics de la página (links, botones) mientras está activa
     let downAt = null;
+    let dragging = false;
+    const setSelecting = (on) => document.documentElement.classList.toggle('comentalo-selecting', on);
     const block = (e) => {
       if (!bActive() || isOurs(e)) return;
       e.stopPropagation();
@@ -2858,6 +2861,11 @@
       'pointermove',
       (e) => {
         if (!bActive() || isOurs(e)) return;
+        // Recién al empezar a arrastrar, el puntero pasa a ser el de texto
+        if (downAt && e.buttons && !dragging && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 4) {
+          dragging = true;
+          setSelecting(true);
+        }
         const el = e.buttons ? null : e.target;
         const next = el && el !== document.documentElement && el !== document.body ? el : null;
         if (next !== hovEl) {
@@ -2873,6 +2881,7 @@
         if (!bActive() || isOurs(e) || e.button !== 0) return;
         block(e);
         downAt = { x: e.clientX, y: e.clientY };
+        dragging = false;
         if (state.pendingQuote) {
           clearPending();
           schedule();
@@ -2883,7 +2892,12 @@
     window.addEventListener(
       'mouseup',
       (e) => {
-        if (!bActive() || isOurs(e) || !downAt) return;
+        if (!downAt) return;
+        setSelecting(false);
+        if (!bActive() || isOurs(e)) {
+          downAt = null;
+          return;
+        }
         block(e);
         const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 4;
         downAt = null;
