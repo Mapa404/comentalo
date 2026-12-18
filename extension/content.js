@@ -232,7 +232,7 @@
 
   // ---------- Estado ----------
   // Versión B: modo inspector (seleccionar texto o elementos). El build de Comentalo B cambia esta línea.
-  const VARIANT = 'A';
+  const VARIANT = 'B';
   const IS_B = VARIANT === 'B';
 
   const state = {
