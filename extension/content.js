@@ -38,6 +38,10 @@
     LANG = /^es/i.test(pick) ? 'es' : 'en';
   } catch (_) {}
   const EN = {
+    "Cursor: navegá y seleccioná texto para comentarlo": "Cursor: browse and select text to comment on it",
+    "Cursor": "Cursor",
+    "Comentar: elegí un elemento de la página": "Comment: pick an element on the page",
+    "Hacé clic en un elemento para comentarlo · <kbd>Esc</kbd> para salir": "Click an element to comment on it · <kbd>Esc</kbd> to exit",
     "comentar": "comment",
     "ocultar": "hide",
     "salir": "exit",
@@ -225,7 +229,7 @@
     remote: [],
     panelCollapsed: true, // el panel arranca plegado; se abre desde la pastilla
     panelLeft: false,
-    tool: 'inspect', // solo versión B: 'inspect' | 'comment'
+    tool: 'comment', // solo versión B: 'pointer' (navegar y citar texto) | 'comment' (inspeccionar y comentar)
     pendingQuote: null, // solo versión B: selección de texto lista para comentar
   };
   let pageKey = keyFor(location);
@@ -602,8 +606,8 @@
   <div class="toast" role="status" aria-live="polite"></div>
   ${IS_B ? `<button type="button" class="addq" hidden title="${L('Comentar')} (C)" aria-label="${L('Comentar el texto seleccionado')}"><span>+</span></button>
   <div class="dock" role="toolbar" aria-label="${L('Modo')}" hidden>
-    <button type="button" data-tool="inspect" title="${L('Inspeccionar: seleccioná texto o hacé clic en un elemento')} (V)" aria-label="${L('Inspeccionar')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 3l14 7-6.2 1.8L10 18z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
-    <button type="button" data-tool="comment" title="${L('Comentar en cualquier lugar')} (C)" aria-label="${L('Comentar en cualquier lugar')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20V12a8 8 0 1 1 8 8z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
+    <button type="button" data-tool="pointer" title="${L('Cursor: navegá y seleccioná texto para comentarlo')} (V)" aria-label="${L('Cursor')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 3l14 7-6.2 1.8L10 18z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
+    <button type="button" data-tool="comment" title="${L('Comentar: elegí un elemento de la página')} (C)" aria-label="${L('Comentar')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20V12a8 8 0 1 1 8 8z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
   </div>` : ''}
   `;
 
@@ -845,7 +849,7 @@
     if (on) {
       state.visible = true;
       loadAllPages();
-      showToast(IS_B ? L('Seleccioná un texto o hacé clic en un elemento · <kbd>Esc</kbd> para salir') : L('Hacé clic donde quieras comentar · <kbd>Esc</kbd> para salir'), 2500);
+      showToast(IS_B ? L('Hacé clic en un elemento para comentarlo · <kbd>Esc</kbd> para salir') : L('Hacé clic donde quieras comentar · <kbd>Esc</kbd> para salir'), 2500);
     } else {
       clearTimeout(toastTimer);
       toast.classList.remove('show');
@@ -867,6 +871,10 @@
     }
     const els = document.elementsFromPoint(e.clientX, e.clientY).filter((el) => el !== host);
     const el = els[0] || document.body;
+    if (IS_B && el !== document.body && el !== document.documentElement) {
+      startElementDraft(el, e.clientX, e.clientY);
+      return;
+    }
     const r = el.getBoundingClientRect();
     state.draft = {
       selector: cssPath(el),
@@ -2513,29 +2521,26 @@
   let clickTimer = 0;
 
   function bActive() {
-    return IS_B && state.mode && state.visible && state.tool === 'inspect';
+    return IS_B && state.mode && state.visible && state.tool === 'comment';
+  }
+  function bPointer() {
+    return IS_B && state.mode && state.visible && state.tool === 'pointer';
   }
   function applyTool() {
     if (!IS_B) return;
     const on = state.mode && state.visible;
     overlay.classList.toggle('on', on && state.tool === 'comment');
-    document.documentElement.classList.toggle('comentalo-inspect', on && state.tool === 'inspect');
+    document.documentElement.classList.toggle('comentalo-inspect', on && state.tool === 'pointer');
     dock.hidden = !on;
     dock.querySelectorAll('[data-tool]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tool === state.tool)));
-    if (!(on && state.tool === 'inspect')) {
-      hovEl = null;
-      clearPending();
-    }
+    hovEl = null;
+    if (!(on && state.tool === 'pointer')) clearPending();
     schedule();
   }
   if (IS_B) {
     const st = document.createElement('style');
     st.id = 'comentalo-inspect-style';
-    st.textContent = `
-      html.comentalo-inspect, html.comentalo-inspect * { cursor: default !important; }
-      html.comentalo-inspect :is(p, h1, h2, h3, h4, h5, h6, li, a, span, em, strong, b, i, small, label, td, th, dt, dd, blockquote, figcaption, code, pre, q, cite, button, summary),
-      html.comentalo-inspect :is(p, h1, h2, h3, h4, h5, h6, li, a, span, td, blockquote) * { cursor: text !important; user-select: text !important; -webkit-user-select: text !important; }
-      html.comentalo-inspect ::selection { background: rgba(13, 153, 255, .3) !important; }`;
+    st.textContent = `html.comentalo-inspect ::selection { background: rgba(13, 153, 255, .3) !important; }`;
     (document.head || document.documentElement).appendChild(st);
     dock.querySelectorAll('[data-tool]').forEach((b) =>
       b.addEventListener('click', () => {
@@ -2602,15 +2607,15 @@
     render();
   }
 
-  async function startElementDraft(el) {
+  async function startElementDraft(el, x, y) {
     if (!canStartDraft()) return;
     const r = el.getBoundingClientRect();
     state.draft = {
       selector: cssPath(el),
-      xPct: 1,
-      yPct: 0,
-      pageX: r.right + window.scrollX,
-      pageY: r.top + window.scrollY,
+      xPct: r.width ? (x - r.left) / r.width : 0,
+      yPct: r.height ? (y - r.top) / r.height : 0,
+      pageX: x + window.scrollX,
+      pageY: y + window.scrollY,
       target: cssPath(el),
       preImages: [],
     };
@@ -2625,6 +2630,9 @@
       if (pop && pop.__refresh) pop.__refresh();
     } catch (err) {
       showToast((err && err.message) || L('No se pudo capturar la pantalla'), 3500);
+    } finally {
+      const ta = state.draft === draft && popwrap.querySelector('.pop.new textarea');
+      if (ta) ta.focus();
     }
   }
 
@@ -2752,31 +2760,30 @@
     }
   }
 
+  // Herramienta Comentar: el puntero inspecciona (recuadra el elemento de abajo)
+  function elementAt(x, y) {
+    const el = document.elementsFromPoint(x, y).find((n) => n !== host && !host.contains(n));
+    return el && el !== document.documentElement ? el : null;
+  }
   if (IS_B) {
-    const block = (e) => {
-      if (!bActive() || isOurs(e)) return;
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-    };
-    window.addEventListener(
-      'pointermove',
-      (e) => {
-        if (!bActive() || isOurs(e)) return;
-        const el = e.buttons ? null : e.target;
-        const next = el && el !== document.documentElement && el !== document.body ? el : null;
-        if (next !== hovEl) {
-          hovEl = next;
-          schedule();
-        }
-      },
-      true
-    );
+    overlay.addEventListener('pointermove', (e) => {
+      if (!bActive()) return;
+      const el = elementAt(e.clientX, e.clientY);
+      const next = el && el !== document.body ? el : null;
+      if (next !== hovEl) {
+        hovEl = next;
+        schedule();
+      }
+    });
+    overlay.addEventListener('pointerleave', () => {
+      hovEl = null;
+      schedule();
+    });
+    // Herramienta Cursor: la página funciona normal; al seleccionar texto aparece el +
     window.addEventListener(
       'mousedown',
       (e) => {
-        if (!bActive() || isOurs(e)) return;
-        block(e);
-        downAt = { x: e.clientX, y: e.clientY };
+        if (!bPointer() || isOurs(e)) return;
         if (state.pendingQuote) {
           clearPending();
           schedule();
@@ -2787,58 +2794,25 @@
     window.addEventListener(
       'mouseup',
       (e) => {
-        if (!bActive() || isOurs(e) || !downAt) return;
-        block(e);
-        const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 4;
-        downAt = null;
-        const target = e.target;
+        if (!bPointer() || isOurs(e)) return;
         setTimeout(() => {
           const s = getSelection();
           if (s && !s.isCollapsed && s.rangeCount && s.toString().trim()) {
-            clearTimeout(clickTimer);
             state.pendingQuote = { range: s.getRangeAt(0).cloneRange() };
             schedule();
-            return;
           }
-          if (moved) return;
-          // Un clic sin selección: elemento (esperamos por si es doble clic)
-          clearTimeout(clickTimer);
-          const pt = { x: e.clientX, y: e.clientY };
-          clickTimer = setTimeout(() => {
-            const s2 = getSelection();
-            if (s2 && !s2.isCollapsed && s2.toString().trim()) return;
-            if (target === document.body || target === document.documentElement) {
-              // Lugar vacío: comentario suelto, como en el modo comentar
-              if (!canStartDraft()) return;
-              const br = document.body.getBoundingClientRect();
-              state.draft = {
-                selector: 'body',
-                xPct: br.width ? (pt.x - br.left) / br.width : 0,
-                yPct: br.height ? (pt.y - br.top) / br.height : 0,
-                pageX: pt.x + window.scrollX,
-                pageY: pt.y + window.scrollY,
-              };
-              render();
-              return;
-            }
-            startElementDraft(target);
-          }, 260);
         }, 0);
       },
       true
     );
-    ['pointerdown', 'pointerup', 'touchstart', 'touchend'].forEach((t) => window.addEventListener(t, block, true));
-    ['click', 'dblclick', 'auxclick', 'contextmenu'].forEach((t) =>
-      window.addEventListener(
-        t,
-        (e) => {
-          if (!bActive() || isOurs(e)) return;
-          if (t !== 'contextmenu') e.preventDefault();
-          block(e);
-        },
-        true
-      )
-    );
+    document.addEventListener('selectionchange', () => {
+      if (!state.pendingQuote) return;
+      const s = getSelection();
+      if (!s || s.isCollapsed) {
+        clearPending();
+        schedule();
+      }
+    });
     window.addEventListener(
       'keydown',
       (e) => {
@@ -2853,7 +2827,7 @@
         } else if (k === 'v' || k === 'c') {
           e.preventDefault();
           e.stopPropagation();
-          state.tool = k === 'v' ? 'inspect' : 'comment';
+          state.tool = k === 'v' ? 'pointer' : 'comment';
           applyTool();
         }
       },
