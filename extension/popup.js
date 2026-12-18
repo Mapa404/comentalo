@@ -35,7 +35,7 @@ const STR = {
     exportFail: "Couldn't export. Try again.",
     imported1: 'Done: imported comments from 1 page.',
     importedN: 'Done: imported comments from {n} pages.',
-    importFail: 'That file isn’t a Comentalo backup.',
+    importFail: 'That file isn’t a Coméntalo backup.',
     langNote: 'Reload open pages to see the change there.',
   },
 };
@@ -49,7 +49,7 @@ const ES = {
   imported1: 'Listo: se importaron comentarios de 1 página.', importedN: 'Listo: se importaron comentarios de {n} páginas.',
   importFail: 'Ese archivo no es una copia de Comentalo.', langNote: 'Recargá las páginas abiertas para ver el cambio ahí.',
 };
-let LANG = 'es';
+let LANG = 'en';
 const T = (k, v) => {
   let s = (LANG === 'en' ? STR.en[k] : ES[k]) || ES[k] || k;
   if (v) s = s.replace(/\{(\w+)\}/g, (m, x) => (v[x] != null ? v[x] : m));
@@ -67,8 +67,7 @@ function applyLang() {
   document.documentElement.style.visibility = '';
 }
 function resolveLang(pref) {
-  const pick = pref && pref !== 'auto' ? pref : chrome.i18n.getUILanguage() || navigator.language || 'es';
-  return /^es/i.test(pick) ? 'es' : 'en';
+  return pref === 'es' ? 'es' : 'en';
 }
 const IS_MAC = /mac/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '');
 const KEY_C = IS_MAC ? '⌥ C' : 'Alt + C';
@@ -117,7 +116,7 @@ async function init() {
   ({ settings = {} } = await chrome.storage.local.get('settings'));
   LANG = resolveLang(settings.lang);
   applyLang();
-  $('lang').value = settings.lang || 'auto';
+  $('lang').value = settings.lang === 'es' ? 'es' : 'en';
   $('resolved').checked = !!settings.showResolved;
   $('name').value = settings.name || '';
   render();

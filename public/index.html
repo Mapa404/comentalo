@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="es-AR">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Comentalo · Comentarios en cualquier web</title>
-  <meta name="description" content="Extensión de Chrome para dejar comentarios, capturas, GIF y videos sobre cualquier página web, y compartirlos con un link.">
+  <title>Coméntalo · Comment on any website, right on the text</title>
+  <meta name="description" content="A free Chrome extension to comment on any website: quote the exact words, point at any element, add screenshots and videos, and share it all with a link.">
   <meta name="author" content="Mapa Bianchi">
   <meta name="theme-color" content="#0A6FC0">
   <link rel="canonical" href="https://comentalo.netlify.app/">
@@ -15,86 +15,209 @@
   <link rel="manifest" href="/site.webmanifest">
 
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Comentalo">
+  <meta property="og:site_name" content="Coméntalo">
   <meta property="og:url" content="https://comentalo.netlify.app/">
-  <meta property="og:title" content="Comentalo · Comentarios en cualquier web">
-  <meta property="og:description" content="Dejá comentarios, capturas, GIF y videos sobre cualquier página web, y compartilos con un link.">
+  <meta property="og:title" content="Coméntalo · Comment on any website, right on the text">
+  <meta property="og:description" content="Quote the exact words, point at any element and share your notes with a link. A free Chrome extension.">
   <meta property="og:image" content="https://comentalo.netlify.app/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Comentalo: un comentario con un pin azul sobre una página web.">
-  <meta property="og:locale" content="es_AR">
-  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:image:alt" content="Coméntalo: a highlighted sentence on a web page with a comment next to it.">
+  <meta property="og:locale" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Comentalo · Comentarios en cualquier web">
-  <meta name="twitter:description" content="Dejá comentarios, capturas, GIF y videos sobre cualquier página web, y compartilos con un link.">
+  <meta name="twitter:title" content="Coméntalo · Comment on any website, right on the text">
+  <meta name="twitter:description" content="Quote the exact words, point at any element and share your notes with a link. A free Chrome extension.">
   <meta name="twitter:image" content="https://comentalo.netlify.app/og-image.png">
 
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    "name": "Comentalo",
-    "url": "https://comentalo.netlify.app/",
+    "name": "Coméntalo",
     "applicationCategory": "BrowserApplication",
     "operatingSystem": "Chrome",
-    "description": "Extensión de Chrome para dejar comentarios, capturas, GIF y videos sobre cualquier página web, y compartirlos con un link.",
-    "inLanguage": ["es", "en"],
+    "description": "A Chrome extension to comment on any website: quote text, point at elements, attach screenshots and videos, and share comments with a link.",
+    "url": "https://comentalo.netlify.app/",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-    "author": { "@type": "Person", "name": "Mapa Bianchi", "url": "https://mapabianchi.online" },
-    "image": "https://comentalo.netlify.app/og-image.png"
+    "author": { "@type": "Person", "name": "Mapa Bianchi", "url": "https://mapabianchi.online" }
   }
   </script>
 
-  <link rel="stylesheet" href="/styles.css">
-  <script src="/i18n.js" defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="/landing.css">
+  <script src="/demo.js" defer></script>
 </head>
-<body data-page="home">
-  <a class="skip" href="#main" data-i18n="skip">Saltar al contenido</a>
+<body class="landing">
+  <a class="skip" href="#main">Skip to content</a>
 
-  <header class="top">
-    <a class="brand" href="/"><img src="/favicon.svg" alt="" width="24" height="24"> Comentalo</a>
-    <div class="lang" role="group" aria-label="Idioma" data-i18n-attr="aria-label:lang.label">
-      <button type="button" data-lang="es" aria-pressed="true" lang="es">ES</button>
-      <button type="button" data-lang="en" aria-pressed="false" lang="en">EN</button>
+  <header class="nav">
+    <div class="nav-in">
+      <a class="brand" href="/" aria-label="Coméntalo, home">
+        <svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><path d="M4 60V32A28 28 0 0 1 32 4a28 28 0 0 1 0 56z" fill="#0D99FF"/><circle cx="20.5" cy="32" r="4.2" fill="#fff"/><circle cx="32" cy="32" r="4.2" fill="#fff"/><circle cx="43.5" cy="32" r="4.2" fill="#fff"/></svg>
+        Coméntalo
+      </a>
+      <nav aria-label="Main">
+        <a href="#how">How it works</a>
+        <a href="#features">Features</a>
+        <a href="#privacy">Privacy</a>
+      </nav>
+      <a class="btn-sm" href="/install">Add to Chrome</a>
     </div>
   </header>
 
-  <main id="main" class="wrap" tabindex="-1">
+  <main id="main" tabindex="-1">
+    <!-- Hero -->
     <section class="hero" aria-labelledby="h1">
-      <img src="/favicon.svg" alt="" width="64" height="64">
-      <h1 id="h1" data-i18n="home.h1">Comentarios en cualquier web</h1>
-      <p class="lead" data-i18n="home.lead">Una extensión de Chrome para dejar notas sobre cualquier página, con capturas, GIF y videos, y compartirlas con un link.</p>
-      <p class="cta-row">
-        <a class="btn" href="/instalar" data-i18n="cta.install">Instalar la extensión</a>
-        <a class="btn-ghost" href="#como-funciona" data-i18n="cta.how">Cómo funciona</a>
-      </p>
-      <p class="small" data-i18n="home.note">Gratis · Para Chrome en Mac y Windows</p>
+      <p class="eyebrow"><span class="dot" aria-hidden="true"></span> Free Chrome extension</p>
+      <h1 id="h1">Comment on any website, <br>right on <span class="mark">the text</span>.</h1>
+      <p class="lead">Select a sentence or click any part of a page and leave your note exactly there. Coméntalo keeps the context, so every comment makes sense the first time.</p>
+      <div class="cta">
+        <a class="btn-primary" href="/install">Add to Chrome <span aria-hidden="true">— it’s free</span></a>
+        <button type="button" class="btn-secondary" data-demo-toggle>Try it on this page <kbd>⌥C</kbd></button>
+      </div>
+      <p class="note">This page runs Coméntalo. Press <kbd>⌥</kbd> <kbd>C</kbd> (<kbd>Alt</kbd> <kbd>C</kbd> on Windows) and select any text.</p>
+      <p class="note has-ext-note">You already have Coméntalo. Press <kbd>⌥</kbd> <kbd>C</kbd> to comment on this page.</p>
+
+      <!-- Ilustración: ventana con un texto citado y un comentario -->
+      <div class="stage" aria-hidden="true">
+        <div class="window">
+          <div class="win-bar"><i></i><i></i><i></i><span class="url">notes.studio/journal/designing-with-less</span></div>
+          <div class="win-body">
+            <p class="kicker">Design notes · 4 min read</p>
+            <p class="w-title">Designing is also deciding what to leave out.</p>
+            <p class="w-text">Good design isn’t about adding more things. <span class="hl">It’s about making each piece show up when it’s needed</span><span class="pin-inline">+</span> — and nowhere else. When a page tries to say everything at once, people stop reading.</p>
+            <p class="w-text faded">The best interfaces feel quiet. They give you one clear next step and keep the rest within reach.</p>
+          </div>
+        </div>
+        <div class="bubble">
+          <div class="b-head"><span class="av">MB</span><b>Mapa</b><small>just now</small></div>
+          <blockquote>It’s about making each piece show up when it’s needed</blockquote>
+          <p>Love this line. Can we move it up to the intro?</p>
+          <div class="b-foot"><span class="tools">☺ &nbsp;📷 &nbsp;🎬</span><span class="send">↑</span></div>
+        </div>
+      </div>
     </section>
 
-    <section id="como-funciona" aria-labelledby="h-how">
-      <h2 id="h-how" class="section-title" data-i18n="home.how">Cómo funciona</h2>
+    <!-- Tres gestos -->
+    <section id="how" class="block" aria-labelledby="how-h">
+      <p class="label">How it works</p>
+      <h2 id="how-h">Three natural gestures.</h2>
+      <p class="sub">No screenshots to crop, no “the button on the left, under the title”. Point at it.</p>
       <ol class="steps">
-        <li class="step"><h3 data-i18n="home.s1.t">Comentá</h3><p data-i18n-html="home.s1.d">Apretá <kbd>⌥ Option</kbd> + <kbd>C</kbd> (<kbd>Alt</kbd> + <kbd>C</kbd> en Windows), hacé clic en la página y escribí.</p></li>
-        <li class="step"><h3 data-i18n="home.s2.t">Mostrá</h3><p data-i18n="home.s2.d">Sumá capturas, GIF o un video corto. Elegí una zona de la pantalla o toda la pestaña, como en la Mac.</p></li>
-        <li class="step"><h3 data-i18n="home.s3.t">Guardá</h3><p data-i18n="home.s3.d">Los comentarios quedan en tu navegador y vuelven a aparecer cada vez que entrás a esa página.</p></li>
-        <li class="step"><h3 data-i18n="home.s4.t">Compartí</h3><p data-i18n="home.s4.d">Desde el menú ··· copiás el link de un comentario y se lo mandás a quien quieras.</p></li>
+        <li class="step">
+          <div class="art art-quote" aria-hidden="true">
+            <span class="line"></span><span class="line hl-line"></span><span class="line hl-line short"></span><span class="line"></span>
+            <span class="mini-pin">+</span>
+          </div>
+          <p class="num">01</p>
+          <h3>Select text to quote it</h3>
+          <p>Drag over any sentence. It gets highlighted and your comment opens right next to it, with the exact words quoted.</p>
+        </li>
+        <li class="step">
+          <div class="art art-elem" aria-hidden="true">
+            <span class="tag">Button · BUTTON</span>
+            <span class="fake-btn">Sign up</span>
+            <span class="mini-pin">+</span>
+          </div>
+          <p class="num">02</p>
+          <h3>Click an element to point at it</h3>
+          <p>Hover to see what you’re pointing at — a heading, a button, an image — and click. Coméntalo attaches a screenshot of it.</p>
+        </li>
+        <li class="step">
+          <div class="art art-share" aria-hidden="true">
+            <span class="link-pill">comentalo.netlify.app/c/k3x9p2 <b>Copied</b></span>
+          </div>
+          <p class="num">03</p>
+          <h3>Share it with a link</h3>
+          <p>Copy a link to any comment. Whoever opens it sees the note, the quote and the attachments. No account needed.</p>
+        </li>
       </ol>
     </section>
 
-    <section id="adjuntos" aria-labelledby="h-media">
-      <h2 id="h-media" class="section-title" data-i18n="home.media.h">Mostrá exactamente lo que ves</h2>
-      <p class="section-lead" data-i18n="home.media.lead">Ideal para pasarle una animación o un error a un diseñador o a un dev.</p>
+    <!-- Texto o elemento -->
+    <section class="block" aria-labelledby="choose-h">
+      <p class="label">Text or element</p>
+      <h2 id="choose-h">You choose what to point at.</h2>
+      <p class="sub">Some feedback is about words. Some is about layout. Coméntalo handles both, with the same cursor.</p>
+      <div class="pair">
+        <article class="option">
+          <p class="opt-top"><span>For copy and content</span></p>
+          <h3>Quote + highlight</h3>
+          <p>The comment stays tied to the exact words. When you come back, the text is still highlighted, even if the layout changed.</p>
+          <ul class="chips"><li>Exact</li><li>Copyable</li><li>Lightweight</li><li>Survives reloads</li></ul>
+        </article>
+        <article class="option">
+          <p class="opt-top"><span>For design and layout</span></p>
+          <h3>Element + screenshot</h3>
+          <p>Point at a heading, a card or a whole section. You see its name before you click, and the screenshot shows exactly what you meant.</p>
+          <ul class="chips"><li>Visual</li><li>Precise</li><li>Shows context</li><li>Any element</li></ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- Funciones -->
+    <section id="features" class="block" aria-labelledby="feat-h">
+      <p class="label">Features</p>
+      <h2 id="feat-h">Show exactly what you see.</h2>
+      <p class="sub">Perfect for sending a bug, an animation or a design detail to a designer or a developer.</p>
       <ul class="features">
-        <li class="feature"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><rect x="8" y="8" width="8" height="8" rx="1" stroke-dasharray="2 2"/></svg><h3 data-i18n="home.m1.t">Captura de una zona</h3><p data-i18n="home.m1.d">Arrastrá para elegir la parte de la pantalla que querés mostrar. Antes de capturar, marcá lo importante con el resaltador, el lápiz, flechas, recuadros o círculos.</p></li>
-        <li class="feature"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/></svg><h3 data-i18n="home.m2.t">Video de hasta 15 segundos</h3><p data-i18n="home.m2.d">Grabá la pestaña entera o solo una zona. Los pines y el panel no salen en el video.</p></li>
-        <li class="feature"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M10.5 10.5H9a1.5 1.5 0 0 0-1.5 1.5v0A1.5 1.5 0 0 0 9 13.5h1.5V12M13 10.5v3M15.5 13.5v-3h2M15.5 12h1.5"/></svg><h3 data-i18n="home.m3.t">GIF animados</h3><p data-i18n="home.m3.d">Pegá o arrastrá un GIF y se queda animado en el comentario.</p></li>
-        <li class="feature"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3.5V8h4.5M12 17v-6M9.5 13.5 12 11l2.5 2.5"/></svg><h3 data-i18n="home.m4.t">Tus archivos</h3><p data-i18n-html="home.m4.d">Pegá un screenshot con <kbd>⌘</kbd> + <kbd>V</kbd> o arrastrá imágenes y videos que ya tengas.</p></li>
+        <li>
+          <span class="f-ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M14.5 4.5l5 5-8.2 8.2-5-5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M6.3 12.7l5 5-2 2H5.8l-1.5-1.5v-3.5z" fill="#FFD43B" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>
+          <h3>Mark up screenshots</h3>
+          <p>Capture a whole tab or just an area, then add highlights, arrows, boxes and circles before you send it.</p>
+        </li>
+        <li>
+          <span class="f-ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="3" y="6" width="13" height="12" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M16 10.5l5-3v9l-5-3z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>
+          <h3>Record short videos</h3>
+          <p>Up to 15 seconds of a tab or an area. Great for hover states, animations and bugs that are hard to describe.</p>
+        </li>
+        <li>
+          <span class="f-ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M8 10h3M8 14h2M14 10v4M17 10h-1.5v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+          <h3>GIFs that stay animated</h3>
+          <p>Paste or drop a GIF and it keeps moving inside the comment. Screenshots paste with <kbd>⌘</kbd> <kbd>V</kbd>.</p>
+        </li>
+        <li>
+          <span class="f-ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+          <h3>All your comments, in one panel</h3>
+          <p>See every note from every site, search them, mark them as resolved and jump back to the exact spot.</p>
+        </li>
       </ul>
-      <p class="cta-row center"><a class="btn" href="/instalar" data-i18n="cta.install">Instalar la extensión</a></p>
+    </section>
+
+    <!-- Privacidad -->
+    <section id="privacy" class="block privacy" aria-labelledby="priv-h">
+      <div class="priv-card">
+        <span class="lock" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" stroke="currentColor" stroke-width="1.7"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke="currentColor" stroke-width="1.7"/></svg></span>
+        <div>
+          <h2 id="priv-h">Your comments stay yours.</h2>
+          <p>They live in your browser. No account, no tracking, no ads. Only the comments you share with a link are uploaded, and you can unshare them anytime.</p>
+          <a href="/privacy">Read the privacy policy</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cierre -->
+    <section class="final" aria-labelledby="final-h">
+      <h2 id="final-h">Make every comment make sense <br>the first time.</h2>
+      <p>Free for Chrome on Mac and Windows.</p>
+      <div class="cta">
+        <a class="btn-primary" href="/install">Add to Chrome</a>
+        <button type="button" class="btn-secondary" data-demo-toggle>Try it on this page <kbd>⌥C</kbd></button>
+      </div>
     </section>
   </main>
 
-  <footer class="foot"><span data-i18n="footer.by">Diseñado por</span> <a href="https://mapabianchi.online" rel="author">Mapa Bianchi</a> · <a href="/privacidad" data-i18n="footer.privacy">Privacidad</a></footer>
+  <footer class="site-foot">
+    <div class="foot-in">
+      <a class="brand" href="/" aria-label="Coméntalo, home">
+        <svg width="22" height="22" viewBox="0 0 64 64" aria-hidden="true"><path d="M4 60V32A28 28 0 0 1 32 4a28 28 0 0 1 0 56z" fill="#0D99FF"/><circle cx="20.5" cy="32" r="4.2" fill="#fff"/><circle cx="32" cy="32" r="4.2" fill="#fff"/><circle cx="43.5" cy="32" r="4.2" fill="#fff"/></svg>
+        Coméntalo
+      </a>
+      <p>Designed by <a href="https://mapabianchi.online" rel="author">Mapa Bianchi</a></p>
+      <nav aria-label="Footer"><a href="/install">Install</a><a href="/privacy">Privacy</a></nav>
+    </div>
+  </footer>
 </body>
 </html>

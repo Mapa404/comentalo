@@ -10,5 +10,8 @@ V=$(sed -n 's/.*"version": "\([^"]*\)".*/\1/p' extension/manifest.json)
 cp -r extension dist/tmp/comentalo
 (cd dist/tmp && zip -qrX ../../public/comentalo.zip comentalo -x '*/.*')
 
+# Demo de la landing: el mismo content script
+mkdir -p public/demo && cp extension/content.js public/demo/content.js
+
 rm -rf dist/tmp
 ls -la dist

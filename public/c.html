@@ -1,64 +1,52 @@
-<!doctype html>
-<html lang="es-AR">
+<!DOCTYPE html>
+
+<html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Comentario compartido · Comentalo</title>
-  <meta name="description" content="Un comentario sobre una página web, compartido con Comentalo.">
-  <meta name="robots" content="noindex">
-  <meta name="author" content="Mapa Bianchi">
-  <meta name="theme-color" content="#0A6FC0">
-
-  <link rel="icon" href="/favicon.ico" sizes="32x32">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="manifest" href="/site.webmanifest">
-
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Comentalo">
-  <meta property="og:title" content="Te compartieron un comentario">
-  <meta property="og:description" content="Abrilo para ver el comentario y la página a la que se refiere.">
-  <meta property="og:image" content="https://comentalo.netlify.app/og-image.png">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Comentalo: un comentario con un pin azul sobre una página web.">
-  <meta property="og:locale" content="es_AR">
-  <meta property="og:locale:alternate" content="en_US">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Te compartieron un comentario">
-  <meta name="twitter:description" content="Abrilo para ver el comentario y la página a la que se refiere.">
-  <meta name="twitter:image" content="https://comentalo.netlify.app/og-image.png">
-
-  <link rel="stylesheet" href="/styles.css">
-  <script src="/i18n.js" defer></script>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Shared comment · Coméntalo</title>
+<meta content="A comment about a web page, shared with Coméntalo." name="description"/>
+<meta content="noindex" name="robots"/>
+<meta content="Mapa Bianchi" name="author"/>
+<meta content="#0A6FC0" name="theme-color"/>
+<link href="/favicon.ico" rel="icon" sizes="32x32"/>
+<link href="/favicon.svg" rel="icon" type="image/svg+xml"/>
+<link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
+<link href="/site.webmanifest" rel="manifest"/>
+<meta content="website" property="og:type"/>
+<meta content="Coméntalo" property="og:site_name"/>
+<meta content="Shared comment · Coméntalo" property="og:title"/>
+<meta content="A comment about a web page, shared with Coméntalo." property="og:description"/>
+<meta content="https://comentalo.netlify.app/og-image.png" property="og:image"/>
+<meta content="1200" property="og:image:width"/>
+<meta content="630" property="og:image:height"/>
+<meta content="Coméntalo: a highlighted sentence on a web page with a comment next to it." property="og:image:alt"/>
+<meta content="en_US" property="og:locale"/>
+<meta content="summary_large_image" name="twitter:card"/>
+<meta content="Shared comment · Coméntalo" name="twitter:title"/>
+<meta content="A comment about a web page, shared with Coméntalo." name="twitter:description"/>
+<meta content="https://comentalo.netlify.app/og-image.png" name="twitter:image"/>
+<link href="/styles.css" rel="stylesheet"/>
+<script defer="" src="/i18n.js"></script>
 </head>
 <body data-page="c">
-  <a class="skip" href="#main" data-i18n="skip">Saltar al contenido</a>
-
-  <header class="top">
-    <a class="brand" href="/"><img src="/favicon.svg" alt="" width="24" height="24"> Comentalo</a>
-    <div class="lang" role="group" aria-label="Idioma" data-i18n-attr="aria-label:lang.label">
-      <button type="button" data-lang="es" aria-pressed="true" lang="es">ES</button>
-      <button type="button" data-lang="en" aria-pressed="false" lang="en">EN</button>
-    </div>
-  </header>
-
-  <main id="main" class="wrap" tabindex="-1" aria-live="polite">
-    <div class="card loading" id="card">
-      <p class="muted" data-i18n="c.loading">Cargando comentario…</p>
-    </div>
-  </main>
-
-  <footer class="foot"><span data-i18n="footer.by">Diseñado por</span> <a href="https://mapabianchi.online" rel="author">Mapa Bianchi</a> · <a href="/privacidad" data-i18n="footer.privacy">Privacidad</a></footer>
-
-  <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Adjunto del comentario" data-i18n-attr="aria-label:c.lb">
-    <div id="lb-media"></div>
-    <div class="lb-bar">
-      <a id="lb-download" download data-i18n="c.download">Descargar</a>
-      <button type="button" id="lb-close" data-i18n="c.close">Cerrar</button>
-    </div>
-  </div>
-
-  <script src="/c.js" defer></script>
+<a class="skip" data-i18n="skip" href="#main">Skip to content</a>
+<header class="top">
+<a class="brand" href="/"><img alt="" height="24" src="/favicon.svg" width="24"/> Coméntalo</a>
+</header>
+<main aria-live="polite" class="wrap" id="main" tabindex="-1">
+<div class="card loading" id="card">
+<p class="muted" data-i18n="c.loading">Loading comment…</p>
+</div>
+</main>
+<footer class="foot"><span data-i18n="footer.by">Designed by</span> <a href="https://mapabianchi.online" rel="author">Mapa Bianchi</a> · <a data-i18n="footer.privacy" href="/privacy">Privacy</a></footer>
+<div aria-label="Comment attachment" aria-modal="true" class="lightbox" data-i18n-attr="aria-label:c.lb" hidden="" id="lightbox" role="dialog">
+<div id="lb-media"></div>
+<div class="lb-bar">
+<a data-i18n="c.download" download="" id="lb-download">Download</a>
+<button data-i18n="c.close" id="lb-close" type="button">Close</button>
+</div>
+</div>
+<script defer="" src="/c.js"></script>
 </body>
 </html>

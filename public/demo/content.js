@@ -1,0 +1,3070 @@
+/* Comentalo — comentarios en cualquier web.
+   C: modo comentario · Shift+C: mostrar/ocultar · Esc: salir */
+(async () => {
+  if (window.__comentalo) return;
+  window.__comentalo = true;
+
+  // Atajo: Option+C (comentar) · Option+Shift+C (mostrar/ocultar).
+  // Se escucha en todos los marcos para que funcione en Google Sheets/Docs,
+  // donde el foco está dentro de un iframe.
+  function shortcutOf(e) {
+    if (!e.altKey || e.metaKey || e.ctrlKey || e.repeat || e.code !== 'KeyC') return null;
+    return e.shiftKey ? 'toggleVisible' : 'toggleMode';
+  }
+
+  if (window.top !== window) {
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        const cmd = shortcutOf(e);
+        if (cmd) {
+          e.preventDefault();
+          e.stopPropagation();
+          chrome.runtime.sendMessage({ type: 'relay', cmd }).catch(() => {});
+        } else if (e.key === 'Escape') {
+          chrome.runtime.sendMessage({ type: 'relay', cmd: 'escape' }).catch(() => {});
+        }
+      },
+      true
+    );
+    return;
+  }
+
+  // ---------- Idioma ----------
+  let LANG = 'en';
+  try {
+    const { settings: s0 = {} } = await chrome.storage.local.get('settings');
+    // Coméntalo está en inglés; el español queda como opción en Ajustes
+    LANG = s0.lang === 'es' ? 'es' : 'en';
+  } catch (_) {}
+  const EN = {
+    "Título": "Heading",
+    "Párrafo": "Paragraph",
+    "Link": "Link",
+    "Botón": "Button",
+    "Imagen": "Image",
+    "Video": "Video",
+    "Campo": "Field",
+    "Etiqueta": "Label",
+    "Ítem de lista": "List item",
+    "Lista": "List",
+    "Menú": "Menu",
+    "Encabezado": "Header",
+    "Pie de página": "Footer",
+    "Formulario": "Form",
+    "Tabla": "Table",
+    "Sección": "Section",
+    "Texto": "Text",
+    "Bloque": "Block",
+    "Captura de": "Screenshot of",
+    "Sobre": "On",
+    "Hacé clic en un elemento o seleccioná un texto para comentarlo · <kbd>Esc</kbd> para salir": "Click an element or select text to comment on it · <kbd>Esc</kbd> to exit",
+    "Cursor: navegá y seleccioná texto para comentarlo": "Cursor: browse and select text to comment on it",
+    "Cursor": "Cursor",
+    "Comentar: elegí un elemento de la página": "Comment: pick an element on the page",
+    "Hacé clic en un elemento para comentarlo · <kbd>Esc</kbd> para salir": "Click an element to comment on it · <kbd>Esc</kbd> to exit",
+    "comentar": "comment",
+    "ocultar": "hide",
+    "salir": "exit",
+    "en": "on",
+    "Comentar": "Comment",
+    "Comentar el texto seleccionado": "Comment on the selected text",
+    "Modo": "Mode",
+    "Inspeccionar: seleccioná texto o hacé clic en un elemento": "Inspect: select text or click an element",
+    "Inspeccionar": "Inspect",
+    "Comentar en cualquier lugar": "Comment anywhere",
+    "Seleccioná un texto o hacé clic en un elemento · <kbd>Esc</kbd> para salir": "Select text or click an element · <kbd>Esc</kbd> to exit",
+    "Mover el panel al otro lado": "Move the panel to the other side",
+    "Plegar el panel para ver la página": "Collapse the panel to see the page",
+    "Plegar el panel": "Collapse the panel",
+    "Salir del modo comentario (Esc)": "Exit comment mode (Esc)",
+    "Salir del modo comentario": "Exit comment mode",
+    "Buscar comentarios": "Search comments",
+    "Buscar": "Search",
+    "Mostrar el panel de comentarios": "Show the comments panel",
+    "Mostrar resueltos": "Show resolved",
+    "Comentarios": "Comments",
+    "Comentario": "Comment",
+    "Esta página": "This page",
+    "Dejá feedback, una pregunta o una nota para vos. Hacé clic en cualquier parte de la página para comentar.": "Leave feedback, a question or a note to yourself. Click anywhere on the page to comment.",
+    "No hay comentarios que coincidan con “{q}”.": "No comments match “{q}”.",
+    "Abrir {u}": "Open {u}",
+    "Abrir {u} en una pestaña nueva": "Open {u} in a new tab",
+    "recién": "just now",
+    "hace {n} min": "{n} min ago",
+    "hace {n} h": "{n} h ago",
+    "respuesta": "reply",
+    "respuestas": "replies",
+    "Resuelto": "Resolved",
+    "Hacé clic donde quieras comentar · <kbd>Esc</kbd> para salir": "Click wherever you want to comment · <kbd>Esc</kbd> to exit",
+    "Comentarios visibles": "Comments visible",
+    "Comentarios ocultos · <kbd>{k}</kbd> para mostrarlos": "Comments hidden · <kbd>{k}</kbd> to show them",
+    "No se pudo guardar. Recargá la página e intentá de nuevo.": "Couldn't save. Reload the page and try again.",
+    "Nuevo comentario": "New comment",
+    "Agregá un comentario": "Add a comment",
+    "Responder": "Reply",
+    "Enviar": "Send",
+    "Emoji": "Emoji",
+    "Agregar emoji": "Add emoji",
+    "Adjuntar imagen, GIF o video": "Attach an image, GIF or video",
+    "Adjuntar imagen, GIF o video (también podés pegar con ⌘V)": "Attach an image, GIF or video (you can also paste with ⌘V)",
+    "Adjuntar imagen, GIF o video (también podés pegar con Ctrl+V)": "Attach an image, GIF or video (you can also paste with Ctrl+V)",
+    "Adjuntar captura de la pantalla": "Attach a screenshot",
+    "Capturar la pantalla": "Take a screenshot",
+    "Grabar un video corto de la pestaña": "Record a short video of the tab",
+    "Grabar un video corto de la pestaña (hasta 15 s)": "Record a short video of the tab (up to 15 s)",
+    "Cerrar": "Close",
+    "Más opciones": "More options",
+    "Reabrir": "Reopen",
+    "Marcar como resuelto": "Mark as resolved",
+    "Marcar como no resuelto": "Mark as unresolved",
+    "Compartido con vos": "Shared with you",
+    "Compartido": "Shared",
+    "Editar": "Edit",
+    "Editar comentario": "Edit comment",
+    "(editado)": "(edited)",
+    "Enter para guardar · Esc para cancelar": "Enter to save · Esc to cancel",
+    "Ver {k} {n} en grande": "View {k} {n} larger",
+    "video": "video",
+    "imagen": "image",
+    "Video {n} del comentario": "Comment video {n}",
+    "Imagen {n} del comentario": "Comment image {n}",
+    "Solo lectura. Lo compartió {who}.": "Read only. Shared by {who}.",
+    "alguien": "someone",
+    "Guardar en mis comentarios": "Save to my comments",
+    "Vos": "You",
+    "Copiar link": "Copy link",
+    "Link copiado": "Link copied",
+    "Copiar dirección de la página": "Copy page address",
+    "Dirección copiada": "Address copied",
+    "Copiar link para compartir": "Copy share link",
+    "Dejar de compartir": "Stop sharing",
+    "Copiar hilo con la dirección": "Copy thread with address",
+    "Borrar hilo": "Delete thread",
+    "Copiar texto": "Copy text",
+    "Copiado": "Copied",
+    "Borrar comentario": "Delete comment",
+    "No se pudo copiar": "Couldn't copy",
+    "No se pudo conectar. Revisá tu internet.": "Couldn't connect. Check your internet connection.",
+    "No se pudo subir un adjunto.": "Couldn't upload an attachment.",
+    "No se pudo compartir. Probá de nuevo.": "Couldn't share. Try again.",
+    "SHARE_CONSENT": "Share this comment\n\nTo create the link, this comment (text, images and videos, your name and the page address) is uploaded to comentalo.netlify.app. Anyone with the link will be able to see it.\n\nYour other comments stay stored only in your browser. You can stop sharing anytime from the ··· menu.\n\nShare?",
+    "Actualizando link…": "Updating link…",
+    "Generando link…": "Creating link…",
+    "Link copiado · Cualquiera con el link puede ver este comentario": "Link copied · Anyone with the link can see this comment",
+    "¿Dejar de compartir este comentario? El link va a dejar de funcionar.": "Stop sharing this comment? The link will stop working.",
+    "No se pudo dejar de compartir.": "Couldn't stop sharing.",
+    "Ya no está compartido": "No longer shared",
+    "Este comentario ya no está compartido.": "This comment is no longer shared.",
+    "Guardado en tus comentarios": "Saved to your comments",
+    "¿Borrar el comentario #{n} y sus respuestas?": "Delete comment #{n} and its replies?",
+    " El link compartido también va a dejar de funcionar.": " The shared link will also stop working.",
+    "¿Borrar este comentario?": "Delete this comment?",
+    "Adjunto {n}": "Attachment {n}",
+    "Marcar adjunto {n}": "Mark attachment {n}",
+    "Quitar adjunto {n}": "Remove attachment {n}",
+    "Marcar la imagen": "Mark up the image",
+    "Grabación cancelada": "Recording canceled",
+    "No se pudo agregar el adjunto": "Couldn't add the attachment",
+    "No se pudo leer la imagen": "Couldn't read the image",
+    "No se pudo leer el archivo": "Couldn't read the file",
+    "El archivo pesa {mb} MB. El máximo es 12 MB: probá con un video más corto.": "The file is {mb} MB. The maximum is 12 MB: try a shorter video.",
+    "Imagen a marcar": "Image to mark up",
+    "Arrastrá sobre la imagen para marcar": "Drag over the image to mark it up",
+    "Herramientas para marcar": "Markup tools",
+    "Recuadro": "Box",
+    "Resaltador": "Highlighter",
+    "Deshacer": "Undo",
+    "Cancelar": "Cancel",
+    "Sin marcar": "Skip",
+    "Listo": "Done",
+    "Lápiz": "Pen",
+    "Flecha": "Arrow",
+    "Círculo": "Circle",
+    "Capturar": "Capture",
+    "Capturar (Enter)": "Capture (Enter)",
+    "Cancelar (Esc)": "Cancel (Esc)",
+    "Deshacer ({k}Z)": "Undo ({k}Z)",
+    "Marcar la captura": "Mark up the screenshot",
+    "Zona a capturar: dibujá para marcar": "Area to capture: draw to mark it up",
+    "Elegir zona": "Choose area",
+    "Arrastrá para elegir la zona a capturar": "Drag to choose the area to capture",
+    "Arrastrá para elegir la zona a grabar": "Drag to choose the area to record",
+    "Toda la pestaña": "Whole tab",
+    "Chrome no permitió capturar esta pestaña": "Chrome didn't allow capturing this tab",
+    "Este navegador no permite grabar la pestaña": "This browser can't record the tab",
+    "Esta página no permite grabar la pantalla. Podés grabar con la Mac (⌘⇧5) y arrastrar el video.": "This page doesn't allow screen recording. You can record with your Mac (⌘⇧5) and drag the video in.",
+    "La grabación quedó vacía": "The recording is empty",
+    "Empieza en {n}… · Para terminar: <kbd>Esc</kbd> o “Dejar de compartir” · máx. {max} s": "Starts in {n}… · To stop: <kbd>Esc</kbd> or “Stop sharing” · max. {max} s",
+    "Grabando · 0:{s} de 0:{max} · <kbd>Esc</kbd> para terminar": "Recording · 0:{s} of 0:{max} · <kbd>Esc</kbd> to stop",
+    "Video del comentario": "Comment video",
+    "Imagen del comentario": "Comment image",
+    "Descargar": "Download",
+    "Ruta inválida": "Invalid route",
+    "No se pudo conectar con Coméntalo. Revisá tu internet.": "Couldn't connect to Coméntalo. Check your internet connection.",
+    "No se pudo subir el adjunto. Revisá tu internet.": "Couldn't upload the attachment. Check your internet connection.",
+    "Esperá un segundo y volvé a intentar la captura": "Wait a second and try the capture again",
+    "Chrome no deja capturar esta página": "Chrome doesn't allow capturing this page",
+    "No se pudo capturar la pantalla": "Couldn't take the screenshot",
+    "Ese tipo de archivo no se puede compartir.": "That file type can't be shared.",
+    "El archivo está vacío.": "The file is empty.",
+    "El archivo es demasiado grande para compartir (máximo 4 MB).": "The file is too large to share (4 MB max).",
+    "No se pudo guardar el archivo.": "Couldn't save the file.",
+    "El comentario es demasiado grande o no es válido.": "The comment is too large or invalid.",
+    "El comentario no es válido.": "The comment is invalid.",
+    "No se pudo generar el link. Probá de nuevo.": "Couldn't create the link. Try again.",
+    "Link inválido.": "Invalid link.",
+    "No autorizado.": "Not authorized.",
+    "Método no permitido.": "Method not allowed."
+  };
+  function L(str, vars) {
+    let out = LANG === 'en' && typeof str === 'string' && EN[str] != null ? EN[str] : str;
+    if (vars) out = String(out).replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m));
+    return out;
+  }
+
+  const ACCENT = '#0D99FF';
+  const SHARE_BASE = 'https://comentalo.netlify.app';
+  const IS_MAC = /mac/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '');
+  const ALT = IS_MAC ? '⌥' : 'Alt+';
+  const SHIFT = IS_MAC ? '⇧' : 'Shift+';
+  const EMOJIS = ['👍', '👎', '❤️', '🔥', '👀', '✅', '❌', '⚠️', '💡', '🎨', '✏️', '🐛', '🤔', '😅', '🙌', '⭐', '📌', '🚀', '😍', '👌', '💬', '🔗', '📱', '🖥️'];
+
+  // ---------- Estado ----------
+  // Versión B: modo inspector (seleccionar texto o elementos). El build de Comentalo B cambia esta línea.
+  const VARIANT = 'B';
+  const IS_B = VARIANT === 'B';
+  // Demo en la landing (comentalo.netlify.app): sin capturas de pantalla
+  const DEMO = !!window.__comentaloDemo;
+
+  const state = {
+    threads: [],
+    mode: false,
+    visible: true,
+    showResolved: false,
+    openId: null,
+    draft: null, // { selector, xPct, yPct, pageX, pageY }
+    search: '',
+    name: L('Vos'),
+    editing: null,
+    menu: null,
+    lightbox: null,
+    remote: [],
+    panelCollapsed: true, // el panel arranca plegado; se abre desde la pastilla
+    panelLeft: false,
+    tool: 'comment', // solo versión B: 'pointer' (navegar y citar texto) | 'comment' (inspeccionar y comentar)
+    pendingQuote: null, // solo versión B: selección de texto lista para comentar
+  };
+  let pageKey = keyFor(location);
+  let lastSavedAt = 0;
+
+  function keyFor(l) {
+    return 'page:' + l.origin + l.pathname;
+  }
+
+  // ---------- Contenedor aislado (Shadow DOM) ----------
+  const host = document.createElement('comentalo-root');
+  host.style.cssText =
+    'all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none;overflow:hidden;';
+  const root = host.attachShadow({ mode: 'open' });
+
+  // Cursor: globito blanco con borde oscuro, como en Figma
+  const cursorSvg =
+    'data:image/svg+xml;utf8,' +
+    encodeURIComponent(
+      `<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><path d='M3 21V11.5A8.5 8.5 0 0 1 11.5 3h1A8.5 8.5 0 0 1 12.5 20H4z' fill='white' stroke='#1e1e1e' stroke-width='1.6' stroke-linejoin='round'/></svg>`
+    );
+
+  const SIDE_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg>';
+  const COLLAPSE_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M15 4.5v15M9 10l2 2-2 2"/></svg>';
+  const PANEL_SVG =
+    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 21V11.5A8.5 8.5 0 0 1 11.5 3h1A8.5 8.5 0 0 1 12.5 20H4z"/></svg>';
+  const CLOSE_SVG_P =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  root.innerHTML = `
+  <style>
+    :host { all: initial; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; }
+    .overlay { position: fixed; inset: 0; pointer-events: none; }
+    .overlay.on { pointer-events: auto; cursor: url("${cursorSvg}") 3 21, crosshair; }
+    .layer { position: fixed; inset: 0; pointer-events: none; }
+    .layer.hidden .pin { display: none; }
+
+    /* Pin: burbuja con la esquina inferior izquierda recta */
+    .pin {
+      position: absolute; top: 0; left: 0;
+      width: 32px; height: 32px; margin: 0; padding: 0;
+      border: 2px solid #fff; border-radius: 50% 50% 50% 0;
+      background: ${ACCENT}; color: #fff;
+      font-size: 12px; font-weight: 600; line-height: 28px; text-align: center;
+      box-shadow: 0 1px 4px rgba(0,0,0,.2), 0 0 0 .5px rgba(0,0,0,.08);
+      cursor: pointer; pointer-events: auto;
+    }
+    .pin:hover { box-shadow: 0 2px 10px rgba(0,0,0,.28); }
+    .pin.active { box-shadow: 0 0 0 3px rgba(13,153,255,.35), 0 2px 10px rgba(0,0,0,.25); }
+    .pin.resolved { background: #b3b3b3; }
+    .pin.draft { color: transparent; }
+    .pin.draft.plus { color: #fff; font-size: 19px; font-weight: 500; line-height: 27px; }
+    .pin.remote { background: #7B61FF; }
+    .chip { display: inline-block; font-size: 11px; font-weight: 600; color: #0A6FC0; background: #E8F3FF; border-radius: 999px; padding: 1px 8px; margin-left: 4px; vertical-align: 1px; }
+    .chip.remote { color: #5B3FD9; background: #EFEBFF; }
+    .ro { padding: 10px 14px 14px 18px; border-top: 1px solid #ececec; display: flex; align-items: center; gap: 8px; font-size: 12px; color: #5c5c5c; }
+    .ro span { flex: 1; }
+    .ro button { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 6px; background: ${ACCENT}; color: #fff; font-weight: 600; font-size: 12px; }
+    .ro button:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 2px; }
+
+    /* Caja para escribir */
+    .pop {
+      position: fixed; pointer-events: auto; background: #fff; color: #1e1e1e;
+      border-radius: 12px; font-size: 13px; line-height: 1.45;
+      box-shadow: 0 6px 24px rgba(0,0,0,.16), 0 0 0 1px rgba(0,0,0,.06);
+    }
+    .composer { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; }
+    .composer textarea {
+      flex: 1; min-width: 0; border: 0; outline: none; resize: none; background: transparent;
+      font-size: 14px; line-height: 20px; color: #1e1e1e; padding: 6px 0; height: 32px; max-height: 180px;
+    }
+    .composer textarea::placeholder { color: #8f8f8f; }
+    .tools { display: none; align-items: center; gap: 2px; }
+    .composer.filled { flex-direction: column; align-items: stretch; padding: 10px 10px 8px 14px; gap: 6px; }
+    .composer.filled textarea { padding-right: 4px; }
+    .composer.filled .tools { display: flex; border-top: 1px solid #ececec; padding-top: 8px; margin-left: -4px; }
+    .composer.filled .tools .spacer { flex: 1; }
+    .composer > .send { flex: none; }
+    .quick { display: flex; flex: none; gap: 0; }
+    .quick .tool { width: 28px; height: 28px; }
+    .composer.filled > .quick { display: none; }
+    .composer.drag { outline: 2px dashed ${ACCENT}; outline-offset: -2px; }
+    .atts { display: flex; flex-wrap: wrap; gap: 6px; }
+    .atts[hidden] { display: none; }
+    .att { position: relative; width: 64px; height: 48px; border-radius: 6px; overflow: hidden; background: #f2f2f2; box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
+    .att img, .att video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .att .kind { position: absolute; left: 3px; bottom: 3px; font-size: 9px; font-weight: 700; color: #fff; background: rgba(30,30,30,.75); border-radius: 4px; padding: 0 4px; }
+    .att button {
+      all: unset; position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 50%;
+      background: rgba(30,30,30,.8); color: #fff; font-size: 11px; display: grid; place-items: center; cursor: pointer;
+    }
+    .att.loading::after { content: ''; position: absolute; inset: 0; background: rgba(255,255,255,.6); }
+    .imgs { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 8px; }
+    .imgs button { all: unset; cursor: zoom-in; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px rgba(0,0,0,.1); }
+    .imgs button:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 2px; }
+    .imgs img, .imgs video { display: block; max-width: 248px; max-height: 160px; }
+    .imgs button { position: relative; }
+    .imgs .play { position: absolute; left: 6px; bottom: 6px; font-size: 10px; font-weight: 700; color: #fff; background: rgba(30,30,30,.75); border-radius: 4px; padding: 1px 5px; }
+    .rec-bar {
+      position: fixed; left: 50%; top: 14px; transform: translateX(-50%); pointer-events: auto;
+      display: flex; align-items: center; gap: 10px; padding: 9px 16px; border-radius: 999px;
+      background: #1e1e1e; color: #fff; font-size: 13px; box-shadow: 0 6px 24px rgba(0,0,0,.3);
+    }
+    .rec-bar .dot { width: 10px; height: 10px; border-radius: 50%; background: #E5484D; animation: comentalo-pulse 1s infinite; }
+    .rec-bar kbd { background: rgba(255,255,255,.15); border-color: transparent; color: #fff; }
+    @keyframes comentalo-pulse { 50% { opacity: .35; } }
+    .region { position: fixed; inset: 0; pointer-events: auto; cursor: crosshair; background: rgba(15,15,15,.28); touch-action: none; }
+    .region.dragging { background: transparent; }
+    .region-box {
+      position: fixed; border: 1.5px dashed #fff; outline: 1px solid rgba(0,0,0,.35);
+      box-shadow: 0 0 0 100vmax rgba(15,15,15,.32);
+    }
+    .region-box[hidden] { display: none; }
+    .region-size {
+      position: absolute; right: 0; bottom: -26px; font-size: 11px; font-weight: 600; color: #fff;
+      background: rgba(20,20,20,.85); border-radius: 4px; padding: 2px 6px; white-space: nowrap;
+    }
+    .region-hint {
+      position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); cursor: default;
+      display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; border-radius: 12px;
+      background: #1e1e1e; color: #fff; font-size: 13px; box-shadow: 0 8px 28px rgba(0,0,0,.35); white-space: nowrap;
+    }
+    .region-hint button {
+      all: unset; cursor: pointer; padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,.12); font-size: 12px; font-weight: 600;
+    }
+    .region-hint button:hover { background: rgba(255,255,255,.22); }
+    .region-hint button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    .region-hint kbd { background: rgba(255,255,255,.15); border-color: transparent; color: #fff; margin-left: 4px; }
+    .rec-frame { position: fixed; border: 3px solid #E5484D; border-radius: 4px; pointer-events: none; box-sizing: border-box; }
+    .att .mark { right: auto; left: 2px; font-size: 10px; }
+    .annot { position: fixed; inset: 0; pointer-events: auto; cursor: default; touch-action: none; }
+    .annot-frame { position: fixed; outline: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.35), 0 0 0 100vmax rgba(15,15,15,.32); pointer-events: none; }
+    .annot canvas { position: fixed; cursor: crosshair; touch-action: none; }
+    .annot-bar {
+      position: fixed; display: flex; flex-direction: row; align-items: center; gap: 2px; padding: 5px; border-radius: 12px;
+      background: #fff; box-shadow: 0 8px 28px rgba(0,0,0,.22), 0 0 0 1px rgba(0,0,0,.06);
+    }
+    .annot-bar button {
+      all: unset; cursor: pointer; width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; color: #1e1e1e;
+    }
+    .annot-bar button:hover { background: #f0f0f0; }
+    .annot-bar button:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 1px; }
+    .annot-bar button[aria-pressed="true"] { background: #E5F4FF; color: ${ACCENT}; }
+    .annot-bar button[disabled] { opacity: .35; cursor: default; background: none; }
+    .annot-bar .go { background: ${ACCENT}; color: #fff; width: auto; display: inline-flex; gap: 6px; padding: 0 12px 0 10px; font-size: 13px; font-weight: 600; margin-left: 4px; }
+    .annot-bar .go:hover { background: ${ACCENT}; filter: brightness(1.08); }
+    .annot-bar hr { all: unset; display: block; width: 1px; height: 22px; background: #e6e6e6; margin: 0 4px; }
+    .att.editable img { cursor: pointer; }
+    .marker {
+      position: fixed; inset: 0; background: rgba(15,15,15,.86); pointer-events: auto;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px;
+    }
+    .marker-stage { position: relative; line-height: 0; box-shadow: 0 12px 40px rgba(0,0,0,.45); border-radius: 4px; overflow: hidden; }
+    .marker-stage img { display: block; max-width: calc(100vw - 48px); max-height: calc(100vh - 130px); user-select: none; -webkit-user-drag: none; }
+    .marker-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+    .marker-bar {
+      display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 12px;
+      background: #1e1e1e; color: #fff; font-size: 13px; box-shadow: 0 8px 28px rgba(0,0,0,.35);
+    }
+    .marker-bar button {
+      all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; color: #fff;
+    }
+    .marker-bar button:hover { background: rgba(255,255,255,.12); }
+    .marker-bar button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    .marker-bar button[aria-pressed="true"] { background: rgba(255,255,255,.2); }
+    .marker-bar button[disabled] { opacity: .4; cursor: default; background: none; }
+    .marker-bar .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+    .marker-bar .sep { width: 1px; height: 20px; background: rgba(255,255,255,.18); margin: 0 2px; }
+    .marker-bar .done { background: ${ACCENT}; }
+    .marker-bar .done:hover { background: ${ACCENT}; filter: brightness(1.08); }
+    .imgs.many img, .imgs.many video { width: 120px; height: 80px; object-fit: cover; }
+    .lightbox {
+      position: fixed; inset: 0; background: rgba(15,15,15,.82); pointer-events: auto;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 32px;
+    }
+    .lightbox img, .lightbox video { max-width: 100%; max-height: calc(100% - 56px); border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,.4); background: #fff; }
+    .lb-bar { display: flex; gap: 8px; }
+    .lb-bar a, .lb-bar button {
+      all: unset; cursor: pointer; padding: 7px 14px; border-radius: 999px; font-size: 13px;
+      background: rgba(255,255,255,.14); color: #fff;
+    }
+    .lb-bar a:hover, .lb-bar button:hover { background: rgba(255,255,255,.26); }
+    .lb-bar a:focus-visible, .lb-bar button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    .composer.filled > .send { display: none; }
+    .tool {
+      all: unset; cursor: pointer; width: 30px; height: 30px; border-radius: 6px;
+      display: grid; place-items: center; color: #5c5c5c; font-size: 16px;
+    }
+    .tool:hover { background: #f2f2f2; color: #1e1e1e; }
+    .send {
+      all: unset; cursor: pointer; width: 28px; height: 28px; border-radius: 50%;
+      background: ${ACCENT}; color: #fff; display: grid; place-items: center;
+    }
+    .send svg { width: 14px; height: 14px; }
+    .send[disabled] { background: #e6e6e6; color: #9a9a9a; cursor: default; }
+    .tool:focus-visible, .send:focus-visible, .icon:focus-visible, .row:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 1px; }
+
+    .emojis {
+      display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px;
+      padding: 6px; border-top: 1px solid #ececec;
+    }
+    .emojis button { all: unset; cursor: pointer; font-size: 18px; text-align: center; padding: 4px 0; border-radius: 6px; }
+    .emojis button:hover { background: #f2f2f2; }
+
+    /* Hilo abierto */
+    .pop.thread { width: 340px; max-height: 72vh; display: flex; flex-direction: column; }
+    .head { display: flex; align-items: center; gap: 2px; padding: 10px 10px 10px 18px; border-bottom: 1px solid #ececec; }
+    .head .title { flex: 1; font-weight: 600; font-size: 14px; color: #1e1e1e; margin-right: 6px; }
+    .head .title small { font-weight: 400; color: #8f8f8f; font-size: 12px; }
+    .icon { all: unset; cursor: pointer; width: 30px; height: 30px; border-radius: 6px; display: grid; place-items: center; color: #1e1e1e; }
+    .icon svg { width: 18px; height: 18px; }
+    .icon:hover { background: #f2f2f2; }
+    .head .title { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 5px; row-gap: 1px; }
+    .head .title .t { width: 100%; }
+        .head .title a {
+      flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      font-weight: 400; font-size: 12px; color: ${ACCENT}; text-decoration: none;
+    }
+    .head .title a:hover { text-decoration: underline; }
+    .head .title a:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 1px; border-radius: 3px; }
+    .head .title .en { flex: none; font-weight: 400; font-size: 12px; color: #8f8f8f; }
+    .list { overflow: auto; padding: 4px 0; }
+    .c { display: flex; gap: 10px; padding: 12px 10px 6px 18px; }
+    .avatar {
+      flex: none; width: 28px; height: 28px; border-radius: 50%;
+      background: #E8F3FF; color: ${ACCENT}; font-size: 11px; font-weight: 700;
+      display: grid; place-items: center; letter-spacing: .02em;
+    }
+    .c .main { flex: 1; min-width: 0; }
+    .who { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+    .who .name { font-weight: 600; font-size: 14px; }
+    .who .time { color: #8f8f8f; font-size: 13px; flex: 1; }
+    .who .icon { opacity: 0; width: 26px; height: 26px; }
+    .c:hover .who .icon, .who .icon:focus-visible, .who .icon[aria-expanded="true"] { opacity: 1; }
+    .text { white-space: pre-wrap; word-wrap: break-word; font-size: 14px; line-height: 1.5; padding: 2px 0 6px; }
+    .edited { color: #8f8f8f; font-size: 12px; }
+    .edit-box { width: 100%; border: 1px solid ${ACCENT}; border-radius: 8px; padding: 6px 8px; font-size: 14px; line-height: 1.5; resize: none; outline: none; color: #1e1e1e; }
+    .edit-hint { font-size: 11px; color: #8f8f8f; margin: 4px 0 6px; }
+    .reply { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px 14px 18px; }
+    .reply .composer {
+      flex: 1; min-width: 0; background: #f5f5f5; border: 1px solid transparent; border-radius: 10px; padding: 4px 4px 4px 12px;
+    }
+    .reply .composer:focus-within { border-color: ${ACCENT}; }
+    .reply .composer.filled { padding: 8px 8px 6px 12px; }
+    .reply .avatar { margin-top: 4px; }
+
+    /* Menú ··· */
+    .menu {
+      position: absolute; z-index: 2; min-width: 170px; padding: 6px 0;
+      background: #1e1e1e; color: #fff; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.25);
+    }
+    .menu button { all: unset; display: block; width: 100%; box-sizing: border-box; padding: 7px 14px; font-size: 13px; cursor: pointer; }
+    .menu button:hover, .menu button:focus-visible { background: ${ACCENT}; }
+
+    /* Panel lateral */
+    .panel {
+      position: fixed; top: 0; right: 0; bottom: 0; width: 300px; pointer-events: auto;
+      background: #fff; color: #1e1e1e; border-left: 1px solid #e6e6e6;
+      box-shadow: -4px 0 20px rgba(0,0,0,.06);
+      display: flex; flex-direction: column; font-size: 13px;
+      transform: translateX(100%); transition: transform .18s ease;
+    }
+    .panel.open { transform: none; }
+    .panel.left { right: auto; left: 0; border-left: 0; border-right: 1px solid #e6e6e6; box-shadow: 4px 0 20px rgba(0,0,0,.06); transform: translateX(-100%); }
+    .panel.left.open { transform: none; }
+    .panel.open.collapsed { transform: translateX(100%); }
+    .panel.left.open.collapsed { transform: translateX(-100%); }
+    .p-head .icon { width: 28px; height: 28px; }
+    .p-head .icon svg { width: 16px; height: 16px; }
+    .tab {
+      position: fixed; top: 12px; right: 12px; display: none; align-items: center; gap: 8px;
+      padding: 7px 12px 7px 10px; border: 0; border-radius: 999px; cursor: pointer; pointer-events: auto;
+      background: #fff; color: #1e1e1e; font-size: 13px; font-weight: 600;
+      box-shadow: 0 4px 16px rgba(0,0,0,.16), 0 0 0 1px rgba(0,0,0,.06);
+    }
+    .tab.left { right: auto; left: 12px; }
+    .tab.show { display: flex; }
+    .tab:hover { background: #f8f9fb; }
+    .tab:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 2px; }
+    .tab .n { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: ${ACCENT}; color: #fff; font-size: 11px; display: grid; place-items: center; }
+    .p-head { display: flex; align-items: center; padding: 14px 10px 10px 16px; }
+    .p-head h2 { flex: 1; margin: 0; font-size: 13px; font-weight: 600; }
+    .p-search { display: flex; align-items: center; gap: 6px; margin: 0 12px 8px; }
+    .p-search label { flex: 1; display: flex; align-items: center; gap: 6px; background: #f5f5f5; border-radius: 6px; padding: 0 8px; }
+    .p-search input { all: unset; flex: 1; height: 30px; font-size: 13px; color: #1e1e1e; }
+    .p-search input::placeholder { color: #8f8f8f; }
+    .p-filter { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #5c5c5c; padding: 0 16px 10px; cursor: pointer; }
+    .p-filter input { margin: 0; accent-color: ${ACCENT}; }
+    .p-list { flex: 1; overflow: auto; border-top: 1px solid #ececec; }
+    .row { all: unset; display: flex; gap: 10px; width: 100%; box-sizing: border-box; padding: 12px 16px; cursor: pointer; border-bottom: 1px solid #f4f4f4; }
+    .row:hover { background: #f8f9fb; }
+    .row .num {
+      flex: none; width: 24px; height: 24px; border-radius: 50% 50% 50% 0; background: ${ACCENT};
+      color: #fff; font-size: 11px; font-weight: 600; display: grid; place-items: center;
+    }
+    .row.resolved .num { background: #b3b3b3; }
+    .row .body { min-width: 0; flex: 1; }
+    .row .snippet { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; word-wrap: break-word; }
+    .row .sub { font-size: 11px; color: #8f8f8f; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .grp { display: flex; flex-direction: column; padding: 12px 16px 6px; background: #fafafa; border-bottom: 1px solid #f0f0f0; }
+    .grp-title { font-size: 11px; font-weight: 600; color: #5c5c5c; text-transform: uppercase; letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .grp-url { font-size: 11px; color: #8f8f8f; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
+    a.grp-url { color: ${ACCENT}; }
+    a.grp-url:hover { text-decoration: underline; }
+    .empty { display: flex; gap: 10px; padding: 18px 16px; color: #3d3d3d; line-height: 1.5; }
+    .empty svg { flex: none; margin-top: 2px; }
+    .p-foot { font-size: 11px; color: #8f8f8f; padding: 10px 16px; border-top: 1px solid #ececec; }
+    kbd { font-family: inherit; font-size: 11px; background: #f2f2f2; border: 1px solid #e3e3e3; border-radius: 4px; padding: 0 4px; color: #3d3d3d; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+      background: #1e1e1e; color: #fff; padding: 8px 14px; border-radius: 999px;
+      font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.25); pointer-events: none;
+      opacity: 0; transition: opacity .15s; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; }
+    .toast kbd { background: rgba(255,255,255,.15); border-color: transparent; color: #fff; }
+    .hls { position: fixed; inset: 0; pointer-events: none; }
+    .hl { position: fixed; border-radius: 4px; background: rgba(13, 153, 255, .12); box-shadow: inset 0 0 0 1px rgba(13, 153, 255, .4); }
+    .hl.on { background: rgba(13, 153, 255, .2); box-shadow: inset 0 0 0 1.5px rgba(13, 153, 255, .7); }
+    .hov, .selbox { position: fixed; border-radius: 6px; pointer-events: none; box-sizing: border-box; }
+    .hov { border: 1.5px solid ${ACCENT}; background: rgba(13, 153, 255, .06); }
+    .selbox { border: 2px solid ${ACCENT}; background: rgba(13, 153, 255, .08); }
+    .eltag {
+      position: fixed; pointer-events: none; white-space: nowrap; padding: 2px 7px; border-radius: 5px;
+      background: ${ACCENT}; color: #fff; font: 600 11px/16px system-ui, sans-serif; box-shadow: 0 1px 4px rgba(0,0,0,.18);
+    }
+    .eltag small { font-weight: 500; opacity: .8; margin-left: 4px; }
+    .capnote { display: flex; align-items: center; gap: 6px; margin: 10px 10px 0; font-size: 12px; color: #4a4a4a; }
+    .capnote b { font-weight: 600; color: #1e1e1e; }
+    .capnote small { color: #8a8a8a; font-weight: 600; font-size: 10px; letter-spacing: .02em; }
+    .pop.thread .capnote { margin: 0 12px 6px; }
+    .addq {
+      all: unset; position: fixed; width: 30px; height: 30px; cursor: pointer; pointer-events: auto;
+      display: grid; place-items: center; color: #fff; font: 600 18px/1 system-ui, sans-serif;
+      background: ${ACCENT}; border: 2px solid #fff; border-radius: 15px 15px 15px 3px; box-shadow: 0 4px 14px rgba(0,0,0,.25);
+    }
+    .addq[hidden] { display: none; }
+    .addq:focus-visible { outline: 2px solid #1e1e1e; outline-offset: 2px; }
+    .dock {
+      position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 2px; padding: 4px;
+      background: #1e1e1e; border-radius: 999px; box-shadow: 0 8px 28px rgba(0,0,0,.28); pointer-events: auto;
+    }
+    .dock[hidden] { display: none; }
+    .dock button { all: unset; cursor: pointer; width: 46px; height: 34px; border-radius: 999px; display: grid; place-items: center; color: #cfcfcf; }
+    .dock button:hover { color: #fff; }
+    .dock button[aria-pressed="true"] { background: ${ACCENT}; color: #fff; }
+    .dock button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+    .quote {
+      margin: 0 0 8px; padding: 6px 10px; border-left: 3px solid ${ACCENT}; background: #F0F8FF; border-radius: 0 6px 6px 0;
+      font-size: 12px; line-height: 1.45; color: #3d3d3d; max-height: 84px; overflow: auto; white-space: pre-wrap;
+    }
+    .pop.new .quote { margin: 10px 10px 0; }
+    .pop.thread .quote { margin: 0 12px 4px; }
+  </style>
+  <div class="overlay"></div>
+  <div class="hls" aria-hidden="true"></div>
+  <div class="layer"></div>
+  <div class="popwrap"></div>
+  <aside class="panel" aria-label="${L('Comentarios')}">
+    <div class="p-head">
+      <h2>${L('Comentarios')}</h2>
+      <button class="icon" data-act="side" title="${L('Mover el panel al otro lado')}" aria-label="${L('Mover el panel al otro lado')}">${SIDE_SVG}</button>
+      <button class="icon" data-act="collapse" title="${L('Plegar el panel para ver la página')}" aria-label="${L('Plegar el panel')}">${COLLAPSE_SVG}</button>
+      <button class="icon" data-act="close-panel" title="${L('Salir del modo comentario (Esc)')}" aria-label="${L('Salir del modo comentario')}">${CLOSE_SVG_P}</button>
+    </div>
+    <div class="p-search">
+      <label>
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#8f8f8f" stroke-width="1.6"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>
+        <input type="search" placeholder="${L('Buscar')}" aria-label="${L('Buscar comentarios')}">
+      </label>
+    </div>
+    <label class="p-filter"><input type="checkbox" data-act="resolved"> ${L('Mostrar resueltos')}</label>
+    <div class="p-list"></div>
+    <div class="p-foot">
+      <div class="keys"><kbd>${ALT}C</kbd> ${L('comentar')} · <kbd>${ALT}${SHIFT}C</kbd> ${L('ocultar')} · <kbd>Esc</kbd> ${L('salir')}</div>
+    </div>
+  </aside>
+  <button class="tab" type="button" aria-label="${L('Mostrar el panel de comentarios')}">${PANEL_SVG}<span>${L('Comentarios')}</span><span class="n">0</span></button>
+  <div class="toast" role="status" aria-live="polite"></div>
+  ${IS_B ? `<button type="button" class="addq" hidden title="${L('Comentar')} (C)" aria-label="${L('Comentar el texto seleccionado')}"><span>+</span></button>
+  <div class="dock" role="toolbar" aria-label="${L('Modo')}" hidden>
+    <button type="button" data-tool="pointer" title="${L('Cursor: navegá y seleccioná texto para comentarlo')} (V)" aria-label="${L('Cursor')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 3l14 7-6.2 1.8L10 18z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
+    <button type="button" data-tool="comment" title="${L('Comentar: elegí un elemento de la página')} (C)" aria-label="${L('Comentar')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20V12a8 8 0 1 1 8 8z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
+  </div>` : ''}
+  `;
+
+  const overlay = root.querySelector('.overlay');
+  const layer = root.querySelector('.layer');
+  const popwrap = root.querySelector('.popwrap');
+  const hls = root.querySelector('.hls');
+  const dock = root.querySelector('.dock');
+  const addq = root.querySelector('.addq');
+  const panel = root.querySelector('.panel');
+  const pList = root.querySelector('.p-list');
+  const pSearch = root.querySelector('.p-search input');
+  const pResolved = root.querySelector('[data-act="resolved"]');
+  const toast = root.querySelector('.toast');
+  const tab = root.querySelector('.tab');
+
+  const SEND_SVG =
+    '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg>';
+  const DOTS_SVG =
+    '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+  const CHECK_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9"/></svg>';
+  const REOPEN_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>';
+  const CLOSE_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const IMAGE_SVG =
+    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.7"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4.5 4"/></svg>';
+  const REC_SVG =
+    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/><circle cx="9.5" cy="12" r="2.2" fill="#E5484D" stroke="none"/></svg>';
+  const CAMERA_SVG =
+    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 8.5A2 2 0 0 1 6 6.5h1.8l1.4-2h5.6l1.4 2H18a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.4"/></svg>';
+  const LINK_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>';
+  const EMPTY_SVG =
+    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3d3d3d" stroke-width="1.5" stroke-linejoin="round"><path d="M3 21V11.5A8.5 8.5 0 0 1 11.5 3h1A8.5 8.5 0 0 1 12.5 20H4z"/></svg>';
+
+  function mount() {
+    if (!host.isConnected) document.documentElement.appendChild(host);
+  }
+  mount();
+
+  // ---------- Utilidades ----------
+  const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  const esc = (s) =>
+    String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function timeAgo(ts) {
+    const s = Math.round((Date.now() - ts) / 1000);
+    if (s < 60) return L('recién');
+    const m = Math.round(s / 60);
+    if (m < 60) return L('hace {n} min', { n: m });
+    const h = Math.round(m / 60);
+    if (h < 24) return L('hace {n} h', { n: h });
+    return new Date(ts).toLocaleString(LANG === 'en' ? 'en-US' : 'es-AR', { dateStyle: 'short', timeStyle: 'short' });
+  }
+
+  function cssPath(el) {
+    if (!el || el.nodeType !== 1) return 'body';
+    const parts = [];
+    while (el && el.nodeType === 1 && el !== document.documentElement) {
+      if (el.id) {
+        const sel = '#' + CSS.escape(el.id);
+        try {
+          if (document.querySelectorAll(sel).length === 1) {
+            parts.unshift(sel);
+            break;
+          }
+        } catch (_) {}
+      }
+      let part = el.localName;
+      const parent = el.parentElement;
+      if (parent) {
+        const same = Array.from(parent.children).filter((c) => c.localName === el.localName);
+        if (same.length > 1) part += `:nth-of-type(${same.indexOf(el) + 1})`;
+      }
+      parts.unshift(part);
+      el = parent;
+    }
+    return parts.join(' > ') || 'body';
+  }
+
+  function posOf(t) {
+    let el = null;
+    try {
+      el = t.selector ? document.querySelector(t.selector) : null;
+    } catch (_) {}
+    if (el) {
+      const r = el.getBoundingClientRect();
+      if (r.width || r.height) return { x: r.left + t.xPct * r.width, y: r.top + t.yPct * r.height };
+    }
+    return { x: t.pageX - window.scrollX, y: t.pageY - window.scrollY };
+  }
+
+  function findThread(id) {
+    return state.threads.find((x) => x.id === id) || state.remote.find((x) => x.id === id);
+  }
+
+  // Adjuntos: data: URLs (guardados en el navegador) o links de comentalo.netlify.app (compartidos)
+  function isVideo(src) {
+    return /^data:video\//.test(src) || /\.(webm|mp4|mov)(\?|$)/i.test(src);
+  }
+  function mediaExt(src) {
+    const m = src.match(/^data:(?:image|video)\/([a-z0-9+.-]+)/i) || src.match(/\.([a-z0-9]+)(\?|$)/i);
+    const t = m ? m[1].toLowerCase() : 'webp';
+    return { jpeg: 'jpg', quicktime: 'mov', 'svg+xml': 'svg' }[t] || t;
+  }
+  function mediaHTML(src, cls, label) {
+    return isVideo(src)
+      ? `<video class="${cls}" src="${src}" muted loop autoplay playsinline preload="metadata" aria-label="${label}"></video>`
+      : `<img class="${cls}" src="${src}" alt="${label}">`;
+  }
+
+  function snippetOf(c) {
+    if (!c) return '';
+    if (c.text) return c.text;
+    const all = c.images || [];
+    const v = all.filter(isVideo).length;
+    const i = all.length - v;
+    if (v && !i) return v === 1 ? '🎬 Video' : `🎬 ${v} videos`;
+    return all.length ? (all.length === 1 ? '📷 Imagen' : `📷 ${all.length} adjuntos`) : '';
+  }
+
+  function threadUrl(t) {
+    return t.url || location.origin + location.pathname;
+  }
+  function prettyUrl(u) {
+    try {
+      const x = new URL(u);
+      return (x.host + x.pathname + x.search).replace(/^www\./, '').replace(/\/$/, '');
+    } catch (_) {
+      return u;
+    }
+  }
+
+  function initials(name) {
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return '?';
+    return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+  }
+
+  let toastTimer;
+  function showToast(html, ms) {
+    toast.innerHTML = L(html);
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    if (ms) toastTimer = setTimeout(() => toast.classList.remove('show'), ms);
+  }
+
+  // ---------- Guardado ----------
+  async function load() {
+    try {
+      const r = await chrome.storage.local.get(pageKey);
+      state.threads = (r[pageKey] && r[pageKey].threads) || [];
+    } catch (_) {
+      state.threads = [];
+    }
+    render();
+    checkPendingFocus();
+    checkSharedHash();
+  }
+
+  async function save() {
+    lastSavedAt = Date.now();
+    try {
+      if (!state.threads.length) {
+        await chrome.storage.local.remove(pageKey);
+      } else {
+        await chrome.storage.local.set({
+          [pageKey]: {
+            url: location.origin + location.pathname,
+            title: document.title,
+            updatedAt: lastSavedAt,
+            threads: state.threads,
+          },
+        });
+      }
+    } catch (_) {
+      showToast(L('No se pudo guardar. Recargá la página e intentá de nuevo.'), 3000);
+    }
+  }
+
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local') return;
+    if (changes[pageKey]) {
+      const nv = changes[pageKey].newValue;
+      if (nv && nv.updatedAt === lastSavedAt) return; // cambio propio
+      state.threads = (nv && nv.threads) || [];
+      if (state.openId && !state.threads.some((t) => t.id === state.openId)) state.openId = null;
+      render();
+    }
+    if (changes.settings) applySettings(changes.settings.newValue);
+    if (state.mode && Object.keys(changes).some((k) => k.startsWith('page:') && k !== pageKey)) loadAllPages();
+  });
+
+  function applySettings(s) {
+    state.showResolved = !!(s && s.showResolved);
+    state.name = (s && s.name && s.name.trim()) || L('Vos');
+    state.panelLeft = !!(s && s.panelLeft);
+    applyPanel();
+    pResolved.checked = state.showResolved;
+    render();
+  }
+  chrome.storage.local.get('settings').then((r) => applySettings(r.settings)).catch(() => {});
+
+  async function checkPendingFocus() {
+    try {
+      const { pendingFocus } = await chrome.storage.local.get('pendingFocus');
+      if (pendingFocus && pendingFocus.key === pageKey) {
+        await chrome.storage.local.remove('pendingFocus');
+        focusThread(pendingFocus.id);
+      }
+    } catch (_) {}
+  }
+
+  function focusThread(id) {
+    const t = findThread(id);
+    if (!t) return;
+    state.visible = true;
+    let el = null;
+    try {
+      el = document.querySelector(t.selector);
+    } catch (_) {}
+    if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    else window.scrollTo({ top: t.pageY - window.innerHeight / 2, behavior: 'smooth' });
+    state.draft = null;
+    state.openId = id;
+    render();
+    setTimeout(layout, 400);
+  }
+
+  // ---------- Modo comentario ----------
+  function setMode(on) {
+    state.mode = on;
+    if (on) state.panelCollapsed = true; // siempre arranca plegado
+    overlay.classList.toggle('on', on);
+    applyPanel();
+    if (IS_B) applyTool();
+    if (on) {
+      state.visible = true;
+      loadAllPages();
+      showToast(IS_B ? L('Hacé clic en un elemento o seleccioná un texto para comentarlo · <kbd>Esc</kbd> para salir') : L('Hacé clic donde quieras comentar · <kbd>Esc</kbd> para salir'), 2500);
+    } else {
+      clearTimeout(toastTimer);
+      toast.classList.remove('show');
+    }
+    render();
+  }
+
+  overlay.addEventListener('click', (e) => {
+    if (state.draft && draftHasText()) {
+      const ta = popwrap.querySelector('textarea');
+      if (ta) ta.focus();
+      return;
+    }
+    if (state.openId) {
+      // Igual que Figma: el primer clic afuera cierra el hilo abierto
+      state.openId = null;
+      render();
+      return;
+    }
+    const els = document.elementsFromPoint(e.clientX, e.clientY).filter((el) => el !== host);
+    const el = els[0] || document.body;
+    if (IS_B && el !== document.body && el !== document.documentElement) {
+      startElementDraft(el, e.clientX, e.clientY);
+      return;
+    }
+    const r = el.getBoundingClientRect();
+    state.draft = {
+      selector: cssPath(el),
+      xPct: r.width ? (e.clientX - r.left) / r.width : 0,
+      yPct: r.height ? (e.clientY - r.top) / r.height : 0,
+      pageX: e.clientX + window.scrollX,
+      pageY: e.clientY + window.scrollY,
+    };
+    render();
+  });
+
+  function draftHasText() {
+    const ta = popwrap.querySelector('.pop.new textarea');
+    return !!(ta && ta.value.trim());
+  }
+
+  function closeAll() {
+    state.editing = null;
+    state.draft = null;
+    state.openId = null;
+    render();
+  }
+
+  // ---------- Panel lateral ----------
+  function panelWidth() {
+    return state.mode && !state.panelCollapsed ? 300 : 0;
+  }
+
+  function applyPanel() {
+    panel.classList.toggle('open', state.mode);
+    panel.classList.toggle('collapsed', state.panelCollapsed);
+    panel.classList.toggle('left', state.panelLeft);
+    tab.classList.toggle('left', state.panelLeft);
+    tab.classList.toggle('show', state.mode && state.panelCollapsed);
+    tab.querySelector('.n').textContent = state.threads.filter((t) => !t.resolved).length;
+    if (typeof layout === 'function') layout();
+  }
+
+  async function saveSetting(patch) {
+    try {
+      const { settings = {} } = await chrome.storage.local.get('settings');
+      await chrome.storage.local.set({ settings: { ...settings, ...patch } });
+    } catch (_) {}
+  }
+
+  root.querySelector('[data-act="collapse"]').addEventListener('click', () => {
+    state.panelCollapsed = true;
+    applyPanel();
+    tab.focus();
+  });
+  tab.addEventListener('click', () => {
+    state.panelCollapsed = false;
+    applyPanel();
+  });
+  root.querySelector('[data-act="side"]').addEventListener('click', () => {
+    state.panelLeft = !state.panelLeft;
+    applyPanel();
+    saveSetting({ panelLeft: state.panelLeft });
+  });
+
+  pSearch.addEventListener('input', () => {
+    state.search = pSearch.value;
+    renderPanel();
+  });
+  ['keydown', 'keyup', 'keypress'].forEach((ev) =>
+    pSearch.addEventListener(ev, (e) => {
+      e.stopPropagation();
+      if (ev === 'keydown' && e.key === 'Escape') pSearch.blur();
+    })
+  );
+  pResolved.addEventListener('change', async () => {
+    try {
+      const { settings = {} } = await chrome.storage.local.get('settings');
+      await chrome.storage.local.set({ settings: { ...settings, showResolved: pResolved.checked } });
+    } catch (_) {
+      applySettings({ showResolved: pResolved.checked });
+    }
+  });
+
+  let allPages = [];
+  async function loadAllPages() {
+    try {
+      const all = await chrome.storage.local.get(null);
+      allPages = Object.entries(all)
+        .filter(([k, v]) => k.startsWith('page:') && v && Array.isArray(v.threads))
+        .map(([key, v]) => ({ key, ...v }));
+    } catch (_) {
+      allPages = [];
+    }
+    renderPanel();
+  }
+
+  function renderPanel() {
+    if (!state.mode) return;
+    const q = state.search.trim().toLowerCase();
+    const match = (t) =>
+      (state.showResolved || !t.resolved) && (!q || t.comments.some((c) => c.text.toLowerCase().includes(q)));
+
+    // Esta página primero (con los datos en vivo), después el resto por actividad
+    const current = { key: pageKey, url: location.origin + location.pathname, title: document.title, threads: state.threads, here: true };
+    const others = allPages
+      .filter((p) => p.key !== pageKey)
+      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+
+    let html = '';
+    let total = 0;
+    for (const p of [current, ...others]) {
+      const items = p.threads.filter(match).sort((a, b) => b.createdAt - a.createdAt);
+      if (!items.length) continue;
+      total += items.length;
+      const short = prettyUrl(p.url);
+      html += `<div class="grp">
+        <span class="grp-title">${p.here ? L('Esta página') : esc(p.title || short)}</span>
+        ${p.here ? `<span class="grp-url">${esc(short)}</span>` : `<a class="grp-url" href="${esc(p.url)}" target="_blank" rel="noopener" title="${L('Abrir {u}', { u: esc(p.url) })}">${esc(short)}</a>`}
+      </div>`;
+      html += items
+        .map((t) => {
+          const first = snippetOf(t.comments[0]);
+          const replies = t.comments.length - 1;
+          const last = t.comments[t.comments.length - 1];
+          return `<button class="row${t.resolved ? ' resolved' : ''}" data-key="${esc(p.key)}" data-id="${t.id}" data-url="${esc(t.url || p.url)}">
+            <span class="num">${t.n}</span>
+            <span class="body">
+              <span class="snippet">${esc(first)}</span>
+              <span class="sub">${timeAgo(last ? last.createdAt : t.createdAt)}${replies ? ` · ${replies} ${replies === 1 ? L('respuesta') : L('respuestas')}` : ''}${t.resolved ? ` · ${L('Resuelto')}` : ''}</span>
+            </span>
+          </button>`;
+        })
+        .join('');
+    }
+
+    if (!total) {
+      pList.innerHTML = q
+        ? `<div class="empty">${L('No hay comentarios que coincidan con “{q}”.', { q: esc(state.search) })}</div>`
+        : `<div class="empty">${EMPTY_SVG}<span>${L('Dejá feedback, una pregunta o una nota para vos. Hacé clic en cualquier parte de la página para comentar.')}</span></div>`;
+      return;
+    }
+    pList.innerHTML = html;
+    pList.querySelectorAll('.row').forEach((row) =>
+      row.addEventListener('click', async () => {
+        if (row.dataset.key === pageKey) return focusThread(row.dataset.id);
+        try {
+          await chrome.storage.local.set({ pendingFocus: { key: row.dataset.key, id: row.dataset.id } });
+        } catch (_) {}
+        window.open(row.dataset.url, '_blank', 'noopener');
+      })
+    );
+  }
+
+  // ---------- Atajos ----------
+  function isTyping(e) {
+    const t = e.composedPath()[0];
+    if (!t || !t.tagName) return false;
+    const tag = t.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t.isContentEditable;
+  }
+
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      const cmd = shortcutOf(e);
+      if (cmd) {
+        // Funciona aunque estés escribiendo (en Mac Option+C escribiría "ç")
+        e.preventDefault();
+        e.stopPropagation();
+        if (cmd === 'toggleVisible') toggleVisible();
+        else setMode(!state.mode);
+        return;
+      }
+      if (state.recording || state.selecting || state.annotating) return;
+      if (e.key === 'Escape' && state.lightbox) {
+        e.stopPropagation();
+        closeLightbox();
+        return;
+      }
+      if (e.key !== 'Escape' || isTyping(e)) return;
+      if (state.menu) {
+        e.stopPropagation();
+        closeMenu();
+      } else if (state.mode || state.draft || state.openId) {
+        e.stopPropagation();
+        if (state.draft || state.openId) closeAll();
+        else setMode(false);
+      }
+    },
+    true
+  );
+
+  function toggleVisible() {
+    state.visible = !state.visible;
+    if (!state.visible) {
+      state.draft = null;
+      state.openId = null;
+      if (state.mode) setMode(false);
+    }
+    showToast(
+      state.visible ? L('Comentarios visibles') : L('Comentarios ocultos · <kbd>{k}</kbd> para mostrarlos', { k: `${ALT}${SHIFT}C` }),
+      1800
+    );
+    render();
+  }
+
+  // ---------- Render ----------
+  function render() {
+    mount();
+    layer.classList.toggle('hidden', !state.visible);
+    layer.innerHTML = '';
+
+    for (const t of [...state.threads, ...state.remote]) {
+      if (t.resolved && !state.showResolved && t.id !== state.openId && !t.remote) continue;
+      const b = document.createElement('button');
+      b.className = 'pin' + (t.resolved ? ' resolved' : '') + (t.remote ? ' remote' : '') + (t.id === state.openId ? ' active' : '');
+      b.dataset.id = t.id;
+      b.textContent = t.n;
+      b.title = snippetOf(t.comments[0]).slice(0, 80);
+      b.setAttribute('aria-label', `${L('Comentario')} ${t.n}`);
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (state.draft && draftHasText()) return;
+        state.draft = null;
+        state.editing = null;
+        state.openId = state.openId === t.id ? null : t.id;
+        render();
+      });
+      layer.appendChild(b);
+    }
+
+    if (state.draft) {
+      const d = document.createElement('div');
+      d.className = 'pin draft' + (IS_B ? ' plus' : '');
+      d.dataset.draft = '1';
+      if (IS_B) d.textContent = '+';
+      layer.appendChild(d);
+    }
+
+    renderPopover();
+    renderPanel();
+    tab.querySelector('.n').textContent = state.threads.filter((t) => !t.resolved).length;
+    layout();
+  }
+
+  function composerHTML(placeholder, label) {
+    return `
+      <div class="composer">
+        <textarea rows="1" placeholder="${placeholder}" aria-label="${label}"></textarea>
+        <span class="quick">
+          <button class="tool" data-act="shot" title="${L('Capturar la pantalla')}" aria-label="${L('Adjuntar captura de la pantalla')}">${CAMERA_SVG}</button>
+          <button class="tool" data-act="rec" title="${L('Grabar un video corto de la pestaña (hasta 15 s)')}" aria-label="${L('Grabar un video corto de la pestaña')}">${REC_SVG}</button>
+          <button class="tool" data-act="pick" title="${L(IS_MAC ? L('Adjuntar imagen, GIF o video (también podés pegar con ⌘V)') : L('Adjuntar imagen, GIF o video (también podés pegar con Ctrl+V)'))}" aria-label="${L('Adjuntar imagen, GIF o video')}">${IMAGE_SVG}</button>
+        </span>
+        <button class="send" disabled aria-label="${L('Enviar')}">${SEND_SVG}</button>
+        <div class="atts" hidden></div>
+        <input type="file" accept="image/*,video/mp4,video/webm,video/quicktime" multiple hidden>
+        <div class="tools">
+          <button class="tool" data-act="emoji" title="${L('Emoji')}" aria-label="${L('Agregar emoji')}" aria-expanded="false">☺</button>
+          <button class="tool" data-act="shot" title="${L('Capturar la pantalla')}" aria-label="${L('Adjuntar captura de la pantalla')}">${CAMERA_SVG}</button>
+          <button class="tool" data-act="rec" title="${L('Grabar un video corto de la pestaña (hasta 15 s)')}" aria-label="${L('Grabar un video corto de la pestaña')}">${REC_SVG}</button>
+          <button class="tool" data-act="pick" title="${L(IS_MAC ? L('Adjuntar imagen, GIF o video (también podés pegar con ⌘V)') : L('Adjuntar imagen, GIF o video (también podés pegar con Ctrl+V)'))}" aria-label="${L('Adjuntar imagen, GIF o video')}">${IMAGE_SVG}</button>
+          <span class="spacer"></span>
+          <button class="send" disabled aria-label="${L('Enviar')}">${SEND_SVG}</button>
+        </div>
+      </div>`;
+  }
+
+  function renderPopover() {
+    state.menu = null;
+    popwrap.innerHTML = '';
+    if (!state.visible) return;
+
+    if (state.draft) {
+      const pop = document.createElement('div');
+      pop.className = 'pop new';
+      pop.setAttribute('role', 'dialog');
+      pop.setAttribute('aria-label', L('Nuevo comentario'));
+      pop.style.width = '300px';
+      pop.innerHTML = composerHTML(L('Agregá un comentario'), L('Nuevo comentario'));
+      if (state.draft.quote) pop.insertAdjacentHTML('afterbegin', `<blockquote class="quote">${esc(state.draft.quote.text)}</blockquote>`);
+      if (state.draft.targetLabel) pop.insertAdjacentHTML('afterbegin', `<div class="capnote">${CAMERA_SVG}<span>${L(DEMO ? 'Sobre' : 'Captura de')} <b>${esc(state.draft.targetLabel)}</b></span></div>`);
+      popwrap.appendChild(pop);
+      wireCompose(pop, (text, images) => {
+        const n = state.threads.reduce((m, t) => Math.max(m, t.n), 0) + 1;
+        const { preImages, ...draftData } = state.draft;
+        state.threads.push({
+          id: uid(),
+          n,
+          ...draftData,
+          url: location.href.split('#')[0],
+          resolved: false,
+          createdAt: Date.now(),
+          comments: [{ id: uid(), author: state.name, text, ...(images.length ? { images } : {}), createdAt: Date.now() }],
+        });
+        state.draft = null;
+        state.openId = null;
+        save();
+        render();
+      }, closeAll);
+      return;
+    }
+
+    const t = findThread(state.openId);
+    if (!t) return;
+
+    const pop = document.createElement('div');
+    pop.className = 'pop thread';
+    pop.setAttribute('role', 'dialog');
+    pop.setAttribute('aria-label', `${L('Comentario')} ${t.n}`);
+    pop.innerHTML = `
+      <div class="head">
+        <span class="title">
+          <span class="t">${L('Comentario')} <small>#${t.n}${t.resolved ? ` · ${L('Resuelto')}` : ''}</small>${t.remote ? `<span class="chip remote">${L('Compartido con vos')}</span>` : t.share ? `<span class="chip">${L('Compartido')}</span>` : ''}</span>
+          <span class="en">${L('en')}</span>
+          <a href="${esc(threadUrl(t))}" target="_blank" rel="noopener" title="${L('Abrir {u} en una pestaña nueva', { u: esc(threadUrl(t)) })}">${esc(prettyUrl(threadUrl(t)))}</a>
+        </span>
+        <button class="icon" data-menu="thread" title="${L('Más opciones')}" aria-label="${L('Más opciones')}" aria-haspopup="menu" aria-expanded="false">${DOTS_SVG}</button>
+        ${t.remote ? '' : `<button class="icon" data-act="resolve" title="${t.resolved ? L('Reabrir') : L('Marcar como resuelto')}" aria-label="${t.resolved ? L('Reabrir') : L('Marcar como resuelto')}">${t.resolved ? REOPEN_SVG : CHECK_SVG}</button>`}
+        <button class="icon" data-act="close" title="${L('Cerrar')}" aria-label="${L('Cerrar')}">${CLOSE_SVG}</button>
+      </div>
+      ${t.quote ? `<blockquote class="quote">${esc(t.quote.text)}</blockquote>` : ''}
+      ${t.targetLabel ? `<div class="capnote">${CAMERA_SVG}<span>${L('Sobre')} <b>${esc(t.targetLabel)}</b></span></div>` : ''}
+      <div class="list">
+        ${t.comments
+          .map((c) => {
+            const who = c.author || state.name;
+            const body =
+              state.editing === c.id
+                ? `<textarea class="edit-box" rows="2" aria-label="${L('Editar comentario')}">${esc(c.text)}</textarea>
+                   <div class="edit-hint">${L('Enter para guardar · Esc para cancelar')}</div>`
+                : `${c.text ? `<div class="text">${esc(c.text)}${c.editedAt ? ` <span class="edited">${L('(editado)')}</span>` : ''}</div>` : ''}${
+                    c.images && c.images.length
+                      ? `<div class="imgs${c.images.length > 1 ? ' many' : ''}">${c.images
+                          .map((src, i) => `<button type="button" data-img="${c.id}:${i}" aria-label="${L('Ver {k} {n} en grande', { k: L(isVideo(src) ? L('video') : L('imagen')), n: i + 1 })}">${mediaHTML(src, '', L(isVideo(src) ? 'Video {n} del comentario' : 'Imagen {n} del comentario', { n: i + 1 }))}${isVideo(src) ? '<span class="play">▶ VIDEO</span>' : /gif$/.test(mediaExt(src)) ? '<span class="play">GIF</span>' : ''}</button>`)
+                          .join('')}</div>`
+                      : ''
+                  }`;
+            return `<div class="c" data-cid="${c.id}">
+              <span class="avatar" aria-hidden="true">${esc(initials(who))}</span>
+              <div class="main">
+                <div class="who">
+                  <span class="name">${esc(who)}</span>
+                  <span class="time">${timeAgo(c.createdAt)}</span>
+                  ${t.remote ? '' : `<button class="icon" data-menu="comment" data-cid="${c.id}" title="${L('Más opciones')}" aria-label="${L('Más opciones')}" aria-haspopup="menu" aria-expanded="false">${DOTS_SVG}</button>`}
+                </div>
+                ${body}
+              </div>
+            </div>`;
+          })
+          .join('')}
+      </div>
+      ${
+        t.remote
+          ? `<div class="ro"><span>${L('Solo lectura. Lo compartió {who}.', { who: esc((t.comments[0] && t.comments[0].author) || L('alguien')) })}</span><button type="button" data-act="keep">${L('Guardar en mis comentarios')}</button></div>`
+          : `<div class="reply">
+        <span class="avatar" aria-hidden="true">${esc(initials(state.name))}</span>
+        ${composerHTML(L('Responder'), L('Responder'))}
+      </div>`
+      }`;
+    popwrap.appendChild(pop);
+
+    pop.querySelector('[data-act="close"]').addEventListener('click', closeAll);
+    const resolveBtn = pop.querySelector('[data-act="resolve"]');
+    if (resolveBtn) resolveBtn.addEventListener('click', () => {
+      t.resolved = !t.resolved;
+      if (t.resolved && !state.showResolved) state.openId = null;
+      save();
+      syncShare(t);
+      render();
+    });
+    const keepBtn = pop.querySelector('[data-act="keep"]');
+    if (keepBtn) keepBtn.addEventListener('click', () => keepRemote(t));
+
+    pop.querySelectorAll('[data-img]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const [cid, i] = b.dataset.img.split(':');
+        const c = t.comments.find((x) => x.id === cid);
+        if (c && c.images && c.images[i]) openLightbox(c.images[i]);
+      })
+    );
+    // Re-ubicar cuando cargan las imágenes
+    pop.querySelectorAll('.imgs img, .imgs video').forEach((img) => img.addEventListener(img.tagName === 'VIDEO' ? 'loadedmetadata' : 'load', () => {
+      layout();
+      const l = pop.querySelector('.list');
+      if (l) l.scrollTop = l.scrollHeight;
+    }));
+
+    // Menús ···
+    pop.querySelectorAll('[data-menu]').forEach((btn) =>
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isThread = btn.dataset.menu === 'thread';
+        const items = isThread
+          ? t.remote
+            ? [
+                [L('Copiar link'), () => copyText(`${SHARE_BASE}/c/${t.remoteId}`, L('Link copiado'))],
+                [L('Guardar en mis comentarios'), () => keepRemote(t)],
+                [L('Copiar dirección de la página'), () => copyText(threadUrl(t), L('Dirección copiada'))],
+              ]
+            : [
+              [L('Copiar link para compartir'), () => shareThread(t)],
+              ...(t.share ? [[L('Dejar de compartir'), () => unshareThread(t)]] : []),
+              [L('Copiar dirección de la página'), () => copyText(threadUrl(t), L('Dirección copiada'))],
+              [L('Copiar hilo con la dirección'), () => copyText(threadUrl(t) + '\n\n' + t.comments.map((c) => `${c.author || state.name}: ${c.text}`).join('\n'))],
+              [t.resolved ? L('Marcar como no resuelto') : L('Marcar como resuelto'), () => { t.resolved = !t.resolved; save(); render(); }],
+              [L('Borrar hilo'), () => deleteThread(t)],
+            ]
+          : [
+              [L('Editar'), () => { state.editing = btn.dataset.cid; render(); }],
+              [L('Copiar texto'), () => copyText((t.comments.find((c) => c.id === btn.dataset.cid) || {}).text || '')],
+              [L('Borrar comentario'), () => deleteComment(t, btn.dataset.cid)],
+            ];
+        openMenu(pop, btn, items);
+      })
+    );
+
+    // Edición en el lugar
+    const editBox = pop.querySelector('.edit-box');
+    if (editBox) {
+      const c = t.comments.find((x) => x.id === state.editing);
+      editBox.style.height = editBox.scrollHeight + 2 + 'px';
+      editBox.addEventListener('keydown', (e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+          e.preventDefault();
+          const v = editBox.value.trim();
+          if (v && c && v !== c.text) {
+            c.text = v;
+            c.editedAt = Date.now();
+            save();
+            syncShare(t);
+          }
+          state.editing = null;
+          render();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          state.editing = null;
+          render();
+        }
+      });
+      ['keyup', 'keypress'].forEach((ev) => editBox.addEventListener(ev, (e) => e.stopPropagation()));
+      editBox.addEventListener('input', () => {
+        editBox.style.height = 'auto';
+        editBox.style.height = editBox.scrollHeight + 2 + 'px';
+      });
+      setTimeout(() => {
+        editBox.focus();
+        editBox.setSelectionRange(editBox.value.length, editBox.value.length);
+      }, 0);
+    }
+
+    wireCompose(pop, (text, images) => {
+      t.comments.push({ id: uid(), author: state.name, text, ...(images.length ? { images } : {}), createdAt: Date.now() });
+      save();
+      syncShare(t);
+      render();
+    }, closeAll, !state.editing);
+
+    const list = pop.querySelector('.list');
+    list.scrollTop = list.scrollHeight;
+  }
+
+  // ---------- Compartir ----------
+  async function api(method, path, body, headers) {
+    const res = await chrome.runtime.sendMessage({ type: 'api', method, path, body, headers });
+    if (!res) throw new Error(L('No se pudo conectar. Revisá tu internet.'));
+    if (res.error && !res.status) throw new Error(res.error);
+    return res;
+  }
+
+  // Sube cada adjunto una sola vez y devuelve su link en comentalo.netlify.app
+  async function fingerprint(src) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(src));
+    return Array.from(new Uint8Array(buf).slice(0, 12), (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  async function uploadMedia(t, src) {
+    if (!src.startsWith('data:')) {
+      // Ya está en el servidor (por ejemplo, un comentario compartido que guardaste)
+      return src.startsWith(SHARE_BASE + '/api/media/') ? src.slice(SHARE_BASE.length) : null;
+    }
+    t.media = t.media || {};
+    const key = await fingerprint(src);
+    if (t.media[key]) return t.media[key];
+    const res = await chrome.runtime.sendMessage({ type: 'upload', dataUrl: src });
+    if (!res || res.status >= 400 || !res.data || !res.data.path) {
+      throw new Error((res && res.data && res.data.error) || (res && res.error) || L('No se pudo subir un adjunto.'));
+    }
+    t.media[key] = res.data.path;
+    return res.data.path;
+  }
+
+  async function sharePayload(t) {
+    const comments = [];
+    for (const c of t.comments) {
+      const images = [];
+      for (const src of c.images || []) {
+        const path = await uploadMedia(t, src);
+        if (path) images.push(path);
+      }
+      comments.push({ author: c.author || state.name, text: c.text || '', images, createdAt: c.createdAt });
+    }
+    return {
+      thread: {
+        n: t.n,
+        url: threadUrl(t),
+        title: document.title,
+        selector: t.selector,
+        xPct: t.xPct,
+        yPct: t.yPct,
+        pageX: t.pageX,
+        pageY: t.pageY,
+        resolved: !!t.resolved,
+        comments,
+      },
+      ...(t.share ? { id: t.share.id, token: t.share.token } : {}),
+    };
+  }
+
+  async function pushShare(t) {
+    const body = await sharePayload(t);
+    const res = await api('POST', '/api/share', body);
+    if (res.status >= 400 || !res.data || !res.data.id) {
+      throw new Error((res.data && res.data.error) || L('No se pudo compartir. Probá de nuevo.'));
+    }
+    t.share = { id: res.data.id, token: res.data.token, at: Date.now() };
+    save();
+    return `${SHARE_BASE}/c/${res.data.id}`;
+  }
+
+  async function confirmFirstShare() {
+    try {
+      const { settings = {} } = await chrome.storage.local.get('settings');
+      if (settings.shareConsent) return true;
+      const ok = confirm(
+        LANG === 'en'
+          ? EN.SHARE_CONSENT
+          : 'Compartir este comentario\n\n' +
+              'Para crear el link, este comentario (texto, imágenes y videos, tu nombre y la dirección de la página) se sube a comentalo.netlify.app. ' +
+              'Cualquier persona que tenga el link lo va a poder ver.\n\n' +
+              'Tus otros comentarios siguen guardados solo en tu navegador. Podés dejar de compartir cuando quieras desde el menú ···.\n\n' +
+              '¿Compartir?'
+      );
+      if (ok) await chrome.storage.local.set({ settings: { ...settings, shareConsent: true } });
+      return ok;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function shareThread(t) {
+    if (!t.share && !(await confirmFirstShare())) return;
+    showToast(t.share ? L('Actualizando link…') : L('Generando link…'));
+    try {
+      const link = await pushShare(t);
+      try {
+        await navigator.clipboard.writeText(link);
+        showToast(L('Link copiado · Cualquiera con el link puede ver este comentario'), 3000);
+      } catch (_) {
+        showToast(`Link: ${esc(link)}`, 8000);
+      }
+      render();
+    } catch (err) {
+      showToast(esc(err.message), 4000);
+    }
+  }
+
+  // Mantiene actualizado el link cuando respondés, editás o resolvés
+  const syncTimers = {};
+  function syncShare(t) {
+    if (!t || !t.share || t.remote) return;
+    clearTimeout(syncTimers[t.id]);
+    syncTimers[t.id] = setTimeout(() => pushShare(t).catch(() => {}), 800);
+  }
+
+  async function unshareThread(t) {
+    if (!t.share) return;
+    if (!confirm(L('¿Dejar de compartir este comentario? El link va a dejar de funcionar.'))) return;
+    try {
+      const res = await api('DELETE', `/api/c/${t.share.id}`, null, { 'x-comentalo-token': t.share.token });
+      if (res.status >= 400 && res.status !== 404) throw new Error((res.data && res.data.error) || L('No se pudo dejar de compartir.'));
+      delete t.share;
+      save();
+      render();
+      showToast(L('Ya no está compartido'), 2000);
+    } catch (err) {
+      showToast(esc(err.message), 3000);
+    }
+  }
+
+  // Abrir un comentario compartido: https://pagina#comentalo=<id>
+  async function checkSharedHash() {
+    const m = location.hash.match(/comentalo=([a-z0-9]{6,20})/);
+    if (!m) return;
+    const id = m[1];
+    if (state.remote.some((t) => t.remoteId === id)) return;
+    // Si es uno propio, abrirlo directamente
+    const mine = state.threads.find((t) => t.share && t.share.id === id);
+    if (mine) return focusThread(mine.id);
+    try {
+      const res = await api('GET', `/api/c/${id}`);
+      if (res.status >= 400 || !res.data) throw new Error((res.data && res.data.error) || L('Este comentario ya no está compartido.'));
+      const d = res.data;
+      const t = {
+        id: 'remote-' + id,
+        remoteId: id,
+        remote: true,
+        n: d.n,
+        url: d.url,
+        resolved: !!d.resolved,
+        selector: d.pin && d.pin.selector,
+        xPct: (d.pin && d.pin.xPct) || 0,
+        yPct: (d.pin && d.pin.yPct) || 0,
+        pageX: (d.pin && d.pin.pageX) || 0,
+        pageY: (d.pin && d.pin.pageY) || 0,
+        createdAt: d.sharedAt || Date.now(),
+        comments: d.comments.map((c, i) => ({
+          id: `r${i}`,
+          ...c,
+          images: (c.images || []).map((src) => (src.startsWith('/api/media/') ? SHARE_BASE + src : src)),
+        })),
+      };
+      state.remote.push(t);
+      focusThread(t.id);
+    } catch (err) {
+      showToast(esc(err.message), 4000);
+    }
+  }
+  window.addEventListener('hashchange', checkSharedHash);
+
+  function keepRemote(t) {
+    const n = state.threads.reduce((m, x) => Math.max(m, x.n), 0) + 1;
+    const copy = {
+      id: uid(),
+      n,
+      selector: t.selector,
+      xPct: t.xPct,
+      yPct: t.yPct,
+      pageX: t.pageX,
+      pageY: t.pageY,
+      url: t.url,
+      resolved: false,
+      createdAt: Date.now(),
+      comments: t.comments.map((c) => ({ ...c, id: uid() })),
+    };
+    state.threads.push(copy);
+    state.remote = state.remote.filter((x) => x.id !== t.id);
+    state.openId = copy.id;
+    save();
+    render();
+    showToast(L('Guardado en tus comentarios'), 2000);
+  }
+
+  function deleteThread(t) {
+    if (!confirm(L('¿Borrar el comentario #{n} y sus respuestas?', { n: t.n }) + (t.share ? L(' El link compartido también va a dejar de funcionar.') : ''))) return;
+    if (t.share) api('DELETE', `/api/c/${t.share.id}`, null, { 'x-comentalo-token': t.share.token }).catch(() => {});
+    state.threads = state.threads.filter((x) => x.id !== t.id);
+    state.openId = null;
+    save();
+    render();
+  }
+
+  function deleteComment(t, cid) {
+    if (t.comments.length === 1) return deleteThread(t);
+    if (!confirm(L('¿Borrar este comentario?'))) return;
+    t.comments = t.comments.filter((c) => c.id !== cid);
+    save();
+    render();
+  }
+
+  function copyText(text, msg = L('Copiado')) {
+    navigator.clipboard.writeText(text).then(
+      () => showToast(msg, 1200),
+      () => showToast(L('No se pudo copiar'), 1500)
+    );
+  }
+
+  function openMenu(pop, btn, items) {
+    closeMenu();
+    const menu = document.createElement('div');
+    menu.className = 'menu';
+    menu.setAttribute('role', 'menu');
+    items.forEach(([label, fn]) => {
+      const b = document.createElement('button');
+      b.setAttribute('role', 'menuitem');
+      b.textContent = label;
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeMenu();
+        fn();
+      });
+      menu.appendChild(b);
+    });
+    pop.appendChild(menu);
+    const pr = pop.getBoundingClientRect();
+    const br = btn.getBoundingClientRect();
+    menu.style.top = br.bottom - pr.top + 4 + 'px';
+    menu.style.right = pr.right - br.right + 'px';
+    btn.setAttribute('aria-expanded', 'true');
+    state.menu = { menu, btn };
+    setTimeout(() => menu.querySelector('button').focus(), 0);
+  }
+
+  function closeMenu() {
+    if (!state.menu) return;
+    state.menu.menu.remove();
+    state.menu.btn.setAttribute('aria-expanded', 'false');
+    state.menu = null;
+  }
+  root.addEventListener('click', (e) => {
+    if (state.menu && !state.menu.menu.contains(e.composedPath()[0])) closeMenu();
+  });
+
+  function wireCompose(pop, onSubmit, onCancel, autofocus = true) {
+    const box = pop.querySelector('.composer');
+    if (!box) return;
+    const ta = box.querySelector('textarea');
+    const sends = box.querySelectorAll('.send');
+    const emojiBtn = box.querySelector('[data-act="emoji"]');
+    const attsEl = box.querySelector('.atts');
+    const fileIn = box.querySelector('input[type="file"]');
+    // dataURLs ya comprimidas (en la versión B, la captura del elemento llega precargada)
+    const images = pop.classList.contains('new') && state.draft && state.draft.preImages ? state.draft.preImages : [];
+    let pending = 0;
+
+    const update = () => {
+      const has = !!ta.value.trim() || images.length > 0;
+      box.classList.toggle('filled', has || pending > 0 || !!box.querySelector('.emojis'));
+      sends.forEach((b) => (b.disabled = !has || pending > 0));
+      attsEl.hidden = !images.length && !pending;
+      ta.style.height = 'auto';
+      ta.style.height = Math.min(Math.max(ta.scrollHeight, 32), 180) + 'px';
+      layout();
+    };
+    const submit = () => {
+      if (pending) return;
+      const v = ta.value.trim();
+      if (v || images.length) onSubmit(v, images.slice());
+    };
+
+    function drawAtts() {
+      attsEl.innerHTML = '';
+      images.forEach((src, i) => {
+        const d = document.createElement('div');
+        d.className = 'att';
+        const kind = isVideo(src) ? 'VIDEO' : /gif$/.test(mediaExt(src)) ? 'GIF' : '';
+        const editable = !kind;
+        d.innerHTML = `${mediaHTML(src, '', L('Adjunto {n}', { n: i + 1 }))}${kind ? `<span class="kind">${kind}</span>` : ''}${editable ? `<button type="button" class="mark" title="${L('Marcar la imagen')}" aria-label="${L('Marcar adjunto {n}', { n: i + 1 })}">✎</button>` : ''}<button type="button" class="rm" aria-label="${L('Quitar adjunto {n}', { n: i + 1 })}">✕</button>`;
+        d.querySelector('.rm').addEventListener('click', () => {
+          images.splice(i, 1);
+          drawAtts();
+          update();
+        });
+        if (editable) {
+          d.classList.add('editable');
+          const edit = async () => {
+            const marked = await markImage(images[i]);
+            if (marked) {
+              images[i] = marked;
+              drawAtts();
+              update();
+            }
+            ta.focus();
+          };
+          d.querySelector('.mark').addEventListener('click', edit);
+          d.querySelector('img').addEventListener('click', edit);
+        }
+        attsEl.appendChild(d);
+      });
+      for (let i = 0; i < pending; i++) {
+        const d = document.createElement('div');
+        d.className = 'att loading';
+        attsEl.appendChild(d);
+      }
+    }
+    pop.__refresh = () => {
+      drawAtts();
+      update();
+    };
+    if (images.length) pop.__refresh();
+
+    async function addImage(promise) {
+      pending++;
+      drawAtts();
+      update();
+      try {
+        const src = await promise;
+        if (src) images.push(src);
+      } catch (err) {
+        if (err && err.name === 'NotAllowedError') showToast(L('Grabación cancelada'), 1800);
+        else showToast(err && err.message ? esc(err.message) : L('No se pudo agregar el adjunto'), 3000);
+      }
+      pending--;
+      drawAtts();
+      update();
+      ta.focus();
+    }
+
+    function addFiles(files) {
+      Array.from(files || []).forEach((f) => {
+        if (f.type === 'image/gif' || f.type.startsWith('video/')) addImage(readMedia(f));
+        else if (f.type.startsWith('image/')) addImage(compressImage(f));
+      });
+    }
+
+    ta.addEventListener('input', update);
+    ta.addEventListener('keydown', (e) => {
+      e.stopPropagation(); // que la web no reciba las teclas
+      if (shortcutOf(e)) return; // Option+C sigue funcionando
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        submit();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        onCancel();
+      }
+    });
+    ['keyup', 'keypress'].forEach((ev) => ta.addEventListener(ev, (e) => e.stopPropagation()));
+    sends.forEach((b) => b.addEventListener('click', submit));
+
+    // Pegar una imagen (por ejemplo, un screenshot copiado con Cmd+Ctrl+Shift+4)
+    ta.addEventListener('paste', (e) => {
+      e.stopPropagation();
+      const files = Array.from((e.clipboardData && e.clipboardData.files) || []).filter((f) => /^(image|video)\//.test(f.type));
+      if (files.length) {
+        e.preventDefault();
+        addFiles(files);
+      }
+    });
+
+    // Arrastrar y soltar
+    box.addEventListener('dragover', (e) => {
+      if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
+        e.preventDefault();
+        box.classList.add('drag');
+      }
+    });
+    box.addEventListener('dragleave', () => box.classList.remove('drag'));
+    box.addEventListener('drop', (e) => {
+      box.classList.remove('drag');
+      if (e.dataTransfer && e.dataTransfer.files.length) {
+        e.preventDefault();
+        addFiles(e.dataTransfer.files);
+      }
+    });
+
+    box.querySelectorAll('[data-act="pick"]').forEach((b) => b.addEventListener('click', () => fileIn.click()));
+    fileIn.addEventListener('change', () => {
+      addFiles(fileIn.files);
+      fileIn.value = '';
+    });
+    box.querySelectorAll('[data-act="shot"]').forEach((b) =>
+      b.addEventListener('click', () =>
+        addImage(captureScreen())
+      )
+    );
+    box.querySelectorAll('[data-act="rec"]').forEach((b) =>
+      b.addEventListener('click', () => {
+        if (state.recording) return;
+        addImage(recordTab());
+      })
+    );
+
+    emojiBtn.addEventListener('click', () => {
+      const open = box.querySelector('.emojis');
+      if (open) {
+        open.remove();
+        emojiBtn.setAttribute('aria-expanded', 'false');
+      } else {
+        const grid = document.createElement('div');
+        grid.className = 'emojis';
+        grid.innerHTML = EMOJIS.map((em) => `<button type="button" aria-label="${em}">${em}</button>`).join('');
+        grid.querySelectorAll('button').forEach((b) =>
+          b.addEventListener('click', () => {
+            const s = ta.selectionStart ?? ta.value.length;
+            const end = ta.selectionEnd ?? s;
+            ta.value = ta.value.slice(0, s) + b.textContent + ta.value.slice(end);
+            const p = s + b.textContent.length;
+            ta.focus();
+            ta.setSelectionRange(p, p);
+            update();
+          })
+        );
+        box.appendChild(grid);
+        emojiBtn.setAttribute('aria-expanded', 'true');
+      }
+      update();
+    });
+
+    update();
+    if (autofocus) setTimeout(() => ta.focus(), 0);
+  }
+
+  // ---------- Imágenes ----------
+  const MAX_SIDE = 1600;
+
+  function loadImg(src) {
+    return new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => res(img);
+      img.onerror = () => rej(new Error(L('No se pudo leer la imagen')));
+      img.src = src;
+    });
+  }
+
+  function toDataURL(canvas) {
+    const webp = canvas.toDataURL('image/webp', 0.82);
+    return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', 0.82);
+  }
+
+  async function compressImage(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await loadImg(url);
+      const k = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k);
+      c.height = Math.round(img.naturalHeight * k);
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff';
+      g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
+      return toDataURL(c);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  // ---------- Marcar una imagen (recuadro y resaltador) ----------
+  // Devuelve la imagen con las marcas, o null si se cancela.
+  function markImage(src, opts = {}) {
+    return new Promise(async (resolve) => {
+      let img;
+      try {
+        img = await loadImg(src);
+      } catch (_) {
+        return resolve(null);
+      }
+      const W = img.naturalWidth, H = img.naturalHeight;
+      const ov = document.createElement('div');
+      ov.className = 'marker';
+      ov.setAttribute('role', 'dialog');
+      ov.setAttribute('aria-modal', 'true');
+      ov.setAttribute('aria-label', L('Marcar la imagen'));
+      ov.innerHTML = `
+        <div class="marker-stage"><img alt="${L('Imagen a marcar')}"><canvas aria-label="${L('Arrastrá sobre la imagen para marcar')}"></canvas></div>
+        <div class="marker-bar" role="toolbar" aria-label="${L('Herramientas para marcar')}">
+          <button type="button" data-tool="box" aria-pressed="true"><span class="sw" style="border:2px solid #E5484D;box-sizing:border-box"></span>${L('Recuadro')}</button>
+          <button type="button" data-tool="hl" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14.5 4.5l5 5-8.2 8.2-5-5z" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/><path d="M6.3 12.7l5 5-2 2H5.8l-1.5-1.5v-3.5z" fill="#FFD43B" stroke="#FFD43B" stroke-width="1.2" stroke-linejoin="round"/><path d="M3 21h7" stroke="#FFD43B" stroke-width="2" stroke-linecap="round"/></svg>${L('Resaltador')}</button>
+          <span class="sep" aria-hidden="true"></span>
+          <button type="button" data-m="undo" disabled>${L('Deshacer')}</button>
+          <button type="button" data-m="cancel">${opts.afterCapture ? L('Sin marcar') : L('Cancelar')}</button>
+          <button type="button" data-m="done" class="done">${L('Listo')}</button>
+        </div>`;
+      ov.querySelector('img').src = src;
+      const cv = ov.querySelector('canvas');
+      cv.width = W;
+      cv.height = H;
+      const g = cv.getContext('2d');
+      const undoBtn = ov.querySelector('[data-m="undo"]');
+      const marks = [];
+      let tool = 'box', cur = null;
+
+      const lw = Math.max(3, Math.round(Math.max(W, H) / 320));
+      function paint(ctx, m) {
+        const x = Math.min(m.x1, m.x2), y = Math.min(m.y1, m.y2);
+        const w = Math.abs(m.x2 - m.x1), h = Math.abs(m.y2 - m.y1);
+        if (m.tool === 'hl') {
+          ctx.save();
+          ctx.globalCompositeOperation = 'multiply';
+          ctx.fillStyle = 'rgba(255, 212, 59, .55)';
+          ctx.fillRect(x, y, w, h);
+          ctx.restore();
+        } else {
+          ctx.save();
+          ctx.strokeStyle = '#E5484D';
+          ctx.lineWidth = lw;
+          ctx.lineJoin = 'round';
+          const r = Math.min(lw * 2, w / 2, h / 2);
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
+          else ctx.rect(x, y, w, h);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+      function redraw() {
+        g.clearRect(0, 0, W, H);
+        marks.forEach((m) => paint(g, m));
+        if (cur) paint(g, cur);
+        undoBtn.disabled = !marks.length;
+      }
+      function pt(e) {
+        const r = cv.getBoundingClientRect();
+        return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
+      }
+      cv.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        cv.setPointerCapture(e.pointerId);
+        const p = pt(e);
+        cur = { tool, x1: p.x, y1: p.y, x2: p.x, y2: p.y };
+      });
+      cv.addEventListener('pointermove', (e) => {
+        if (!cur) return;
+        const p = pt(e);
+        cur.x2 = p.x;
+        cur.y2 = p.y;
+        redraw();
+      });
+      const end = () => {
+        if (!cur) return;
+        if (Math.abs(cur.x2 - cur.x1) > 4 && Math.abs(cur.y2 - cur.y1) > 4) marks.push(cur);
+        cur = null;
+        redraw();
+      };
+      cv.addEventListener('pointerup', end);
+      cv.addEventListener('pointercancel', end);
+
+      ov.querySelectorAll('[data-tool]').forEach((b) =>
+        b.addEventListener('click', () => {
+          tool = b.dataset.tool;
+          ov.querySelectorAll('[data-tool]').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+        })
+      );
+      const undo = () => {
+        marks.pop();
+        redraw();
+      };
+      const close = (val) => {
+        window.removeEventListener('keydown', onKey, true);
+        ov.remove();
+        setTimeout(() => (state.selecting = false), 0);
+        resolve(val);
+      };
+      const finish = () => {
+        if (!marks.length) return close(null);
+        const out = document.createElement('canvas');
+        out.width = W;
+        out.height = H;
+        const o = out.getContext('2d');
+        o.fillStyle = '#fff';
+        o.fillRect(0, 0, W, H);
+        o.drawImage(img, 0, 0);
+        marks.forEach((m) => paint(o, m));
+        close(toDataURL(out));
+      };
+      undoBtn.addEventListener('click', undo);
+      ov.querySelector('[data-m="cancel"]').addEventListener('click', () => close(null));
+      ov.querySelector('[data-m="done"]').addEventListener('click', finish);
+      function onKey(e) {
+        e.stopPropagation();
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          close(null);
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          finish();
+        } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          undo();
+        } else if (!e.metaKey && !e.ctrlKey && !e.altKey && (e.key === 'r' || e.key === 'R')) {
+          ov.querySelector('[data-tool="box"]').click();
+        } else if (!e.metaKey && !e.ctrlKey && !e.altKey && (e.key === 'h' || e.key === 'H')) {
+          ov.querySelector('[data-tool="hl"]').click();
+        }
+      }
+      window.addEventListener('keydown', onKey, true);
+      state.selecting = true;
+      root.appendChild(ov);
+      ov.querySelector('[data-m="done"]').focus();
+    });
+  }
+
+  // ---------- Marcar sobre la zona antes de capturar ----------
+  const MARK_RED = '#E5484D';
+  function drawMark(g, m, s) {
+    g.save();
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    if (m.tool === 'hl' || m.tool === 'pen') {
+      g.globalCompositeOperation = m.tool === 'hl' ? 'multiply' : 'source-over';
+      g.strokeStyle = m.tool === 'hl' ? 'rgba(255, 212, 59, .6)' : MARK_RED;
+      g.lineWidth = (m.tool === 'hl' ? 18 : 3) * s;
+      g.beginPath();
+      m.pts.forEach((p, i) => (i ? g.lineTo(p.x * s, p.y * s) : g.moveTo(p.x * s, p.y * s)));
+      if (m.pts.length === 1) g.lineTo(m.pts[0].x * s + 0.1, m.pts[0].y * s);
+      g.stroke();
+    } else {
+      g.strokeStyle = MARK_RED;
+      g.lineWidth = 3 * s;
+      const x1 = m.x1 * s, y1 = m.y1 * s, x2 = m.x2 * s, y2 = m.y2 * s;
+      g.beginPath();
+      if (m.tool === 'box') {
+        const x = Math.min(x1, x2), y = Math.min(y1, y2), w = Math.abs(x2 - x1), h = Math.abs(y2 - y1);
+        if (g.roundRect) g.roundRect(x, y, w, h, Math.min(6 * s, w / 2, h / 2));
+        else g.rect(x, y, w, h);
+      } else if (m.tool === 'circle') {
+        g.ellipse((x1 + x2) / 2, (y1 + y2) / 2, Math.abs(x2 - x1) / 2, Math.abs(y2 - y1) / 2, 0, 0, Math.PI * 2);
+      } else if (m.tool === 'arrow') {
+        const a = Math.atan2(y2 - y1, x2 - x1), hd = 14 * s;
+        g.moveTo(x1, y1);
+        g.lineTo(x2, y2);
+        g.moveTo(x2 - hd * Math.cos(a - 0.5), y2 - hd * Math.sin(a - 0.5));
+        g.lineTo(x2, y2);
+        g.lineTo(x2 - hd * Math.cos(a + 0.5), y2 - hd * Math.sin(a + 0.5));
+      }
+      g.stroke();
+    }
+    g.restore();
+  }
+
+  const ANNOT_ICONS = {
+    go: '<path d="M4 12l15-7-4 15-3-6z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
+    hl: '<path d="M14.5 4.5l5 5-8.2 8.2-5-5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M6.3 12.7l5 5-2 2H5.8l-1.5-1.5v-3.5z" fill="#FFD43B" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+    pen: '<path d="M4 20l1-4L16 5l3 3L8 19z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 7l3 3" stroke="currentColor" stroke-width="1.7"/>',
+    arrow: '<path d="M6 6l12 12M18 9v9H9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    box: '<rect x="5" y="5" width="14" height="14" rx="2" stroke="currentColor" stroke-width="1.8"/>',
+    circle: '<circle cx="12" cy="12" r="7.5" stroke="currentColor" stroke-width="1.8"/>',
+    undo: '<path d="M9 14L4 9l5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  };
+  const svgI = (k) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">${ANNOT_ICONS[k]}</svg>`;
+
+  // Muestra la barra de herramientas al lado de la zona. Devuelve las marcas
+  // (en píxeles de la ventana, relativas a la zona). Rechaza si se cancela.
+  function annotateRegion(r) {
+    return new Promise((resolve, reject) => {
+      const ov = document.createElement('div');
+      ov.className = 'annot';
+      const tools = [
+        ['hl', L('Resaltador')],
+        ['pen', L('Lápiz')],
+        ['arrow', L('Flecha')],
+        ['box', L('Recuadro')],
+        ['circle', L('Círculo')],
+      ];
+      ov.innerHTML = `
+        <div class="annot-frame"></div>
+        <canvas aria-label="${L('Zona a capturar: dibujá para marcar')}"></canvas>
+        <div class="annot-bar" role="toolbar" aria-label="${L('Marcar la captura')}">
+          ${tools.map(([k, l], i) => `<button type="button" data-tool="${k}" title="${l}" aria-label="${l}" aria-pressed="${i === 0}">${svgI(k)}</button>`).join('')}
+          <hr>
+          <button type="button" data-a="undo" title="${L('Deshacer ({k}Z)', { k: IS_MAC ? '⌘' : 'Ctrl+' })}" aria-label="${L('Deshacer')}" disabled>${svgI('undo')}</button>
+          <button type="button" data-a="cancel" title="${L('Cancelar (Esc)')}" aria-label="${L('Cancelar')}">${svgI('close')}</button>
+          <button type="button" class="go" data-a="go" title="${L('Capturar (Enter)')}">${svgI('go')}<span>${L('Capturar')}</span></button>
+        </div>`;
+      const frame = ov.querySelector('.annot-frame');
+      const cv = ov.querySelector('canvas');
+      const bar = ov.querySelector('.annot-bar');
+      const undoBtn = ov.querySelector('[data-a="undo"]');
+      Object.assign(frame.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
+      Object.assign(cv.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
+      const dpr = window.devicePixelRatio || 1;
+      cv.width = Math.round(r.w * dpr);
+      cv.height = Math.round(r.h * dpr);
+      const g = cv.getContext('2d');
+      const marks = [];
+      let tool = 'hl', cur = null;
+
+      const redraw = () => {
+        g.clearRect(0, 0, cv.width, cv.height);
+        marks.forEach((m) => drawMark(g, m, dpr));
+        if (cur) drawMark(g, cur, dpr);
+        undoBtn.disabled = !marks.length;
+      };
+      const pt = (e) => ({
+        x: Math.max(0, Math.min(r.w, e.clientX - r.x)),
+        y: Math.max(0, Math.min(r.h, e.clientY - r.y)),
+      });
+      cv.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        cv.setPointerCapture(e.pointerId);
+        const p = pt(e);
+        cur = tool === 'hl' || tool === 'pen' ? { tool, pts: [p] } : { tool, x1: p.x, y1: p.y, x2: p.x, y2: p.y };
+      });
+      cv.addEventListener('pointermove', (e) => {
+        if (!cur) return;
+        const p = pt(e);
+        if (cur.pts) cur.pts.push(p);
+        else {
+          cur.x2 = p.x;
+          cur.y2 = p.y;
+        }
+        redraw();
+      });
+      const end = () => {
+        if (!cur) return;
+        const big = cur.pts ? true : Math.hypot(cur.x2 - cur.x1, cur.y2 - cur.y1) > 6;
+        if (big) marks.push(cur);
+        cur = null;
+        redraw();
+      };
+      cv.addEventListener('pointerup', end);
+      cv.addEventListener('pointercancel', end);
+      // Que la página no se mueva mientras marcás
+      ov.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
+
+      // Barra: arriba de la zona, alineada a su derecha; si no entra, abajo; si tampoco, adentro
+      root.appendChild(ov);
+      const bw = bar.offsetWidth, bh = bar.offsetHeight, gap = 10;
+      let by = r.y - gap - bh;
+      if (by < 8) by = r.y + r.h + gap;
+      if (by + bh > innerHeight - 8) by = Math.max(8, r.y + 8);
+      const bx = Math.max(8, Math.min(r.x + r.w - bw, innerWidth - bw - 8));
+      Object.assign(bar.style, { left: bx + 'px', top: by + 'px' });
+
+      ov.querySelectorAll('[data-tool]').forEach((b) =>
+        b.addEventListener('click', () => {
+          tool = b.dataset.tool;
+          ov.querySelectorAll('[data-tool]').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+        })
+      );
+      const undo = () => {
+        marks.pop();
+        redraw();
+      };
+      const finish = (cancel) => {
+        window.removeEventListener('keydown', onKey, true);
+        ov.remove();
+        setTimeout(() => (state.annotating = false), 0);
+        if (cancel) reject(Object.assign(new Error('Cancelado'), { name: 'NotAllowedError' }));
+        else resolve(marks);
+      };
+      undoBtn.addEventListener('click', undo);
+      ov.querySelector('[data-a="go"]').addEventListener('click', () => finish(false));
+      ov.querySelector('[data-a="cancel"]').addEventListener('click', () => finish(true));
+      function onKey(e) {
+        e.stopPropagation();
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          finish(true);
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          finish(false);
+        } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          undo();
+        }
+      }
+      window.addEventListener('keydown', onKey, true);
+      state.annotating = true;
+    });
+  }
+
+  // ---------- Elegir una zona (como ⌘⇧4 / ⌘⇧5 en la Mac) ----------
+  // Devuelve {x, y, w, h} en píxeles de la ventana, o null para "toda la pestaña".
+  // Rechaza con NotAllowedError si se cancela.
+  function selectRegion(action) {
+    return new Promise((resolve, reject) => {
+      const sel = document.createElement('div');
+      sel.className = 'region';
+      sel.innerHTML = `
+        <div class="region-box" hidden><span class="region-size"></span></div>
+        <div class="region-hint" role="dialog" aria-label="${L('Elegir zona')}">
+          <span>${L(action === 'rec' ? L('Arrastrá para elegir la zona a grabar') : L('Arrastrá para elegir la zona a capturar'))}</span>
+          <button type="button" data-r="full">${L('Toda la pestaña')} <kbd>Enter</kbd></button>
+          <button type="button" data-r="cancel">${L('Cancelar')} <kbd>Esc</kbd></button>
+        </div>`;
+      root.appendChild(sel);
+      state.selecting = true;
+      const box = sel.querySelector('.region-box');
+      const size = sel.querySelector('.region-size');
+      const hint = sel.querySelector('.region-hint');
+      let start = null;
+      let rect = null;
+
+      const finish = (val, cancel) => {
+        window.removeEventListener('keydown', onKey, true);
+        sel.remove();
+        setTimeout(() => (state.selecting = false), 0);
+        if (cancel) reject(Object.assign(new Error('Cancelado'), { name: 'NotAllowedError' }));
+        else resolve(val);
+      };
+      const onKey = (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          finish(null, true);
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          e.stopPropagation();
+          finish(null);
+        }
+      };
+      window.addEventListener('keydown', onKey, true);
+      hint.querySelector('[data-r="full"]').addEventListener('click', () => finish(null));
+      hint.querySelector('[data-r="cancel"]').addEventListener('click', () => finish(null, true));
+      hint.addEventListener('pointerdown', (e) => e.stopPropagation());
+
+      const draw = () => {
+        box.hidden = false;
+        box.style.left = rect.x + 'px';
+        box.style.top = rect.y + 'px';
+        box.style.width = rect.w + 'px';
+        box.style.height = rect.h + 'px';
+        size.textContent = `${Math.round(rect.w)} × ${Math.round(rect.h)}`;
+        sel.classList.add('dragging');
+      };
+      sel.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        sel.setPointerCapture(e.pointerId);
+        start = { x: e.clientX, y: e.clientY };
+        rect = { x: start.x, y: start.y, w: 0, h: 0 };
+      });
+      sel.addEventListener('pointermove', (e) => {
+        if (!start) return;
+        const x = Math.max(0, Math.min(e.clientX, innerWidth));
+        const y = Math.max(0, Math.min(e.clientY, innerHeight));
+        rect = { x: Math.min(start.x, x), y: Math.min(start.y, y), w: Math.abs(x - start.x), h: Math.abs(y - start.y) };
+        draw();
+      });
+      sel.addEventListener('pointerup', () => {
+        if (!start) return;
+        start = null;
+        // Un clic sin arrastrar no elige nada: sigue esperando
+        if (!rect || rect.w < 24 || rect.h < 24) {
+          box.hidden = true;
+          sel.classList.remove('dragging');
+          return;
+        }
+        finish(rect);
+      });
+    });
+  }
+
+  function hideUI() {
+    const els = [overlay, layer, popwrap, panel, tab, hls].concat(IS_B ? [dock, addq] : []);
+    const prev = els.map((el) => el.style.visibility);
+    els.forEach((el) => (el.style.visibility = 'hidden'));
+    toast.classList.remove('show');
+    return () => els.forEach((el, i) => (el.style.visibility = prev[i]));
+  }
+
+  const nextFrame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 60))));
+
+  // Captura lo que se ve en pantalla (o una zona) sin los elementos de Comentalo, y marca el pin
+  async function captureScreen() {
+    const target = state.draft ? posOf(state.draft) : (() => {
+      const t = findThread(state.openId);
+      return t ? posOf(t) : null;
+    })();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const restore = hideUI();
+    let region;
+    let res;
+    let marks = [];
+    try {
+      region = await selectRegion('shot');
+      marks = await annotateRegion(region || { x: 0, y: 0, w: vw, h: vh });
+      await nextFrame();
+      await nextFrame();
+      res = await chrome.runtime.sendMessage({ type: 'capture' });
+    } finally {
+      restore();
+    }
+    if (!res || !res.dataUrl) throw new Error((res && res.error) || L('Chrome no permitió capturar esta pestaña'));
+
+    const img = await loadImg(res.dataUrl);
+    const sx = img.naturalWidth / vw;
+    const sy = img.naturalHeight / vh;
+    const r = region || { x: 0, y: 0, w: vw, h: vh };
+    const srcW = r.w * sx;
+    const srcH = r.h * sy;
+    const k = Math.min(1, MAX_SIDE / Math.max(srcW, srcH));
+    const c = document.createElement('canvas');
+    c.width = Math.round(srcW * k);
+    c.height = Math.round(srcH * k);
+    const g = c.getContext('2d');
+    g.drawImage(img, r.x * sx, r.y * sy, srcW, srcH, 0, 0, c.width, c.height);
+    marks.forEach((m) => drawMark(g, m, sx * k));
+
+    // Pin dibujado en la captura, si cae dentro de la zona
+    if (target && target.x >= r.x && target.x <= r.x + r.w && target.y >= r.y && target.y <= r.y + r.h) {
+      const s = sx * k;
+      const x = (target.x - r.x) * s;
+      const y = (target.y - r.y) * s;
+      const rad = 14 * s;
+      g.save();
+      g.translate(x, y - 2 * rad);
+      g.beginPath();
+      g.moveTo(0, 2 * rad);
+      g.lineTo(0, rad);
+      g.arc(rad, rad, rad, Math.PI, 0.5 * Math.PI, false);
+      g.closePath();
+      g.shadowColor = 'rgba(0,0,0,.3)';
+      g.shadowBlur = 6 * s;
+      g.fillStyle = ACCENT;
+      g.fill();
+      g.shadowColor = 'transparent';
+      g.lineWidth = 2.5 * s;
+      g.strokeStyle = '#fff';
+      g.stroke();
+      g.restore();
+    }
+    return toDataURL(c);
+  }
+
+  // GIF y videos se guardan tal cual, para no perder la animación
+  const MAX_MEDIA_BYTES = 12 * 1024 * 1024;
+  function readMedia(file) {
+    return new Promise((res, rej) => {
+      if (file.size > MAX_MEDIA_BYTES) {
+        rej(new Error(L('El archivo pesa {mb} MB. El máximo es 12 MB: probá con un video más corto.', { mb: (file.size / 1048576).toFixed(1) })));
+        return;
+      }
+      const r = new FileReader();
+      r.onload = () => res(r.result);
+      r.onerror = () => rej(new Error(L('No se pudo leer el archivo')));
+      r.readAsDataURL(file);
+    });
+  }
+
+  // Graba un video corto de la pestaña o de una zona (sin los elementos de Comentalo)
+  const MAX_REC_SECONDS = 15;
+  async function recordTab() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia || !window.MediaRecorder) {
+      throw new Error(L('Este navegador no permite grabar la pestaña'));
+    }
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: 30, width: { max: 2560 }, height: { max: 1600 } },
+        audio: false,
+        preferCurrentTab: true,
+        selfBrowserSurface: 'include',
+        surfaceSwitching: 'exclude',
+      });
+    } catch (err) {
+      if (err && err.name === 'NotAllowedError') throw err;
+      throw new Error(L('Esta página no permite grabar la pantalla. Podés grabar con la Mac (⌘⇧5) y arrastrar el video.'));
+    }
+
+    state.recording = true;
+    const restore = hideUI();
+    const stopStream = () => stream.getTracks().forEach((tr) => tr.stop());
+
+    // 1. Elegir la zona
+    let region;
+    try {
+      region = await selectRegion('rec');
+    } catch (err) {
+      stopStream();
+      restore();
+      state.recording = false;
+      throw err;
+    }
+
+    // 2. Si hay zona, recortar cada cuadro en un canvas y grabar el canvas
+    let recStream = stream;
+    let drawTimer = null;
+    let frame = null;
+    if (region) {
+      const video = document.createElement(L('video'));
+      video.muted = true;
+      video.playsInline = true;
+      video.srcObject = stream;
+      await video.play().catch(() => {});
+      if (!video.videoWidth) await new Promise((r) => video.addEventListener('loadedmetadata', r, { once: true }));
+      const sx = video.videoWidth / innerWidth;
+      const sy = video.videoHeight / innerHeight;
+      const srcW = region.w * sx;
+      const srcH = region.h * sy;
+      const k = Math.min(1, 1600 / Math.max(srcW, srcH));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(2, Math.round((srcW * k) / 2) * 2);
+      canvas.height = Math.max(2, Math.round((srcH * k) / 2) * 2);
+      const g = canvas.getContext('2d');
+      const drawFrame = () => g.drawImage(video, region.x * sx, region.y * sy, srcW, srcH, 0, 0, canvas.width, canvas.height);
+      drawFrame();
+      drawTimer = setInterval(drawFrame, 1000 / 30);
+      recStream = canvas.captureStream(30);
+
+      // Marco alrededor de la zona (afuera del recorte, no sale en el video)
+      frame = document.createElement('div');
+      frame.className = 'rec-frame';
+      Object.assign(frame.style, {
+        left: region.x - 3 + 'px',
+        top: region.y - 3 + 'px',
+        width: region.w + 6 + 'px',
+        height: region.h + 6 + 'px',
+      });
+      root.appendChild(frame);
+    }
+
+    const type = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t)) || '';
+    const rec = new MediaRecorder(recStream, { ...(type ? { mimeType: type } : {}), videoBitsPerSecond: 1_500_000 });
+    const chunks = [];
+    rec.ondataavailable = (e) => e.data && e.data.size && chunks.push(e.data);
+
+    const bar = document.createElement('div');
+    bar.className = 'rec-bar';
+    bar.setAttribute('role', 'status');
+    bar.setAttribute('aria-live', 'assertive');
+    root.appendChild(bar);
+    const say = (html) => (bar.innerHTML = html);
+    // Con zona elegida, la barra puede quedar visible si no se superpone con la zona
+    const barOverlaps = () => {
+      if (!region) return true;
+      const b = bar.getBoundingClientRect();
+      return !(b.right < region.x - 4 || b.left > region.x + region.w + 4 || b.bottom < region.y - 4 || b.top > region.y + region.h + 4);
+    };
+
+    return new Promise((resolve, reject) => {
+      let timer;
+      let done = false;
+      const stop = () => {
+        if (rec.state !== 'inactive') rec.stop();
+        else finish();
+      };
+      const cleanup = () => {
+        clearInterval(timer);
+        clearInterval(drawTimer);
+        stopStream();
+        recStream.getTracks().forEach((tr) => tr.stop());
+        bar.remove();
+        if (frame) frame.remove();
+        restore();
+        state.recording = false;
+        window.removeEventListener('keydown', onKey, true);
+      };
+      const finish = () => {
+        if (done) return;
+        done = true;
+        cleanup();
+        reject(Object.assign(new Error(L('Grabación cancelada')), { name: 'NotAllowedError' }));
+      };
+      const onKey = (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          stop();
+        }
+      };
+      window.addEventListener('keydown', onKey, true);
+      stream.getVideoTracks()[0].addEventListener('ended', stop); // "Dejar de compartir" de Chrome
+      rec.onstop = async () => {
+        if (done) return;
+        done = true;
+        cleanup();
+        const blob = new Blob(chunks, { type: (rec.mimeType || 'video/webm').split(';')[0] });
+        if (!blob.size) return reject(new Error(L('La grabación quedó vacía')));
+        try {
+          resolve(await readMedia(blob));
+        } catch (err) {
+          reject(err);
+        }
+      };
+
+      // Cuenta regresiva
+      let n = 3;
+      const tick = () => {
+        if (done) return;
+        if (n > 0) {
+          say(`<span class="dot" aria-hidden="true"></span>${L('Empieza en {n}… · Para terminar: <kbd>Esc</kbd> o “Dejar de compartir” · máx. {max} s', { n, max: MAX_REC_SECONDS })}`);
+          n--;
+          setTimeout(tick, 900);
+          return;
+        }
+        const showBar = region && !barOverlaps();
+        if (!showBar) bar.style.visibility = 'hidden';
+        setTimeout(() => {
+          if (done) return;
+          rec.start(500);
+          const t0 = Date.now();
+          timer = setInterval(() => {
+            const sec = Math.floor((Date.now() - t0) / 1000);
+            if (showBar) say(`<span class="dot" aria-hidden="true"></span>${L('Grabando · 0:{s} de 0:{max} · <kbd>Esc</kbd> para terminar', { s: String(sec).padStart(2, '0'), max: MAX_REC_SECONDS })}`);
+            if ((Date.now() - t0) / 1000 >= MAX_REC_SECONDS) stop();
+          }, 250);
+        }, 150);
+      };
+      tick();
+    });
+  }
+
+  function openLightbox(src) {
+    closeLightbox();
+    const lb = document.createElement('div');
+    lb.className = 'lightbox';
+    lb.setAttribute('role', 'dialog');
+    lb.setAttribute('aria-label', isVideo(src) ? L('Video del comentario') : L('Imagen del comentario'));
+    const ext = mediaExt(src);
+    lb.innerHTML = `${isVideo(src) ? `<video src="${src}" controls autoplay loop playsinline></video>` : `<img src="${src}" alt="${L('Imagen del comentario')}">`}
+      <div class="lb-bar">
+        <a href="${src}" download="comentalo-${new Date().toISOString().slice(0, 10)}.${ext}">${L('Descargar')}</a>
+        <button type="button">${L('Cerrar')}</button>
+      </div>`;
+    lb.addEventListener('click', (e) => {
+      if (e.target === lb || e.target.tagName === 'BUTTON') closeLightbox();
+    });
+    root.appendChild(lb);
+    state.lightbox = lb;
+    lb.querySelector('button').focus();
+  }
+
+  function closeLightbox() {
+    if (state.lightbox) {
+      state.lightbox.remove();
+      state.lightbox = null;
+    }
+  }
+
+  // ---------- Posiciones ----------
+  function layout() {
+    if (IS_B) layoutB();
+    const pw = panelWidth();
+    const minX = state.panelLeft ? pw : 0;
+    const vw = window.innerWidth - (state.panelLeft ? 0 : pw);
+    const vh = window.innerHeight;
+    let anchor = null;
+
+    layer.querySelectorAll('.pin').forEach((pin) => {
+      let p;
+      if (pin.dataset.draft) {
+        p = posOf(state.draft);
+        anchor = p;
+      } else {
+        const t = findThread(pin.dataset.id);
+        if (!t) return;
+        p = posOf(t);
+        if (t.id === state.openId) anchor = p;
+      }
+      // El pin apunta con su esquina inferior izquierda
+      pin.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y - 32)}px)`;
+    });
+
+    const pop = popwrap.querySelector('.pop');
+    if (pop && anchor) {
+      const w = pop.offsetWidth;
+      const h = pop.offsetHeight;
+      const pinCenterY = anchor.y - 16;
+      // Como en Figma: la caja va a la izquierda del pin; si no entra, a la derecha
+      const quoteFirst = IS_B && ((state.draft && state.draft.quote) || (!state.draft && (findThread(state.openId) || {}).quote));
+      let left = quoteFirst ? anchor.x + 44 : anchor.x - w - 12;
+      if (quoteFirst && left + w > vw - 8) left = anchor.x - w - 12;
+      if (left < minX + 8) left = anchor.x + 44;
+      let top = pop.classList.contains('new') ? pinCenterY - 22 : pinCenterY - 24;
+      left = Math.max(minX + 8, Math.min(left, vw - w - 8));
+      top = Math.max(8, Math.min(top, vh - h - 8));
+      pop.style.left = left + 'px';
+      pop.style.top = top + 'px';
+    }
+  }
+
+
+  // ---------- Versión B: inspector (texto o elemento) ----------
+  const qCache = new Map();
+  let hovEl = null;
+  let downAt = null;
+  let clickTimer = 0;
+
+  function bActive() {
+    return IS_B && state.mode && state.visible && state.tool === 'comment';
+  }
+  function bPointer() {
+    return IS_B && state.mode && state.visible && state.tool === 'pointer';
+  }
+  function applyTool() {
+    if (!IS_B) return;
+    const on = state.mode && state.visible;
+    // En la versión B no se usa la capa que tapa la página: así se puede seleccionar texto
+    overlay.classList.remove('on');
+    document.documentElement.classList.toggle('comentalo-inspect', on && state.tool === 'pointer');
+    document.documentElement.classList.toggle('comentalo-comment', on && state.tool === 'comment');
+    dock.hidden = true; // una sola herramienta: comentar (inspecciona y deja seleccionar texto)
+    dock.querySelectorAll('[data-tool]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tool === state.tool)));
+    hovEl = null;
+    if (!(on && state.tool === 'pointer')) clearPending();
+    schedule();
+  }
+  if (IS_B) {
+    const st = document.createElement('style');
+    st.id = 'comentalo-inspect-style';
+    // Igual al pin del comentario nuevo: burbuja azul con un +
+    const plusCursor =
+      'data:image/svg+xml;utf8,' +
+      encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28">' +
+          '<path d="M2.5 25.5V14A11.5 11.5 0 1 1 14 25.5z" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="4" stroke-linejoin="round"/>' +
+          '<path d="M2.5 25.5V14A11.5 11.5 0 1 1 14 25.5z" fill="#0D99FF" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>' +
+          '<path d="M14 9.5v9M9.5 14h9" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>'
+      );
+    const textCursor =
+      'data:image/svg+xml;utf8,' +
+      encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="28" viewBox="0 0 10 28"><rect x="2" y="1" width="6" height="26" rx="3" fill="#0D99FF" stroke="#1e1e1e" stroke-width="1.5"/></svg>');
+    const TEXTY = 'p, h1, h2, h3, h4, h5, h6, li, blockquote, figcaption, label, td, th, dt, dd, pre, code, q, cite, span, em, strong, b, i, small, a, summary';
+    st.textContent = `
+      html.comentalo-inspect ::selection, html.comentalo-comment ::selection { background: rgba(13, 153, 255, .3) !important; }
+      html.comentalo-comment, html.comentalo-comment * { cursor: url("${plusCursor}") 3 25, crosshair !important; }
+      html.comentalo-comment :is(${TEXTY}) { user-select: text !important; -webkit-user-select: text !important; }
+      html.comentalo-comment.comentalo-selecting, html.comentalo-comment.comentalo-selecting * { cursor: url("${textCursor}") 5 14, text !important; }
+      html.comentalo-comment a, html.comentalo-comment a *, html.comentalo-comment img { -webkit-user-drag: none !important; }`;
+    (document.head || document.documentElement).appendChild(st);
+    dock.querySelectorAll('[data-tool]').forEach((b) =>
+      b.addEventListener('click', () => {
+        state.tool = b.dataset.tool;
+        applyTool();
+      })
+    );
+    addq.addEventListener('mousedown', (e) => e.preventDefault()); // no perder la selección
+    addq.addEventListener('click', startQuoteDraft);
+  }
+
+  const isOurs = (e) => e.composedPath().includes(host);
+
+  function clearPending() {
+    state.pendingQuote = null;
+    if (addq) addq.hidden = true;
+  }
+
+  // Antes de crear un borrador: mismas reglas que el clic del modo comentario
+  function canStartDraft() {
+    if (state.draft && draftHasText()) {
+      const ta = popwrap.querySelector('textarea');
+      if (ta) ta.focus();
+      return false;
+    }
+    if (state.openId) {
+      state.openId = null;
+      render();
+      return false;
+    }
+    return true;
+  }
+
+  function lastRect(range) {
+    const rs = Array.from(range.getClientRects()).filter((r) => r.width > 1 && r.height > 1);
+    return rs[rs.length - 1] || range.getBoundingClientRect();
+  }
+
+  function describeEl(el) {
+    const tag = el.tagName.toLowerCase();
+    const role = el.getAttribute('role');
+    let name;
+    if (/^h[1-6]$/.test(tag)) name = L('Título');
+    else if (tag === 'p') name = L('Párrafo');
+    else if (tag === 'a') name = L('Link');
+    else if (tag === 'button' || role === 'button') name = L('Botón');
+    else if (['img', 'picture', 'svg', 'canvas', 'figure'].includes(tag)) name = L('Imagen');
+    else if (tag === 'video') name = L('Video');
+    else if (['input', 'textarea', 'select'].includes(tag)) name = L('Campo');
+    else if (tag === 'label') name = L('Etiqueta');
+    else if (tag === 'li') name = L('Ítem de lista');
+    else if (tag === 'ul' || tag === 'ol') name = L('Lista');
+    else if (tag === 'nav') name = L('Menú');
+    else if (tag === 'header') name = L('Encabezado');
+    else if (tag === 'footer') name = L('Pie de página');
+    else if (tag === 'form') name = L('Formulario');
+    else if (tag === 'table') name = L('Tabla');
+    else if (['section', 'article', 'main', 'aside'].includes(tag)) name = L('Sección');
+    else if (['span', 'strong', 'em', 'b', 'i', 'small', 'code'].includes(tag)) name = L('Texto');
+    else name = L('Bloque');
+    return { name, tag: tag.toUpperCase() };
+  }
+  const elLabel = (el) => {
+    const d = describeEl(el);
+    return `${d.name} · ${d.tag}`;
+  };
+
+  function startQuoteDraft() {
+    const pq = state.pendingQuote;
+    if (!pq) return;
+    clearPending();
+    if (!canStartDraft()) return;
+    const range = pq.range;
+    const text = range.toString().replace(/\s+/g, ' ').trim().slice(0, 600);
+    const elOf = (n) => (n.nodeType === 1 ? n : n.parentElement) || document.body;
+    const container = elOf(range.commonAncestorContainer);
+    const endEl = elOf(range.endContainer);
+    const lines = lineRects(range);
+    const fr = lines[0] || lastRect(range);
+    const x = fr.right, y = fr.top + 2;
+    const r = endEl.getBoundingClientRect();
+    state.draft = {
+      selector: cssPath(endEl),
+      xPct: r.width ? (x - r.left) / r.width : 0,
+      yPct: r.height ? (y - r.top) / r.height : 0,
+      pageX: x + window.scrollX,
+      pageY: y + window.scrollY,
+      quote: { text, selector: cssPath(container) },
+    };
+    qCache.set('draft', range.cloneRange());
+    try {
+      getSelection().removeAllRanges();
+    } catch (_) {}
+    render();
+  }
+
+  async function startElementDraft(el, x, y) {
+    if (!canStartDraft()) return;
+    const r = el.getBoundingClientRect();
+    state.draft = {
+      selector: cssPath(el),
+      xPct: r.width ? (x - r.left) / r.width : 0,
+      yPct: r.height ? (y - r.top) / r.height : 0,
+      pageX: x + window.scrollX,
+      pageY: y + window.scrollY,
+      target: cssPath(el),
+      targetLabel: elLabel(el),
+      preImages: [],
+    };
+    hovEl = null;
+    render();
+    const draft = state.draft;
+    if (DEMO) return;
+    try {
+      const src = await captureRect(r);
+      if (state.draft !== draft || !src) return;
+      draft.preImages.push(src);
+      const pop = popwrap.querySelector('.pop.new');
+      if (pop && pop.__refresh) pop.__refresh();
+    } catch (err) {
+      showToast((err && err.message) || L('No se pudo capturar la pantalla'), 3500);
+    } finally {
+      const ta = state.draft === draft && popwrap.querySelector('.pop.new textarea');
+      if (ta) ta.focus();
+    }
+  }
+
+  async function captureRect(r) {
+    const vw = window.innerWidth, vh = window.innerHeight, pad = 8;
+    const x = Math.max(0, r.left - pad), y = Math.max(0, r.top - pad);
+    const w = Math.min(vw, r.right + pad) - x, h = Math.min(vh, r.bottom + pad) - y;
+    if (w < 4 || h < 4) return null;
+    const restore = hideUI();
+    let res;
+    try {
+      await nextFrame();
+      res = await chrome.runtime.sendMessage({ type: 'capture' });
+    } finally {
+      restore();
+    }
+    if (!res || !res.dataUrl) throw new Error((res && res.error) || L('Chrome no permitió capturar esta pestaña'));
+    const img = await loadImg(res.dataUrl);
+    const sx = img.naturalWidth / vw, sy = img.naturalHeight / vh;
+    const k = Math.min(1, MAX_SIDE / Math.max(w * sx, h * sy));
+    const c = document.createElement('canvas');
+    c.width = Math.round(w * sx * k);
+    c.height = Math.round(h * sy * k);
+    c.getContext('2d').drawImage(img, x * sx, y * sy, w * sx, h * sy, 0, 0, c.width, c.height);
+    return toDataURL(c);
+  }
+
+  // Vuelve a encontrar el texto citado en la página (por el texto, dentro de su contenedor)
+  function quoteRange(key, q) {
+    const cached = qCache.get(key);
+    if (cached && cached.startContainer.isConnected && cached.endContainer.isConnected && !cached.collapsed) return cached;
+    let base = null;
+    try {
+      base = document.querySelector(q.selector);
+    } catch (_) {}
+    for (const scope of [base, document.body]) {
+      if (!scope) continue;
+      const r = findText(scope, q.text);
+      if (r) {
+        qCache.set(key, r);
+        return r;
+      }
+    }
+    qCache.set(key, null);
+    return null;
+  }
+  function findText(scope, needle) {
+    const want = needle.replace(/\s+/g, ' ').trim();
+    if (!want) return null;
+    const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => (n.parentElement && n.parentElement.closest('script,style,noscript,comentalo-root') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    });
+    let flat = '', map = [], prevSpace = true, n;
+    while ((n = walker.nextNode())) {
+      const t = n.nodeValue;
+      for (let i = 0; i < t.length; i++) {
+        const sp = /\s/.test(t[i]);
+        if (sp && prevSpace) continue;
+        flat += sp ? ' ' : t[i];
+        map.push([n, i]);
+        prevSpace = sp;
+      }
+      if (flat.length > 400000) break;
+    }
+    const at = flat.indexOf(want);
+    if (at < 0) return null;
+    const a = map[at], b = map[at + want.length - 1];
+    const r = document.createRange();
+    r.setStart(a[0], a[1]);
+    r.setEnd(b[0], b[1] + 1);
+    return r;
+  }
+
+  function lineRects(range) {
+    const out = [];
+    for (const r of range.getClientRects()) {
+      if (r.width < 1 || r.height < 1) continue;
+      const last = out[out.length - 1];
+      if (last && Math.abs(last.top - r.top) < r.height * 0.5) {
+        last.left = Math.min(last.left, r.left);
+        last.right = Math.max(last.right, r.right);
+        last.bottom = Math.max(last.bottom, r.bottom);
+      } else out.push({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+    }
+    return out;
+  }
+
+  function layoutB() {
+    let html = '';
+    const box = (el, cls) => {
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      if (!(r.width || r.height)) return;
+      html += `<div class="${cls}" style="left:${r.left - 2}px;top:${r.top - 2}px;width:${r.width + 4}px;height:${r.height + 4}px"></div>`;
+      const d = describeEl(el);
+      const ty = r.top - 24 < 4 ? r.top + 4 : r.top - 24;
+      html += `<div class="eltag" style="left:${Math.max(4, r.left - 2)}px;top:${ty}px">${esc(d.name)}<small>${d.tag}</small></div>`;
+    };
+    const sel = (s) => {
+      try {
+        return s ? document.querySelector(s) : null;
+      } catch (_) {
+        return null;
+      }
+    };
+    if (state.visible) {
+      const list = state.threads.filter((t) => t.quote && (state.showResolved || !t.resolved));
+      for (const t of list) {
+        const rg = quoteRange(t.id, t.quote);
+        if (!rg) continue;
+        const on = t.id === state.openId ? ' on' : '';
+        for (const r of lineRects(rg)) html += `<div class="hl${on}" style="left:${r.left - 2}px;top:${r.top - 1}px;width:${r.right - r.left + 4}px;height:${r.bottom - r.top + 2}px"></div>`;
+      }
+      if (state.draft && state.draft.quote) {
+        const rg = qCache.get('draft');
+        if (rg) for (const r of lineRects(rg)) html += `<div class="hl on" style="left:${r.left - 2}px;top:${r.top - 1}px;width:${r.right - r.left + 4}px;height:${r.bottom - r.top + 2}px"></div>`;
+      }
+      const open = state.openId && findThread(state.openId);
+      if (state.draft && state.draft.target) box(sel(state.draft.target), 'selbox');
+      else if (open && open.target) box(sel(open.target), 'selbox');
+      if (bActive() && hovEl && !state.pendingQuote && !(state.draft && state.draft.target)) box(hovEl, 'hov');
+    }
+    hls.innerHTML = html;
+    if (state.pendingQuote) {
+      const lr = lastRect(state.pendingQuote.range);
+      addq.style.left = Math.min(window.innerWidth - 40, lr.right + 6) + 'px';
+      addq.style.top = Math.max(6, lr.top - 26) + 'px';
+      addq.hidden = false;
+    }
+  }
+
+  // Herramienta Comentar: el puntero inspecciona (recuadra el elemento de abajo)
+  function elementAt(x, y) {
+    const el = document.elementsFromPoint(x, y).find((n) => n !== host && !host.contains(n));
+    return el && el !== document.documentElement ? el : null;
+  }
+  if (IS_B) {
+    // Herramienta Comentar: recuadra el elemento de abajo, deja seleccionar texto
+    // y bloquea los clics de la página (links, botones) mientras está activa
+    let downAt = null;
+    let dragging = false;
+    const setSelecting = (on) => document.documentElement.classList.toggle('comentalo-selecting', on);
+    const block = (e) => {
+      if (!bActive() || isOurs(e)) return;
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+    };
+    window.addEventListener(
+      'pointermove',
+      (e) => {
+        if (!bActive() || isOurs(e)) return;
+        // Recién al empezar a arrastrar, el puntero pasa a ser el de texto
+        if (downAt && e.buttons && !dragging && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 4) {
+          dragging = true;
+          setSelecting(true);
+        }
+        const el = e.buttons ? null : e.target;
+        const next = el && el !== document.documentElement && el !== document.body ? el : null;
+        if (next !== hovEl) {
+          hovEl = next;
+          schedule();
+        }
+      },
+      true
+    );
+    window.addEventListener(
+      'mousedown',
+      (e) => {
+        if (!bActive() || isOurs(e) || e.button !== 0) return;
+        block(e);
+        downAt = { x: e.clientX, y: e.clientY };
+        dragging = false;
+        if (state.pendingQuote) {
+          clearPending();
+          schedule();
+        }
+      },
+      true
+    );
+    window.addEventListener(
+      'mouseup',
+      (e) => {
+        if (!downAt) return;
+        setSelecting(false);
+        if (!bActive() || isOurs(e)) {
+          downAt = null;
+          return;
+        }
+        block(e);
+        const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 4;
+        downAt = null;
+        const target = e.target;
+        const pt = { x: e.clientX, y: e.clientY };
+        setTimeout(() => {
+          const s = getSelection();
+          if (s && !s.isCollapsed && s.rangeCount && s.toString().trim()) {
+            clearTimeout(clickTimer);
+            state.pendingQuote = { range: s.getRangeAt(0).cloneRange() };
+            startQuoteDraft(); // como en Tonen: al soltar se abre el comentario
+            return;
+          }
+          if (moved) return;
+          clearTimeout(clickTimer);
+          clickTimer = setTimeout(() => {
+            const s2 = getSelection();
+            if (s2 && !s2.isCollapsed && s2.toString().trim()) {
+              // doble o triple clic sobre una palabra
+              state.pendingQuote = { range: s2.getRangeAt(0).cloneRange() };
+              startQuoteDraft();
+              return;
+            }
+            if (target === document.body || target === document.documentElement) {
+              if (!canStartDraft()) return;
+              const br = document.body.getBoundingClientRect();
+              state.draft = {
+                selector: 'body',
+                xPct: br.width ? (pt.x - br.left) / br.width : 0,
+                yPct: br.height ? (pt.y - br.top) / br.height : 0,
+                pageX: pt.x + window.scrollX,
+                pageY: pt.y + window.scrollY,
+              };
+              render();
+              return;
+            }
+            startElementDraft(target, pt.x, pt.y);
+          }, 240);
+        }, 0);
+      },
+      true
+    );
+    ['pointerdown', 'pointerup', 'touchstart', 'touchend'].forEach((t) => window.addEventListener(t, block, true));
+    // Que arrastrar sobre un link seleccione su texto en vez de mover el link
+    window.addEventListener(
+      'dragstart',
+      (e) => {
+        if (!bActive() || isOurs(e)) return;
+        e.preventDefault();
+      },
+      true
+    );
+    ['click', 'dblclick', 'auxclick'].forEach((t) =>
+      window.addEventListener(
+        t,
+        (e) => {
+          if (!bActive() || isOurs(e)) return;
+          e.preventDefault();
+          block(e);
+        },
+        true
+      )
+    );
+    // Herramienta Cursor: la página funciona normal; al seleccionar texto aparece el +
+    window.addEventListener(
+      'mousedown',
+      (e) => {
+        if (!bPointer() || isOurs(e)) return;
+        if (state.pendingQuote) {
+          clearPending();
+          schedule();
+        }
+      },
+      true
+    );
+    window.addEventListener(
+      'mouseup',
+      (e) => {
+        if (!bPointer() || isOurs(e)) return;
+        setTimeout(() => {
+          const s = getSelection();
+          if (s && !s.isCollapsed && s.rangeCount && s.toString().trim()) {
+            state.pendingQuote = { range: s.getRangeAt(0).cloneRange() };
+            schedule();
+          }
+        }, 0);
+      },
+      true
+    );
+    document.addEventListener('selectionchange', () => {
+      if (!state.pendingQuote) return;
+      const s = getSelection();
+      if (!s || s.isCollapsed) {
+        clearPending();
+        schedule();
+      }
+    });
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (!(IS_B && state.mode && state.visible) || isOurs(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+        const ae = document.activeElement;
+        if (ae && (ae.isContentEditable || /^(input|textarea|select)$/i.test(ae.tagName))) return;
+        const k = e.key.toLowerCase();
+        if (k === 'c' && state.pendingQuote) {
+          e.preventDefault();
+          e.stopPropagation();
+          startQuoteDraft();
+        }
+      },
+      true
+    );
+  }
+
+  let raf = 0;
+  const schedule = () => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      layout();
+    });
+  };
+  window.addEventListener('scroll', schedule, { capture: true, passive: true });
+  window.addEventListener('resize', schedule);
+  new MutationObserver((muts) => {
+    if (muts.every((m) => m.target === host)) return;
+    schedule();
+  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true });
+
+  // Navegación dentro de apps de una sola página
+  setInterval(() => {
+    const k = keyFor(location);
+    if (k !== pageKey) {
+      pageKey = k;
+      state.draft = null;
+      state.openId = null;
+      state.remote = [];
+      load();
+    }
+  }, 800);
+
+  // ---------- Mensajes del popup ----------
+  chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+    if (!msg || !msg.type) return;
+    if (msg.type === 'toggleMode') setMode(!state.mode);
+    if (msg.type === 'toggleVisible') toggleVisible();
+    if (msg.type === 'escape') {
+      if (state.lightbox) closeLightbox();
+      else if (state.menu) closeMenu();
+      else if (state.draft || state.openId) closeAll();
+      else if (state.mode) setMode(false);
+    }
+    if (msg.type === 'focus') focusThread(msg.id);
+    if (msg.type === 'ping') reply({ ok: true, key: pageKey });
+  });
+
+  load();
+})();

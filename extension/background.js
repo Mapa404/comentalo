@@ -21,12 +21,12 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   }
 });
 
-// Llamadas al servidor de Comentalo (compartir comentarios)
+// Llamadas al servidor de Coméntalo (compartir comentarios)
 const API_BASE = 'https://comentalo.netlify.app';
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (!msg || msg.type !== 'api') return;
   if (typeof msg.path !== 'string' || !msg.path.startsWith('/api/')) {
-    reply({ error: 'Ruta inválida' });
+    reply({ error: 'Invalid route' });
     return;
   }
   const method = ['GET', 'POST', 'DELETE'].includes(msg.method) ? msg.method : 'GET';
@@ -36,7 +36,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     body: msg.body ? JSON.stringify(msg.body) : undefined,
   })
     .then(async (r) => reply({ status: r.status, data: await r.json().catch(() => null) }))
-    .catch(() => reply({ error: 'No se pudo conectar con Comentalo. Revisá tu internet.' }));
+    .catch(() => reply({ error: "Couldn't connect to Coméntalo. Check your internet connection." }));
   return true;
 });
 
@@ -48,21 +48,21 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     .then((r) => r.blob())
     .then((blob) => {
       if (blob.size > MAX_UPLOAD) {
-        return reply({ status: 413, data: { error: `Un adjunto pesa ${(blob.size / 1048576).toFixed(1)} MB y para compartir el máximo es 4 MB. Probá con un video más corto.` } });
+        return reply({ status: 413, data: { error: `An attachment is ${(blob.size / 1048576).toFixed(1)} MB and the sharing limit is 4 MB. Try a shorter video.` } });
       }
       return fetch(API_BASE + '/api/media', { method: 'POST', headers: { 'content-type': blob.type }, body: blob }).then(async (r) =>
         reply({ status: r.status, data: await r.json().catch(() => null) })
       );
     })
-    .catch(() => reply({ error: 'No se pudo subir el adjunto. Revisá tu internet.' }));
+    .catch(() => reply({ error: "Couldn't upload the attachment. Check your internet connection." }));
   return true;
 });
 
 function friendlyError(e) {
   const m = String((e && e.message) || e || '');
-  if (/MAX_CAPTURE|per second/i.test(m)) return 'Esperá un segundo y volvé a intentar la captura';
-  if (/permission|Cannot access/i.test(m)) return 'Chrome no deja capturar esta página';
-  return 'No se pudo capturar la pantalla';
+  if (/MAX_CAPTURE|per second/i.test(m)) return 'Wait a second and try the capture again';
+  if (/permission|Cannot access/i.test(m)) return "Chrome doesn't allow capturing this page";
+  return "Couldn't take the screenshot";
 }
 
 function send(tabId, type) {

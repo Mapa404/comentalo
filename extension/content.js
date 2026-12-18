@@ -31,11 +31,11 @@
   }
 
   // ---------- Idioma ----------
-  let LANG = 'es';
+  let LANG = 'en';
   try {
     const { settings: s0 = {} } = await chrome.storage.local.get('settings');
-    const pick = s0.lang && s0.lang !== 'auto' ? s0.lang : (chrome.i18n && chrome.i18n.getUILanguage()) || navigator.language || 'es';
-    LANG = /^es/i.test(pick) ? 'es' : 'en';
+    // Coméntalo está en inglés; el español queda como opción en Ajustes
+    LANG = s0.lang === 'es' ? 'es' : 'en';
   } catch (_) {}
   const EN = {
     "Título": "Heading",
@@ -201,7 +201,7 @@
     "Imagen del comentario": "Comment image",
     "Descargar": "Download",
     "Ruta inválida": "Invalid route",
-    "No se pudo conectar con Comentalo. Revisá tu internet.": "Couldn't connect to Comentalo. Check your internet connection.",
+    "No se pudo conectar con Coméntalo. Revisá tu internet.": "Couldn't connect to Coméntalo. Check your internet connection.",
     "No se pudo subir el adjunto. Revisá tu internet.": "Couldn't upload the attachment. Check your internet connection.",
     "Esperá un segundo y volvé a intentar la captura": "Wait a second and try the capture again",
     "Chrome no deja capturar esta página": "Chrome doesn't allow capturing this page",
@@ -234,6 +234,8 @@
   // Versión B: modo inspector (seleccionar texto o elementos). El build de Comentalo B cambia esta línea.
   const VARIANT = 'B';
   const IS_B = VARIANT === 'B';
+  // Demo en la landing (comentalo.netlify.app): sin capturas de pantalla
+  const DEMO = !!window.__comentaloDemo;
 
   const state = {
     threads: [],
@@ -1182,7 +1184,7 @@
       pop.style.width = '300px';
       pop.innerHTML = composerHTML(L('Agregá un comentario'), L('Nuevo comentario'));
       if (state.draft.quote) pop.insertAdjacentHTML('afterbegin', `<blockquote class="quote">${esc(state.draft.quote.text)}</blockquote>`);
-      if (state.draft.targetLabel) pop.insertAdjacentHTML('afterbegin', `<div class="capnote">${CAMERA_SVG}<span>${L('Captura de')} <b>${esc(state.draft.targetLabel)}</b></span></div>`);
+      if (state.draft.targetLabel) pop.insertAdjacentHTML('afterbegin', `<div class="capnote">${CAMERA_SVG}<span>${L(DEMO ? 'Sobre' : 'Captura de')} <b>${esc(state.draft.targetLabel)}</b></span></div>`);
       popwrap.appendChild(pop);
       wireCompose(pop, (text, images) => {
         const n = state.threads.reduce((m, t) => Math.max(m, t.n), 0) + 1;
@@ -2708,6 +2710,7 @@
     hovEl = null;
     render();
     const draft = state.draft;
+    if (DEMO) return;
     try {
       const src = await captureRect(r);
       if (state.draft !== draft || !src) return;

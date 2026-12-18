@@ -109,7 +109,7 @@
       'cta.install': 'Install the extension',
       'cta.how': 'How it works',
 
-      'home.title': 'Comentalo · Comments on any website',
+      'home.title': 'Coméntalo · Comments on any website',
       'home.desc': 'A Chrome extension to leave comments, screenshots, GIFs and videos on any web page, and share them with a link.',
       'home.h1': 'Comments on any website',
       'home.lead': 'A Chrome extension to leave notes on any page, with screenshots, GIFs and videos, and share them with a link.',
@@ -134,29 +134,29 @@
       'home.m4.t': 'Your own files',
       'home.m4.d': 'Paste a screenshot with <kbd>⌘</kbd> + <kbd>V</kbd>, or drop images and videos you already have.',
 
-      'privacy.title': 'Privacy policy · Comentalo',
-      'privacy.desc': 'What data Comentalo uses: your comments stay in your browser, and only the ones you share with a link are uploaded.',
+      'privacy.title': 'Privacy policy · Coméntalo',
+      'privacy.desc': 'What data Coméntalo uses: your comments stay in your browser, and only the ones you share with a link are uploaded.',
       'privacy.h1': 'Privacy policy',
       'privacy.updated': 'Last updated: December 16, 2026',
-      'privacy.lead': 'Comentalo is a Chrome extension for leaving comments on web pages. It is built so your notes stay yours: no accounts, no ads, no tracking.',
+      'privacy.lead': 'Coméntalo is a Chrome extension for leaving comments on web pages. It is built so your notes stay yours: no accounts, no ads, no tracking.',
       'privacy.h.local': 'What stays in your browser',
       'privacy.local': 'Your comments, replies, screenshots, GIFs, videos, your name and the address of each page where you commented are stored only in your browser (<code>chrome.storage.local</code>). They never leave your computer unless you share a comment. If you uninstall the extension, Chrome deletes that data.',
       'privacy.h.share': 'What is uploaded when you share',
-      'privacy.share': 'When you click “Copy link” on a comment, only that thread is uploaded to <code>comentalo.netlify.app</code>: the message text, the names of the people who wrote it, the page address and title, and its attachments. Anyone with the link can see it. The first time you share, the extension asks you to confirm.',
+      'privacy.share': 'When you click “Copy share link” on a comment, only that thread is uploaded to <code>comentalo.netlify.app</code>: the message text, the names of the people who wrote it, the page address and title, and its attachments. Anyone with the link can see it. The first time you share, the extension asks you to confirm.',
       'privacy.h.delete': 'How to delete it',
       'privacy.delete': 'From the comment menu, “Stop sharing” deletes the thread and its attachments from the server, and the link stops working. Only the person who shared it can do this.',
-      'privacy.h.no': 'What Comentalo does not do',
+      'privacy.h.no': 'What Coméntalo does not do',
       'privacy.no': '<ul><li>It does not read or store the content of the pages you visit.</li><li>It uses no analytics, tracking cookies or ads.</li><li>It does not sell or hand data to anyone.</li><li>It asks for no accounts or passwords.</li></ul>',
       'privacy.h.perms': 'Why it asks for each permission',
       'privacy.perms': '<ul><li><strong>Site access</strong>: to show the pins and the panel on the page where you comment.</li><li><strong>Storage</strong>: to keep your comments and attachments in your browser.</li><li><strong>Downloads</strong>: to save the backup when you click “Export backup”.</li></ul>',
       'privacy.h.contact': 'Contact',
       'privacy.contact': 'If you have questions or want something deleted, write to <a href="mailto:mapabianchi@gmail.com">mapabianchi@gmail.com</a>.',
       'footer.privacy': 'Privacy',
-      'install.title': 'Install Comentalo · Chrome extension',
-      'install.desc': 'How to install Comentalo in Chrome in one minute: download the file, turn on developer mode and load the folder.',
-      'install.h1': 'Install Comentalo',
+      'install.title': 'Install Coméntalo · Chrome extension',
+      'install.desc': 'How to install Coméntalo in Chrome in one minute: download the file, turn on developer mode and load the folder.',
+      'install.h1': 'Install Coméntalo',
       'install.lead': 'It isn’t on the Chrome Web Store yet, so you install it by hand. It takes a minute.',
-      'install.download': 'Download Comentalo',
+      'install.download': 'Download Coméntalo',
       'install.version': 'Version 2.7 · ZIP file',
       'install.steps': 'Steps',
       'install.1': 'Unzip the file you downloaded. You’ll get a folder called <strong>comentalo</strong>.',
@@ -168,17 +168,17 @@
       'install.4': 'Click <strong>Load unpacked</strong> and choose the <strong>comentalo</strong> folder.',
       'install.5': 'Done. Go to any website and press <kbd>⌥ Option</kbd> + <kbd>C</kbd> to comment.',
       'install.update.h': 'Already have it?',
-      'install.update.d': 'To update, replace the folder with the new one and click the reload icon on Comentalo, in chrome://extensions. Your comments are kept. Don’t remove it: removing it from Chrome deletes your saved comments.',
+      'install.update.d': 'To update, replace the folder with the new one and click the reload icon on Coméntalo, in chrome://extensions. Your comments are kept. Don’t remove it: removing it from Chrome deletes your saved comments.',
 
-      'c.title': 'Shared comment · Comentalo',
-      'c.titleFor': '{author} commented on {where} · Comentalo',
-      'c.desc': 'A comment about a web page, shared with Comentalo.',
+      'c.title': 'Shared comment · Coméntalo',
+      'c.titleFor': '{author} commented on {where} · Coméntalo',
+      'c.desc': 'A comment about a web page, shared with Coméntalo.',
       'c.loading': 'Loading comment…',
       'c.comment': 'Comment',
       'c.resolved': 'Resolved',
       'c.on': 'on',
       'c.open': 'View on the page',
-      'c.hint': 'With the Comentalo extension in Chrome, you’ll see the comment pinned on the website.',
+      'c.hint': 'With the Coméntalo extension in Chrome, you’ll see the comment pinned on the website.',
       'c.install': 'Install the extension',
       'c.notFound': 'We couldn’t find this comment',
       'c.err.incomplete': 'The link is incomplete.',
@@ -197,7 +197,7 @@
       'c.min': '{n} min ago',
       'c.hours': '{n} h ago',
 
-      '404.title': 'Page not found · Comentalo',
+      '404.title': 'Page not found · Coméntalo',
       '404.desc': 'This page doesn’t exist.',
       '404.h1': 'This page doesn’t exist',
       '404.d': 'The link may have been copied wrong.',
@@ -210,7 +210,7 @@
   try {
     lang = localStorage.getItem(KEY);
   } catch (_) {}
-  if (lang !== 'es' && lang !== 'en') lang = (navigator.language || 'es').toLowerCase().startsWith('es') ? 'es' : 'en';
+  lang = 'en'; // el sitio está en inglés
 
   const listeners = [];
   const t = (key, vars) => {
@@ -221,7 +221,7 @@
 
   function apply() {
     const html = document.documentElement;
-    html.lang = lang === 'es' ? 'es-AR' : 'en';
+    html.lang = 'en';
     const page = document.body.dataset.page;
     if (page) {
       document.title = t(`${page}.title`);

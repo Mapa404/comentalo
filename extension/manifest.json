@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Comentalo",
+  "name": "Coméntalo",
   "version": "2.7.0",
-  "default_locale": "es",
+  "default_locale": "en",
   "description": "__MSG_desc__",
   "permissions": [
     "storage",
@@ -29,7 +29,7 @@
     }
   },
   "action": {
-    "default_title": "Comentalo",
+    "default_title": "Coméntalo",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",

@@ -19,3 +19,13 @@
   for = "/comentalo.zip"
   [headers.values]
     Cache-Control = "no-cache"
+
+[[redirects]]
+  from = "/install"
+  to = "/instalar.html"
+  status = 200
+
+[[redirects]]
+  from = "/privacy"
+  to = "/privacidad.html"
+  status = 200
