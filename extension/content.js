@@ -329,7 +329,7 @@
     .composer textarea::placeholder { color: #8f8f8f; }
     .tools { display: none; align-items: center; gap: 2px; }
     .composer.filled { flex-direction: column; align-items: stretch; padding: 10px 10px 8px 14px; gap: 6px; }
-    .composer.filled textarea { padding-right: 4px; }
+    .composer.filled textarea { padding-right: 4px; flex: none; }
     .composer.filled .tools { display: flex; border-top: 1px solid #ececec; padding-top: 8px; margin-left: -4px; }
     .composer.filled .tools .spacer { flex: 1; }
     .composer > .send { flex: none; }
@@ -1634,8 +1634,11 @@
       sends.forEach((b) => (b.disabled = !has || pending > 0));
       attsEl.hidden = !images.length && !pending;
       ta.style.height = 'auto';
-      ta.style.height = Math.min(Math.max(ta.scrollHeight, 32), 180) + 'px';
+      const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.min(Math.max(ta.scrollHeight, 32), 180) + 'px'; };
+      fit();
       layout();
+      // La caja puede cambiar de ancho al reubicarse: se vuelve a medir.
+      requestAnimationFrame(() => { const h = ta.style.height; fit(); if (ta.style.height !== h) layout(); });
     };
     const submit = () => {
       if (pending) return;
