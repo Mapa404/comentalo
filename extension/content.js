@@ -2577,13 +2577,22 @@
   if (IS_B) {
     const st = document.createElement('style');
     st.id = 'comentalo-inspect-style';
+    // Igual al pin del comentario nuevo: burbuja azul con un +
+    const plusCursor =
+      'data:image/svg+xml;utf8,' +
+      encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28">' +
+          '<path d="M2.5 25.5V14A11.5 11.5 0 1 1 14 25.5z" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="4" stroke-linejoin="round"/>' +
+          '<path d="M2.5 25.5V14A11.5 11.5 0 1 1 14 25.5z" fill="#0D99FF" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>' +
+          '<path d="M14 9.5v9M9.5 14h9" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>'
+      );
     const textCursor =
       'data:image/svg+xml;utf8,' +
       encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="28" viewBox="0 0 10 28"><rect x="2" y="1" width="6" height="26" rx="3" fill="#0D99FF" stroke="#1e1e1e" stroke-width="1.5"/></svg>');
     const TEXTY = 'p, h1, h2, h3, h4, h5, h6, li, blockquote, figcaption, label, td, th, dt, dd, pre, code, q, cite, span, em, strong, b, i, small, a, summary';
     st.textContent = `
       html.comentalo-inspect ::selection, html.comentalo-comment ::selection { background: rgba(13, 153, 255, .3) !important; }
-      html.comentalo-comment, html.comentalo-comment * { cursor: url("${cursorSvg}") 3 21, crosshair !important; }
+      html.comentalo-comment, html.comentalo-comment * { cursor: url("${plusCursor}") 3 25, crosshair !important; }
       html.comentalo-comment :is(${TEXTY}) { user-select: text !important; -webkit-user-select: text !important; }
       html.comentalo-comment.comentalo-selecting, html.comentalo-comment.comentalo-selecting * { cursor: url("${textCursor}") 5 14, text !important; }
       html.comentalo-comment a, html.comentalo-comment a *, html.comentalo-comment img { -webkit-user-drag: none !important; }`;
