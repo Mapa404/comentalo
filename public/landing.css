@@ -212,7 +212,11 @@ body.landing { -webkit-text-size-adjust: 100%; line-height: 1.5; }
 @media (max-width: 760px) { .nav-in .lang { margin-left: auto; } }
 .brand svg { flex: none; }
 .btn-sm { white-space: nowrap; }
-.hero h1 .mark { white-space: nowrap; }
+.hero h1 .mark { white-space: nowrap; display: inline-block; vertical-align: baseline; overflow: hidden; transition: width .45s cubic-bezier(.2,.7,.2,1); }
+.hero h1 .mk-w { display: inline-block; transition: opacity .25s ease, transform .25s ease; }
+.hero h1 .mk-w.out { opacity: 0; transform: translateY(-.35em); }
+.hero h1 .mk-w.in { opacity: 0; transform: translateY(.35em); transition: none; }
+@media (prefers-reduced-motion: reduce) { .hero h1 .mark, .hero h1 .mk-w { transition: none; } }
 @media (max-width: 440px) { .nav-in .btn-sm { display: none; } }
 #faq { text-align: center; }
 #faq .faq { margin-left: auto; margin-right: auto; text-align: left; }

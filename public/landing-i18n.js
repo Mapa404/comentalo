@@ -8,7 +8,7 @@
   "k6": "Privacidad",
   "k7": "Agregar a Chrome",
   "k8": "<span aria-hidden=\"true\" class=\"dot\"></span> Extensión gratis para Chrome",
-  "k9": "Comentá cualquier web, <br/>justo sobre <span class=\"mark\">el texto</span>.",
+  "k9": "Comentá cualquier web, <br/>justo sobre <span class=\"mark\"><span class=\"mk-w\">el texto</span></span>.",
   "k10": "Seleccioná una frase o hacé clic en cualquier parte de una página y dejá tu nota ahí mismo. Coméntalo guarda el contexto, así cada comentario se entiende a la primera.",
   "k11": "Agregar a Chrome <span aria-hidden=\"true\">— es gratis</span>",
   "k12": "Probalo en esta página <kbd>⌥C</kbd>",
