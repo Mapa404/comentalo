@@ -21,6 +21,7 @@
    navegador (?interno=0 lo vuelve a contar). */
 (() => {
   const ID = 'GTM-KXMJ6H38';
+  const GA = 'G-E0BY9BZDJY'; // propiedad "comentalo" en Analytics
   const HOSTS = ['comentalo.app', 'www.comentalo.app', 'comentalo.netlify.app'];
   const store = {
     get: (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } },
@@ -54,7 +55,7 @@
   document.head.appendChild(s);
 
   const idioma = () => (typeof window.comentaloLang === 'function' ? window.comentaloLang() : document.documentElement.lang.slice(0, 2));
-  const medir = (evento, datos) => gtag('event', evento, { idioma: idioma(), ...datos });
+  const medir = (evento, datos) => gtag('event', evento, { send_to: GA, idioma: idioma(), ...datos });
   window.comentaloMedir = medir;
 
   /* ---------- Clics ---------- */
