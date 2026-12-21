@@ -116,10 +116,26 @@
       <div class="actions">
         <p class="cta-row left">
           <a class="btn" href="${esc(openUrl)}">${esc(t('c.open'))}</a>
+          <button class="btn-ghost" type="button" data-pdf>${PDF_SVG}${esc(t('c.pdf'))}</button>
           <a class="btn-ghost" href="https://chromewebstore.google.com/detail/com%C3%A9ntalo/lmiadokbjehjccfiiojedlibgjmjkica" rel="noopener">${esc(t('c.install'))}</a>
         </p>
         <p class="hint">${esc(t('c.hint'))}</p>
       </div>`;
+
+    const exported = document.createElement('p');
+    exported.className = 'print-only exported';
+    exported.textContent = t('c.exported', { date: new Date().toLocaleString(document.documentElement.lang || 'en'), url: location.href });
+    card.appendChild(exported);
+    const pdfBtn = card.querySelector('[data-pdf]');
+    if (pdfBtn) pdfBtn.addEventListener('click', () => {
+      // Los videos se imprimen en su primer cuadro
+      card.querySelectorAll('video').forEach((v) => { try { v.pause(); v.currentTime = 0; } catch (_) {} });
+      const prev = document.title;
+      const slug = (d.title || 'comment').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 60);
+      document.title = 'Comentalo-' + slug;
+      window.print();
+      setTimeout(() => { document.title = prev; }, 500);
+    });
 
     card.querySelectorAll('[data-img]').forEach((b) =>
       b.addEventListener('click', () => {
@@ -129,6 +145,8 @@
       })
     );
   }
+
+  const PDF_SVG = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" style="margin-right:6px;vertical-align:-3px"><path d="M8 2v8m0 0l-3-3m3 3l3-3M3 12.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   // Adjunto en grande
   const lb = $('lightbox');

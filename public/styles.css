@@ -162,3 +162,21 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
 .prose ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 .prose code { font-size: .92em; background: #F1F3F5; border-radius: 4px; padding: 1px 5px; }
 .prose a { color: var(--accent-strong); }
+
+/* Exportar un comentario compartido a PDF (imprimir → Guardar como PDF) */
+.print-only { display: none; }
+button.btn-ghost { font: inherit; cursor: pointer; }
+@media print {
+  @page { margin: 16mm; }
+  html, body { background: #fff !important; }
+  .foot, .actions, .lightbox, .skip, .lang { display: none !important; }
+  .top { padding: 0 0 12px; }
+  .card { box-shadow: none !important; border: 1px solid #ddd; max-width: none; margin: 0; }
+  .imgs button { pointer-events: none; }
+  .imgs img, .imgs video { max-height: none !important; break-inside: avoid; }
+  .tag { display: none; }
+  li, .imgs > * { break-inside: avoid; }
+  .print-only { display: block; }
+  .exported { margin: 14px 24px 18px; font-size: 11px; color: #666; word-break: break-all; }
+  a { color: inherit; }
+}
