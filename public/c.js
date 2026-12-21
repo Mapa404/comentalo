@@ -152,7 +152,7 @@
         <p class="cta-row left">
           <a class="btn" href="${esc(openUrl)}">${esc(t('c.open'))}</a>
           <button class="btn-ghost" type="button" data-pdf>${PDF_SVG}${esc(t('c.pdf'))}</button>
-          <a class="btn-ghost" href="https://chromewebstore.google.com/detail/com%C3%A9ntalo/lmiadokbjehjccfiiojedlibgjmjkica" rel="noopener">${esc(t('c.install'))}</a>
+          <a class="btn-ghost" href="https://chromewebstore.google.com/detail/com%C3%A9ntalo/lmiadokbjehjccfiiojedlibgjmjkica?utm_source=comentalo&amp;utm_medium=web&amp;utm_campaign=comentario_compartido" rel="noopener">${esc(t('c.install'))}</a>
         </p>
         <p class="hint">${esc(t(isPage ? 'c.hintAll' : 'c.hint'))}</p>
       </div>`;

@@ -27,6 +27,8 @@
       } catch (_) {}
     };
     const clone = (v) => JSON.parse(JSON.stringify(v));
+    const medir = (...a) => window.comentaloMedir && window.comentaloMedir(...a);
+    const cuantos = (p) => ((p && p.threads) || []).reduce((n, t) => n + ((t.comments && t.comments.length) || 0), 0);
     const changeListeners = [];
     const messageListeners = [];
 
@@ -73,6 +75,7 @@
           set: async (o) => {
             const changes = {};
             for (const [k, v] of Object.entries(o)) {
+              if (k.startsWith('page:') && cuantos(v) > cuantos(store[k])) medir('demo_comentario');
               changes[k] = { oldValue: store[k], newValue: clone(v) };
               store[k] = clone(v);
             }
@@ -135,13 +138,16 @@
     };
     const send = () => messageListeners.forEach((fn) => fn({ type: 'toggleMode' }, {}, () => {}));
     window.comentaloDemo = {
-      toggle: () => load().then(send),
+      toggle: (ubicacion) => {
+        if (!loading) medir('probar_demo', { ubicacion: ubicacion || 'teclado' });
+        return load().then(send);
+      },
       loaded: () => !!loading,
     };
     document.querySelectorAll('[data-demo-toggle]').forEach((b) =>
       b.addEventListener('click', (e) => {
         e.preventDefault();
-        window.comentaloDemo.toggle();
+        window.comentaloDemo.toggle(b.dataset.demoToggle);
       })
     );
 

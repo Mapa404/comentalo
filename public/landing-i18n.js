@@ -60,7 +60,7 @@
   "k73": "Todos tus comentarios, en un panel",
   "k74": "Mirá cada nota de cada web, buscalas, marcalas como resueltas y volvé justo al lugar.",
   "k75": "Tus comentarios son tuyos.",
-  "k76": "Viven en tu navegador. Sin cuenta, sin seguimiento, sin publicidad. Solo se suben los comentarios que compartís con un link, y podés dejar de compartirlos cuando quieras.",
+  "k76": "Viven en tu navegador. Sin cuenta, sin publicidad, y la extensión no te sigue. Solo se suben los comentarios que compartís con un link, y podés dejar de compartirlos cuando quieras.",
   "k77": "Leer la política de privacidad",
   "k78": "Preguntas frecuentes.",
   "k79": "¿Qué es Coméntalo?",

@@ -145,6 +145,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
 <link href="/landing.css" rel="stylesheet"/>
 <script defer="" src="/landing-i18n.js"></script>
+<script defer="" src="/medicion.js"></script>
 <script defer="" src="/demo.js"></script>
 <script defer="" src="/waitlist.js"></script>
 <script defer="" src="/rotator.js"></script>
@@ -164,7 +165,7 @@
 <a data-i18n="k5" href="#faq">FAQ</a>
 <a data-i18n="k6" href="#privacy">Privacy</a>
 </nav>
-<div aria-label="Language" class="lang" role="group"><button aria-pressed="true" data-lang="en" type="button">EN</button><button aria-pressed="false" data-lang="es" type="button">ES</button></div><a class="btn-sm" data-i18n="k7" href="https://chromewebstore.google.com/detail/com%C3%A9ntalo/lmiadokbjehjccfiiojedlibgjmjkica" rel="noopener">Add to Chrome</a>
+<div aria-label="Language" class="lang" role="group"><button aria-pressed="true" data-lang="en" type="button">EN</button><button aria-pressed="false" data-lang="es" type="button">ES</button></div><a class="btn-sm" data-i18n="k7" data-instalar="menu" href="https://chromewebstore.google.com/detail/com%C3%A9ntalo/lmiadokbjehjccfiiojedlibgjmjkica?utm_source=comentalo&amp;utm_medium=web&amp;utm_campaign=menu" rel="noopener">Add to Chrome</a>
 </div>
 </header>
 <main id="main" tabindex="-1">
@@ -174,8 +175,8 @@
 <h1 data-i18n="k9" id="h1">Comment on any website, <br/>right on <span class="mark"><span class="mk-w">the text</span></span>.</h1>
 <p class="lead" data-i18n="k10">Select a sentence or click any part of a page and leave your note right there, with a screenshot or a short video when words aren’t enough. Coméntalo keeps the context, so every comment makes sense the first time.</p>
 <div class="cta">
-<a class="btn-primary" data-i18n="k11" href="https://chromewebstore.google.com/detail/com%C3%A9ntalo/lmiadokbjehjccfiiojedlibgjmjkica" rel="noopener">Add to Chrome <span aria-hidden="true">— it’s free</span></a>
-<button class="btn-secondary" data-demo-toggle="" data-i18n="k12" type="button">Try it on this page <kbd>⌥C</kbd></button>
+<a class="btn-primary" data-i18n="k11" data-instalar="portada" href="https://chromewebstore.google.com/detail/com%C3%A9ntalo/lmiadokbjehjccfiiojedlibgjmjkica?utm_source=comentalo&amp;utm_medium=web&amp;utm_campaign=portada" rel="noopener">Add to Chrome <span aria-hidden="true">— it’s free</span></a>
+<button class="btn-secondary" data-demo-toggle="portada" data-i18n="k12" type="button">Try it on this page <kbd>⌥C</kbd></button>
 </div>
 <p class="note" data-i18n="k13">This page runs Coméntalo. Press <kbd>⌥</kbd> <kbd>C</kbd> (<kbd>Alt</kbd> <kbd>C</kbd> on Windows) and select any text.</p>
 <p class="note has-ext-note" data-i18n="k14">You already have Coméntalo. Press <kbd>⌥</kbd> <kbd>C</kbd> to comment on this page.</p>
@@ -287,7 +288,7 @@
 <span aria-hidden="true" class="lock"><svg fill="none" height="26" viewbox="0 0 24 24" width="26"><rect height="10" rx="2.5" stroke="currentColor" stroke-width="1.7" width="15" x="4.5" y="10.5"></rect><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke="currentColor" stroke-width="1.7"></path></svg></span>
 <div>
 <h2 data-i18n="k75" id="priv-h">Your comments stay yours.</h2>
-<p data-i18n="k76">They live in your browser. No account, no tracking, no ads. Only the comments you share with a link are uploaded, and you can unshare them anytime.</p>
+<p data-i18n="k76">They live in your browser. No account, no ads, and the extension doesn’t track you. Only the comments you share with a link are uploaded, and you can unshare them anytime.</p>
 <a data-i18n="k77" href="/privacy">Read the privacy policy</a>
 </div>
 </div>
@@ -303,15 +304,7 @@
 <p class="price"><span class="amt">$0</span> <span class="per" data-i18n="pr_f_per">free forever</span></p>
 <p class="plan-desc" data-i18n="pr_f_desc">For designers, writers, developers and anyone who gives feedback on the web.</p>
 <ul class="feats"><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_f0">Unlimited comments on any website</span></li><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_f1">Quote text or point at any element</span></li><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_f2">Screenshots with markup, short videos and GIFs</span></li><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_f3">Every comment from every site in one panel</span></li><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_f4">Share any comment with a link</span></li><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_f5">Export and import backups</span></li><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_f6">No account: everything stays in your browser</span></li></ul>
-<a class="btn-primary plan-cta" data-i18n="k7" href="https://chromewebstore.google.com/detail/com%C3%A9ntalo/lmiadokbjehjccfiiojedlibgjmjkica" rel="noopener">Add to Chrome</a>
-</article>
-<article aria-labelledby="plan-teams" class="plan plan-teams">
-<p class="plan-tag"><span data-i18n="pr_t_tag">For teams</span> <span class="soon" data-i18n="pr_soon">Coming soon</span></p>
-<h3 id="plan-teams">Coméntalo for Teams</h3>
-<p class="price"><span class="amt">$4</span> <span class="per" data-i18n="pr_t_per">per person / month, billed yearly</span></p>
-<p class="plan-desc" data-i18n="pr_t_desc">Or $5 month to month. Clients you invite to review comment for free. For studios, agencies, product and QA teams.</p>
-<ul class="feats"><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_t0">Everything in Free</span></li><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_t1">Shared comments: your team sees every note on the page</span></li><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_t2">@mentions, with a badge on the extension when someone needs you</span></li><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_t3">Assign comments and resolve them together</span></li><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_f0">Unlimited comments on any website</span></li><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_f1">Quote text or point at any element</span></li><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_f2">Screenshots with markup, short videos and GIFs</span></li><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_f3">Every comment from every site in one panel</span></li><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_f4">Share any comment with a link</span></li><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_f5">Export and import backups</span></li><li><svg aria-hidden="true" class="ck" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pr_f6">No account: everything stays in your browser</span></li></ul>
-<a class="btn-primary plan-cta" data-i18n="k7" href="https://chromewebstore.google.com/detail/com%C3%A9ntalo/lmiadokbjehjccfiiojedlibgjmjkica" rel="noopener">Add to Chrome</a>
+<a class="btn-primary plan-cta" data-i18n="k7" data-instalar="plan_gratis" href="https://chromewebstore.google.com/detail/com%C3%A9ntalo/lmiadokbjehjccfiiojedlibgjmjkica?utm_source=comentalo&amp;utm_medium=web&amp;utm_campaign=plan_gratis" rel="noopener">Add to Chrome</a>
 </article>
 <article aria-labelledby="plan-teams" class="plan plan-teams">
 <p class="plan-tag"><span data-i18n="pr_t_tag">For teams</span> <span class="soon" data-i18n="pr_soon">Coming soon</span></p>
@@ -339,31 +332,31 @@
 <h2 data-i18n="k78" id="faq-h">Questions, answered.</h2>
 <div class="faq">
 <details class="faq-item">
-<summary><h3 data-i18n="k79">What is Coméntalo?</h3></summary>
+<summary><h3 data-i18n="k79" data-pregunta="que_es">What is Coméntalo?</h3></summary>
 <p data-i18n="k80">Coméntalo is a free Chrome extension for leaving comments on any website. You select a sentence or click an element, write your note, and it stays pinned to that exact spot.</p>
 </details>
 <details class="faq-item">
-<summary><h3 data-i18n="fq7q">Will Coméntalo stay free?</h3></summary>
+<summary><h3 data-i18n="fq7q" data-pregunta="sigue_gratis">Will Coméntalo stay free?</h3></summary>
 <p data-i18n="fq7a">Yes. Everything in the free extension stays free. Coméntalo for Teams will be a separate paid plan for people who comment together.</p>
 </details>
 <details class="faq-item">
-<summary><h3 data-i18n="k81">Is Coméntalo free?</h3></summary>
+<summary><h3 data-i18n="k81" data-pregunta="es_gratis">Is Coméntalo free?</h3></summary>
 <p data-i18n="k82">Yes. Coméntalo is free to use, with no account and no ads.</p>
 </details>
 <details class="faq-item">
-<summary><h3 data-i18n="k83">Do I need an account?</h3></summary>
+<summary><h3 data-i18n="k83" data-pregunta="cuenta">Do I need an account?</h3></summary>
 <p data-i18n="k84">No. Your comments are saved in your own browser. You only upload a comment when you choose to share it with a link.</p>
 </details>
 <details class="faq-item">
-<summary><h3 data-i18n="k85">Does it work on any website?</h3></summary>
+<summary><h3 data-i18n="k85" data-pregunta="cualquier_web">Does it work on any website?</h3></summary>
 <p data-i18n="k86">It works on regular web pages in Chrome, including live sites, staging environments and pages you are building. Chrome doesn’t let extensions run on its own internal pages or on the Chrome Web Store.</p>
 </details>
 <details class="faq-item">
-<summary><h3 data-i18n="k87">How do I share a comment?</h3></summary>
+<summary><h3 data-i18n="k87" data-pregunta="compartir">How do I share a comment?</h3></summary>
 <p data-i18n="k88">Click “Copy share link” on any comment. Anyone who opens the link sees the note, the quoted text and the attachments, without installing anything.</p>
 </details>
 <details class="faq-item">
-<summary><h3 data-i18n="k89">Can I attach screenshots and videos?</h3></summary>
+<summary><h3 data-i18n="k89" data-pregunta="capturas_videos">Can I attach screenshots and videos?</h3></summary>
 <p data-i18n="k90">Yes. You can capture the whole tab or just an area, mark it up with highlights, arrows, boxes and circles, record short videos of up to 15 seconds, and paste or drop GIFs.</p>
 </details>
 </div>
@@ -372,8 +365,8 @@
 <h2 data-i18n="k91" id="final-h">Make every comment make sense <br/>the first time.</h2>
 <p data-i18n="k92">Free for Chrome on Mac and Windows.</p>
 <div class="cta">
-<a class="btn-primary" data-i18n="k7" href="https://chromewebstore.google.com/detail/com%C3%A9ntalo/lmiadokbjehjccfiiojedlibgjmjkica" rel="noopener">Add to Chrome</a>
-<button class="btn-secondary" data-demo-toggle="" data-i18n="k12" type="button">Try it on this page <kbd>⌥C</kbd></button>
+<a class="btn-primary" data-i18n="k7" data-instalar="cierre" href="https://chromewebstore.google.com/detail/com%C3%A9ntalo/lmiadokbjehjccfiiojedlibgjmjkica?utm_source=comentalo&amp;utm_medium=web&amp;utm_campaign=cierre" rel="noopener">Add to Chrome</a>
+<button class="btn-secondary" data-demo-toggle="cierre" data-i18n="k12" type="button">Try it on this page <kbd>⌥C</kbd></button>
 </div>
 </section>
 </main>
@@ -384,7 +377,7 @@
         Coméntalo
       </a>
 <p data-i18n="k94">Designed by <a href="https://mapabianchi.online" rel="author">Mapa Bianchi</a></p>
-<nav aria-label="Footer"><a data-i18n="k96" href="https://chromewebstore.google.com/detail/com%C3%A9ntalo/lmiadokbjehjccfiiojedlibgjmjkica" rel="noopener">Install</a><a data-i18n="k6" href="/privacy">Privacy</a></nav>
+<nav aria-label="Footer"><a data-i18n="k96" data-instalar="pie" href="https://chromewebstore.google.com/detail/com%C3%A9ntalo/lmiadokbjehjccfiiojedlibgjmjkica?utm_source=comentalo&amp;utm_medium=web&amp;utm_campaign=pie" rel="noopener">Install</a><a data-i18n="k6" href="/privacy">Privacy</a></nav>
 </div>
 </footer>
 </body>
