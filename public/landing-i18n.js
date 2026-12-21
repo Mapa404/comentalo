@@ -96,7 +96,7 @@
   "pr_t_tag": "Para equipos",
   "pr_soon": "Próximamente",
   "pr_t_per": "por persona / mes, pago anual",
-  "pr_t_desc": "O USD 5 pagando mes a mes. Los clientes que invitás a revisar comentan gratis. Para estudios, agencias y equipos de producto.",
+  "pr_t_desc": "O USD 5 pagando mes a mes. Los clientes que invitás a revisar comentan gratis. Para estudios, agencias y equipos de producto y QA.",
   "pr_t0": "Todo lo del plan gratis",
   "pr_t1": "Comentarios compartidos: tu equipo ve cada nota en la página",
   "pr_t2": "@menciones, con un aviso en la extensión cuando alguien te necesita",
@@ -108,7 +108,8 @@
   "pr_wl_btn": "Sumarme a la lista",
   "pr_wl_note": "Sin spam. Un solo mail cuando salga, con un precio de lanzamiento.",
   "fq7q": "¿Coméntalo va a seguir siendo gratis?",
-  "fq7a": "Sí. Todo lo de la extensión gratis sigue siendo gratis. Coméntalo for Teams va a ser un plan pago aparte para quienes comentan en equipo."
+  "fq7a": "Sí. Todo lo de la extensión gratis sigue siendo gratis. Coméntalo for Teams va a ser un plan pago aparte para quienes comentan en equipo.",
+  "pr_t7": "Reportes en PDF con capturas de la página y todos los comentarios, listos para QA y clientes"
 };
   const HEAD_ES = {"title": "Coméntalo · Comentá cualquier web, justo sobre el texto", "desc": "Una extensión gratis de Chrome para comentar cualquier web: citá las palabras exactas, señalá cualquier elemento, sumá capturas y videos, y compartilo todo con un link."};
   const KEY = 'comentalo-landing-lang';
