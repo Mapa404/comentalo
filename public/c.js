@@ -49,6 +49,8 @@
     document.title = t('c.notFound') + ' · Comentalo';
   }
 
+  const isPage = location.pathname.split('/').filter(Boolean)[0] === 'p';
+
   async function load() {
     if (!id) {
       error = 'c.err.incomplete';
@@ -56,70 +58,103 @@
     }
     let res;
     try {
-      res = await fetch(`/api/c/${encodeURIComponent(id)}`);
+      res = await fetch(`/api/${isPage ? 'p' : 'c'}/${encodeURIComponent(id)}`);
     } catch (_) {
       error = 'c.err.offline';
       return showError();
     }
     const d = await res.json().catch(() => null);
-    if (!res.ok || !d) {
-      error = 'c.err.gone';
+    if (!res.ok || !d || (isPage && !(d.threads || []).length)) {
+      error = isPage ? 'c.err.goneAll' : 'c.err.gone';
       return showError();
     }
     data = d;
     render();
   }
 
+  // Un hilo: comentario + respuestas, con sus adjuntos
+  function threadHtml(d, ti) {
+    return `<ol class="thread">
+      ${d.comments
+        .map((c, ci) => {
+          const media = (c.images || []).map(safeSrc).filter(Boolean);
+          return `<li class="c">
+            <span class="avatar" aria-hidden="true">${esc(initials(c.author))}</span>
+            <div class="main">
+              <p class="who"><strong>${esc(c.author)}</strong> <span class="time">${when(c.createdAt)}</span></p>
+              ${c.text ? `<p class="text">${esc(c.text)}</p>` : ''}
+              ${
+                media.length
+                  ? `<div class="imgs${media.length > 1 ? ' many' : ''}">${media
+                      .map((src, i) => {
+                        const v = isVideo(src);
+                        const label = t(v ? 'c.video' : 'c.image', { n: i + 1, author: c.author });
+                        const tag = v
+                          ? `<video src="${src}" muted loop autoplay playsinline preload="metadata" aria-label="${esc(label)}"></video><span class="tag">▶ VIDEO</span>`
+                          : `<img src="${src}" alt="${esc(label)}" loading="lazy">${ext(src) === 'gif' ? '<span class="tag">GIF</span>' : ''}`;
+                        return `<button type="button" data-img="${ti}:${ci}:${i}" aria-label="${esc(t('c.view', { kind: t(v ? 'c.kind.video' : 'c.kind.image'), n: i + 1 }))}">${tag}</button>`;
+                      })
+                      .join('')}</div>`
+                  : ''
+              }
+            </div>
+          </li>`;
+        })
+        .join('')}
+    </ol>`;
+  }
+
+  // Qué señala el comentario: la frase citada o el elemento
+  function contextHtml(d) {
+    if (d.quote && d.quote.text) return `<blockquote class="quote">${esc(d.quote.text)}</blockquote>`;
+    if (d.target) return `<p class="target">${esc(t('c.target'))} <strong>${esc(d.target)}</strong></p>`;
+    return '';
+  }
+
   function render() {
     if (error) return showError();
     if (!data) return;
     const d = data;
-    const first = d.comments[0] || {};
-    document.title = t('c.titleFor', { author: first.author || t('c.someone'), where: pretty(d.url) });
-    const openUrl = d.url.split('#')[0] + '#comentalo=' + d.id;
+    const threads = isPage ? d.threads : [d];
+    const openUrl = d.url.split('#')[0] + (isPage ? '#comentalo-p=' : '#comentalo=') + d.id;
+    if (isPage) {
+      document.title = t('c.titleAll', { n: threads.length, where: pretty(d.url) });
+    } else {
+      const first = d.comments[0] || {};
+      document.title = t('c.titleFor', { author: first.author || t('c.someone'), where: pretty(d.url) });
+    }
 
-    card.className = 'card';
+    card.className = 'card' + (isPage ? ' all' : '');
     card.innerHTML = `
       <div class="head">
-        <h1 class="title">${esc(t('c.comment'))} <span class="num">#${d.n}</span>${d.resolved ? `<span class="badge">${esc(t('c.resolved'))}</span>` : ''}</h1>
+        ${
+          isPage
+            ? `<h1 class="title">${esc(t('c.allTitle'))} <span class="num">${threads.length}</span></h1>`
+            : `<h1 class="title">${esc(t('c.comment'))} <span class="num">#${d.n}</span>${d.resolved ? `<span class="badge">${esc(t('c.resolved'))}</span>` : ''}</h1>`
+        }
         <p class="where">${esc(t('c.on'))} <a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(pretty(d.url))}</a></p>
         ${d.title ? `<p class="page-title">${esc(d.title)}</p>` : ''}
       </div>
-      <ol class="thread">
-        ${d.comments
-          .map((c, ci) => {
-            const media = (c.images || []).map(safeSrc).filter(Boolean);
-            return `<li class="c">
-              <span class="avatar" aria-hidden="true">${esc(initials(c.author))}</span>
-              <div class="main">
-                <p class="who"><strong>${esc(c.author)}</strong> <span class="time">${when(c.createdAt)}</span></p>
-                ${c.text ? `<p class="text">${esc(c.text)}</p>` : ''}
-                ${
-                  media.length
-                    ? `<div class="imgs${media.length > 1 ? ' many' : ''}">${media
-                        .map((src, i) => {
-                          const v = isVideo(src);
-                          const label = t(v ? 'c.video' : 'c.image', { n: i + 1, author: c.author });
-                          const tag = v
-                            ? `<video src="${src}" muted loop autoplay playsinline preload="metadata" aria-label="${esc(label)}"></video><span class="tag">▶ VIDEO</span>`
-                            : `<img src="${src}" alt="${esc(label)}" loading="lazy">${ext(src) === 'gif' ? '<span class="tag">GIF</span>' : ''}`;
-                          return `<button type="button" data-img="${ci}:${i}" aria-label="${esc(t('c.view', { kind: t(v ? 'c.kind.video' : 'c.kind.image'), n: i + 1 }))}">${tag}</button>`;
-                        })
-                        .join('')}</div>`
-                    : ''
-                }
-              </div>
-            </li>`;
-          })
-          .join('')}
-      </ol>
+      ${
+        isPage
+          ? threads
+              .map(
+                (th, ti) => `<section class="th" aria-labelledby="th-${ti}">
+                  <h2 class="th-title" id="th-${ti}">${esc(t('c.comment'))} <span class="num">#${th.n}</span>${th.resolved ? `<span class="badge">${esc(t('c.resolved'))}</span>` : ''}</h2>
+                  ${contextHtml(th)}
+                  ${threadHtml(th, ti)}
+                </section>`
+              )
+              .join('')
+          : `${contextHtml(d) ? `<div class="ctx">${contextHtml(d)}</div>` : ''}${threadHtml(d, 0)}`
+      }
       <div class="actions">
         <p class="cta-row left">
           <a class="btn" href="${esc(openUrl)}">${esc(t('c.open'))}</a>
           <button class="btn-ghost" type="button" data-pdf>${PDF_SVG}${esc(t('c.pdf'))}</button>
           <a class="btn-ghost" href="https://chromewebstore.google.com/detail/com%C3%A9ntalo/lmiadokbjehjccfiiojedlibgjmjkica" rel="noopener">${esc(t('c.install'))}</a>
         </p>
-        <p class="hint">${esc(t('c.hint'))}</p>
+        <p class="hint">${esc(t(isPage ? 'c.hintAll' : 'c.hint'))}</p>
       </div>`;
 
     const exported = document.createElement('p');
@@ -128,10 +163,9 @@
     card.appendChild(exported);
     const pdfBtn = card.querySelector('[data-pdf]');
     if (pdfBtn) pdfBtn.addEventListener('click', () => {
-      // Los videos se imprimen en su primer cuadro
       card.querySelectorAll('video').forEach((v) => { try { v.pause(); v.currentTime = 0; } catch (_) {} });
       const prev = document.title;
-      const slug = (d.title || 'comment').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 60);
+      const slug = (d.title || pretty(d.url) || 'comments').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 60);
       document.title = 'Comentalo-' + slug;
       window.print();
       setTimeout(() => { document.title = prev; }, 500);
@@ -139,8 +173,8 @@
 
     card.querySelectorAll('[data-img]').forEach((b) =>
       b.addEventListener('click', () => {
-        const [ci, i] = b.dataset.img.split(':').map(Number);
-        const media = (d.comments[ci].images || []).map(safeSrc).filter(Boolean);
+        const [ti, ci, i] = b.dataset.img.split(':').map(Number);
+        const media = (threads[ti].comments[ci].images || []).map(safeSrc).filter(Boolean);
         openLightbox(media[i], b);
       })
     );

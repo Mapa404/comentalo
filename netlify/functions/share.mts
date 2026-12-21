@@ -7,6 +7,9 @@ import type { Config, Context } from "@netlify/functions"
 //  DELETE /api/c/:id        deja de compartir (requiere el token de quien lo compartió)
 //  POST   /api/media        sube un adjunto (imagen, GIF o video corto) y devuelve su ruta
 //  GET    /api/media/:file  devuelve el adjunto
+//  POST   /api/page         comparte todos los comentarios de una página (lista de comentarios ya compartidos)
+//  GET    /api/p/:pid       devuelve la página con todos sus comentarios
+//  DELETE /api/p/:pid       deja de compartir la página (requiere el token)
 
 const store = () => getStore({ name: "shared-comments", consistency: "strong" })
 
@@ -121,11 +124,14 @@ function cleanThread(t: any) {
     createdAt: num(c?.createdAt) || Date.now(),
   }))
   if (!comments.some((c: any) => c.text || c.images.length)) return null
+  const q = t.quote && typeof t.quote === "object" ? t.quote : null
   return {
     n: Math.max(1, Math.floor(num(t.n)) || 1),
     url,
     title: str(t.title, 300),
     resolved: !!t.resolved,
+    ...(q && str(q.text, 1000) ? { quote: { text: str(q.text, 1000), selector: str(q.selector, 2000) } } : {}),
+    ...(str(t.target, 120) ? { target: str(t.target, 120) } : {}),
     pin: {
       selector: str(t.selector, 2000),
       xPct: num(t.xPct),
@@ -190,7 +196,62 @@ async function handleComment(req: Request, id: string) {
   return json(pub)
 }
 
+const ID_RE = /^[a-z0-9]{6,20}$/
+const MAX_PAGE_ITEMS = 200
+
+async function handlePageShare(req: Request) {
+  let body: any
+  try { body = await req.json() } catch { return json({ error: "No válido." }, 400) }
+  let url: string
+  try {
+    const u = new URL(str(body?.url, 2000))
+    if (u.protocol !== "http:" && u.protocol !== "https:") throw new Error()
+    url = u.href
+  } catch { return json({ error: "La dirección de la página no es válida." }, 400) }
+  const items = Array.isArray(body?.items) ? [...new Set(body.items.filter((x: unknown) => typeof x === "string" && ID_RE.test(x)))].slice(0, MAX_PAGE_ITEMS) : []
+  if (!items.length) return json({ error: "No hay comentarios para compartir." }, 400)
+  const page = { url, title: str(body?.title, 300), items }
+  const s = store()
+  if (typeof body.id === "string" && ID_RE.test(body.id) && typeof body.token === "string") {
+    const prev: any = await s.get(`p/${body.id}`, { type: "json" })
+    if (prev && prev.tokenHash === (await sha256(body.token))) {
+      await s.setJSON(`p/${body.id}`, { ...prev, ...page, updatedAt: Date.now() })
+      return json({ id: body.id, token: body.token })
+    }
+  }
+  for (let i = 0; i < 5; i++) {
+    const id = randomId(10)
+    const token = randomId(32)
+    const { modified } = await s.setJSON(`p/${id}`, { id, ...page, tokenHash: await sha256(token), sharedAt: Date.now(), updatedAt: Date.now() }, { onlyIfNew: true })
+    if (modified) return json({ id, token }, 201)
+  }
+  return json({ error: "No se pudo generar el link. Probá de nuevo." }, 500)
+}
+
+async function handlePage(req: Request, id: string) {
+  if (!ID_RE.test(id)) return json({ error: "Link inválido." }, 404)
+  const s = store()
+  const data: any = await s.get(`p/${id}`, { type: "json" })
+  if (!data) return json({ error: "Estos comentarios ya no están compartidos." }, 404)
+  if (req.method === "DELETE") {
+    const token = req.headers.get("x-comentalo-token") || ""
+    if (data.tokenHash !== (await sha256(token))) return json({ error: "No autorizado." }, 403)
+    await s.delete(`p/${id}`)
+    return json({ ok: true })
+  }
+  const threads = (await Promise.all((data.items || []).map((cid: string) => s.get(`c/${cid}`, { type: "json" }).catch(() => null))))
+    .filter(Boolean)
+    .map(({ tokenHash, ...pub }: any) => pub)
+    .sort((a: any, b: any) => a.n - b.n)
+  const { tokenHash, items, ...pub } = data
+  return json({ ...pub, threads })
+}
+
 export default async (req: Request, context: Context) => {
+  if (context.params.pid) return handlePage(req, context.params.pid)
+  if (new URL(req.url).pathname === "/api/page") {
+    return req.method === "POST" ? handlePageShare(req) : json({ error: "Método no permitido." }, 405)
+  }
   if (context.params.file) return handleMedia(req, context.params.file)
   if (new URL(req.url).pathname === "/api/media") {
     return req.method === "POST" ? handleUpload(req) : json({ error: "Método no permitido." }, 405)
@@ -201,6 +262,6 @@ export default async (req: Request, context: Context) => {
 }
 
 export const config: Config = {
-  path: ["/api/share", "/api/c/:id", "/api/media", "/api/media/:file"],
+  path: ["/api/share", "/api/c/:id", "/api/media", "/api/media/:file", "/api/page", "/api/p/:pid"],
   method: ["GET", "POST", "DELETE"],
 }

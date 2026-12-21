@@ -38,6 +38,12 @@
     LANG = s0.lang === 'es' ? 'es' : 'en';
   } catch (_) {}
   const EN = {
+    'Compartir todos': 'Share all',
+    'Compartir todos los comentarios de esta página': 'Share all comments on this page',
+    'Compartiendo {n} comentarios…': 'Sharing {n} comments…',
+    'Link copiado · Cualquiera con el link puede ver todos los comentarios de esta página': 'Link copied · Anyone with the link can see every comment on this page',
+    'Estos comentarios ya no están compartidos.': 'These comments are no longer shared.',
+    'No hay comentarios para compartir en esta página.': 'There are no comments to share on this page.',
     "Título": "Heading",
     "Párrafo": "Paragraph",
     "Link": "Link",
@@ -556,7 +562,11 @@
     .row .snippet { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; word-wrap: break-word; }
     .row .sub { font-size: 11px; color: #8f8f8f; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .grp { display: flex; flex-direction: column; padding: 12px 16px 6px; background: #fafafa; border-bottom: 1px solid #f0f0f0; }
-    .grp-title { font-size: 11px; font-weight: 600; color: #5c5c5c; text-transform: uppercase; letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .grp-title { font-size: 11px; font-weight: 600; color: #5c5c5c; text-transform: uppercase; letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
+    .grp-share { all: unset; margin-left: auto; display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; color: ${ACCENT}; background: rgba(13,153,255,.08); cursor: pointer; }
+    .grp-share:hover { background: rgba(13,153,255,.16); }
+    .grp-share:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 1px; }
+    .grp-share svg { width: 12px; height: 12px; }
     .grp-url { font-size: 11px; color: #8f8f8f; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
     a.grp-url { color: ${ACCENT}; }
     a.grp-url:hover { text-decoration: underline; }
@@ -1019,7 +1029,7 @@
       total += items.length;
       const short = prettyUrl(p.url);
       html += `<div class="grp">
-        <span class="grp-title">${p.here ? L('Esta página') : esc(p.title || short)}</span>
+        <span class="grp-title">${p.here ? L('Esta página') : esc(p.title || short)}${p.here && !DEMO && state.threads.length ? `<button type="button" class="grp-share" data-share-page title="${L('Compartir todos los comentarios de esta página')}">${LINK_SVG}${L('Compartir todos')}</button>` : ''}</span>
         ${p.here ? `<span class="grp-url">${esc(short)}</span>` : `<a class="grp-url" href="${esc(p.url)}" target="_blank" rel="noopener" title="${L('Abrir {u}', { u: esc(p.url) })}">${esc(short)}</a>`}
       </div>`;
       html += items
@@ -1045,6 +1055,8 @@
       return;
     }
     pList.innerHTML = html;
+    const sp = pList.querySelector('[data-share-page]');
+    if (sp) sp.addEventListener('click', (e) => { e.stopPropagation(); sharePage(); });
     pList.querySelectorAll('.row').forEach((row) =>
       row.addEventListener('click', async () => {
         if (row.dataset.key === pageKey) return focusThread(row.dataset.id);
@@ -1416,6 +1428,8 @@
         pageX: t.pageX,
         pageY: t.pageY,
         resolved: !!t.resolved,
+        ...(t.quote && t.quote.text ? { quote: { text: t.quote.text, selector: t.quote.selector || '' } } : {}),
+        ...(t.targetLabel ? { target: t.targetLabel } : {}),
         comments,
       },
       ...(t.share ? { id: t.share.id, token: t.share.token } : {}),
@@ -1470,6 +1484,42 @@
     }
   }
 
+  // Compartir todos los comentarios de esta página con un solo link
+  const PSHARE_KEY = 'pshare:' + pageKey;
+  async function sharePage() {
+    const list = state.threads.filter((t) => t.comments && t.comments.length);
+    if (!list.length) return showToast(L('No hay comentarios para compartir en esta página.'), 2500);
+    if (!(await confirmFirstShare())) return;
+    showToast(L('Compartiendo {n} comentarios…', { n: list.length }));
+    try {
+      const ids = [];
+      for (const t of list) {
+        await pushShare(t);
+        ids.push(t.share.id);
+      }
+      let prev = null;
+      try { prev = (await chrome.storage.local.get(PSHARE_KEY))[PSHARE_KEY] || null; } catch (_) {}
+      const res = await api('POST', '/api/page', {
+        url: location.origin + location.pathname,
+        title: document.title,
+        items: ids,
+        ...(prev ? { id: prev.id, token: prev.token } : {}),
+      });
+      if (res.status >= 400 || !res.data || !res.data.id) throw new Error((res.data && res.data.error) || L('No se pudo compartir. Probá de nuevo.'));
+      try { await chrome.storage.local.set({ [PSHARE_KEY]: { id: res.data.id, token: res.data.token, at: Date.now() } }); } catch (_) {}
+      const link = `${SHARE_BASE}/p/${res.data.id}`;
+      try {
+        await navigator.clipboard.writeText(link);
+        showToast(L('Link copiado · Cualquiera con el link puede ver todos los comentarios de esta página'), 3500);
+      } catch (_) {
+        showToast(`Link: ${esc(link)}`, 8000);
+      }
+      render();
+    } catch (err) {
+      showToast(esc(err.message), 4000);
+    }
+  }
+
   // Mantiene actualizado el link cuando respondés, editás o resolvés
   const syncTimers = {};
   function syncShare(t) {
@@ -1494,7 +1544,53 @@
   }
 
   // Abrir un comentario compartido: https://pagina#comentalo=<id>
+  // o todos los de una página: https://pagina#comentalo-p=<id>
+  function remoteThread(d, id) {
+    return {
+      id: 'remote-' + id,
+      remoteId: id,
+      remote: true,
+      n: d.n,
+      url: d.url,
+      resolved: !!d.resolved,
+      selector: d.pin && d.pin.selector,
+      xPct: (d.pin && d.pin.xPct) || 0,
+      yPct: (d.pin && d.pin.yPct) || 0,
+      pageX: (d.pin && d.pin.pageX) || 0,
+      pageY: (d.pin && d.pin.pageY) || 0,
+      ...(d.quote && d.quote.text ? { quote: { text: d.quote.text, selector: d.quote.selector || '' } } : {}),
+      ...(d.target ? { targetLabel: d.target } : {}),
+      createdAt: d.sharedAt || Date.now(),
+      comments: d.comments.map((c, i) => ({
+        id: `r${i}`,
+        ...c,
+        images: (c.images || []).map((src) => (src.startsWith('/api/media/') ? SHARE_BASE + src : src)),
+      })),
+    };
+  }
+
   async function checkSharedHash() {
+    const pm = location.hash.match(/comentalo-p=([a-z0-9]{6,20})/);
+    if (pm) {
+      try {
+        const res = await api('GET', `/api/p/${pm[1]}`);
+        if (res.status >= 400 || !res.data) throw new Error((res.data && res.data.error) || L('Estos comentarios ya no están compartidos.'));
+        const mineIds = new Set(state.threads.filter((t) => t.share).map((t) => t.share.id));
+        let first = null;
+        for (const d of res.data.threads || []) {
+          if (mineIds.has(d.id) || state.remote.some((t) => t.remoteId === d.id)) continue;
+          const t = remoteThread(d, d.id);
+          state.remote.push(t);
+          if (!first) first = t;
+        }
+        if (!state.mode) setMode(true);
+        render();
+        if (first) focusThread(first.id);
+      } catch (err) {
+        showToast(esc(err.message), 4000);
+      }
+      return;
+    }
     const m = location.hash.match(/comentalo=([a-z0-9]{6,20})/);
     if (!m) return;
     const id = m[1];
@@ -1505,26 +1601,7 @@
     try {
       const res = await api('GET', `/api/c/${id}`);
       if (res.status >= 400 || !res.data) throw new Error((res.data && res.data.error) || L('Este comentario ya no está compartido.'));
-      const d = res.data;
-      const t = {
-        id: 'remote-' + id,
-        remoteId: id,
-        remote: true,
-        n: d.n,
-        url: d.url,
-        resolved: !!d.resolved,
-        selector: d.pin && d.pin.selector,
-        xPct: (d.pin && d.pin.xPct) || 0,
-        yPct: (d.pin && d.pin.yPct) || 0,
-        pageX: (d.pin && d.pin.pageX) || 0,
-        pageY: (d.pin && d.pin.pageY) || 0,
-        createdAt: d.sharedAt || Date.now(),
-        comments: d.comments.map((c, i) => ({
-          id: `r${i}`,
-          ...c,
-          images: (c.images || []).map((src) => (src.startsWith('/api/media/') ? SHARE_BASE + src : src)),
-        })),
-      };
+      const t = remoteThread(res.data, id);
       state.remote.push(t);
       focusThread(t.id);
     } catch (err) {
@@ -2831,7 +2908,7 @@
       }
     };
     if (state.visible) {
-      const list = state.threads.filter((t) => t.quote && (state.showResolved || !t.resolved));
+      const list = [...state.threads, ...state.remote].filter((t) => t.quote && (state.showResolved || !t.resolved));
       for (const t of list) {
         const rg = quoteRange(t.id, t.quote);
         if (!rg) continue;

@@ -42,3 +42,8 @@
   to = "https://chromewebstore.google.com/detail/com%C3%A9ntalo/lmiadokbjehjccfiiojedlibgjmjkica"
   status = 302
   force = true
+
+[[redirects]]
+  from = "/p/*"
+  to = "/c.html"
+  status = 200

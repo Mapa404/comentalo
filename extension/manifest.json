@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Coméntalo",
-  "version": "2.7.3",
+  "version": "2.8.0",
   "default_locale": "en",
   "description": "__MSG_desc__",
   "permissions": [
