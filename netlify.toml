@@ -22,10 +22,23 @@
 
 [[redirects]]
   from = "/install"
-  to = "/instalar.html"
-  status = 200
+  to = "https://chromewebstore.google.com/detail/com%C3%A9ntalo/lmiadokbjehjccfiiojedlibgjmjkica"
+  status = 302
+  force = true
 
 [[redirects]]
   from = "/privacy"
   to = "/privacidad.html"
   status = 200
+
+[[redirects]]
+  from = "/instalar"
+  to = "https://chromewebstore.google.com/detail/com%C3%A9ntalo/lmiadokbjehjccfiiojedlibgjmjkica"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/instalar.html"
+  to = "https://chromewebstore.google.com/detail/com%C3%A9ntalo/lmiadokbjehjccfiiojedlibgjmjkica"
+  status = 302
+  force = true

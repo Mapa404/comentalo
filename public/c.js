@@ -116,7 +116,7 @@
       <div class="actions">
         <p class="cta-row left">
           <a class="btn" href="${esc(openUrl)}">${esc(t('c.open'))}</a>
-          <a class="btn-ghost" href="/instalar">${esc(t('c.install'))}</a>
+          <a class="btn-ghost" href="https://chromewebstore.google.com/detail/com%C3%A9ntalo/lmiadokbjehjccfiiojedlibgjmjkica" rel="noopener">${esc(t('c.install'))}</a>
         </p>
         <p class="hint">${esc(t('c.hint'))}</p>
       </div>`;

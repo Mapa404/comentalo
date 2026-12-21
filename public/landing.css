@@ -259,3 +259,7 @@ body.landing { -webkit-text-size-adjust: 100%; line-height: 1.5; }
   .wl-row input { flex: none; width: 100%; }
   .btn-dark { width: 100%; }
 }
+
+/* El “+” de los pines, dibujado y centrado exacto (sin depender de la tipografía) */
+.pin-inline, .mini-pin { font-size: 0 !important; color: transparent; background-image: linear-gradient(#fff, #fff), linear-gradient(#fff, #fff); background-size: 12px 2px, 2px 12px; background-position: center; background-repeat: no-repeat; }
+.mini-pin { background-size: 10px 2px, 2px 10px; }

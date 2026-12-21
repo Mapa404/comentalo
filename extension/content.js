@@ -306,7 +306,7 @@
     .pin.active { box-shadow: 0 0 0 3px rgba(13,153,255,.35), 0 2px 10px rgba(0,0,0,.25); }
     .pin.resolved { background: #b3b3b3; }
     .pin.draft { color: transparent; }
-    .pin.draft.plus { color: #fff; font-size: 19px; font-weight: 500; line-height: 27px; }
+    .pin.draft.plus { font-size: 0; color: transparent; background-image: linear-gradient(#fff, #fff), linear-gradient(#fff, #fff); background-size: 12px 2px, 2px 12px; background-position: center; background-repeat: no-repeat; }
     .pin.remote { background: #7B61FF; }
     .chip { display: inline-block; font-size: 11px; font-weight: 600; color: #0A6FC0; background: #E8F3FF; border-radius: 999px; padding: 1px 8px; margin-left: 4px; vertical-align: 1px; }
     .chip.remote { color: #5B3FD9; background: #EFEBFF; }
