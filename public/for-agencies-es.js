@@ -74,8 +74,6 @@ window.LANDING_ES = {
   "for-agencies_nav_pricing": "Precios",
   "for-agencies_nav_cta": "Agregar a Chrome",
   "for-agencies_foot_by": "Diseñado con amor desde Buenos Aires 🇦🇷 por <a href=\"https://mapabianchi.online\" rel=\"author\">Mapa Bianchi</a> y Rebeca 🦮",
-  "for-agencies_foot_clients": "Para clientes",
-  "for-agencies_foot_agencies": "Para agencias",
   "for-agencies_foot_install": "Instalar",
   "for-agencies_foot_privacy": "Privacidad"
 };

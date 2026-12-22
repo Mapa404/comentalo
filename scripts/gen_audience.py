@@ -92,8 +92,6 @@ def build(slug, meta, sections_fn):
 <a aria-label="Coméntalo, home" class="brand" href="/">{LOGO.format(s=22)} Coméntalo</a>
 {p.t("foot_by", 'Designed with love from Buenos Aires 🇦🇷 by <a href="https://mapabianchi.online" rel="author">Mapa Bianchi</a> and Rebeca 🦮', 'Diseñado con amor desde Buenos Aires 🇦🇷 por <a href="https://mapabianchi.online" rel="author">Mapa Bianchi</a> y Rebeca 🦮', "p")}
 <nav aria-label="Footer">
-{p.t("foot_clients", "For clients", "Para clientes", "a", 'href="/for-clients"')}
-{p.t("foot_agencies", "For agencies", "Para agencias", "a", 'href="/for-agencies"')}
 {p.t("foot_install", "Install", "Instalar", "a", f'data-instalar="{slug}-pie" href="{store(slug + "-pie")}" rel="noopener"')}
 {p.t("foot_privacy", "Privacy", "Privacidad", "a", 'href="/privacy"')}
 </nav>
