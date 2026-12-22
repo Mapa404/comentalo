@@ -356,3 +356,6 @@ body.landing { -webkit-text-size-adjust: 100%; line-height: 1.5; }
 .chip-cafe { min-height: 0; padding: 6px 12px; gap: 6px; border-radius: 8px; font-size: 13px; box-shadow: inset 0 0 0 1px var(--line); }
 .chip-cafe svg { width: 14px; height: 14px; }
 .chip-cafe:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+/* Mismo formato que la etiqueta "Extensión gratis" */
+.hero-top .chip-cafe { padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--line); box-shadow: none; font-size: 13px; font-weight: 600; line-height: inherit; color: var(--muted) !important; }
+.hero-top .chip-cafe:hover { background: #fff; color: var(--ink) !important; border-color: #d6d4cf; }
