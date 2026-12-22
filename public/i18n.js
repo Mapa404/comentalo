@@ -9,7 +9,7 @@
       'cta.install': 'Instalar la extensión',
       'cta.how': 'Cómo funciona',
 
-      'home.title': 'Comentalo · Comentarios en cualquier web',
+      'home.title': 'Coméntalo · Comentarios en cualquier web',
       'home.desc': 'Extensión de Chrome para dejar comentarios, capturas, GIF y videos sobre cualquier página web, y compartirlos con un link.',
       'home.h1': 'Comentarios en cualquier web',
       'home.lead': 'Una extensión de Chrome para dejar notas sobre cualquier página, con capturas, GIF y videos, y compartirlas con un link.',
@@ -34,18 +34,18 @@
       'home.m4.t': 'Tus archivos',
       'home.m4.d': 'Pegá un screenshot con <kbd>⌘</kbd> + <kbd>V</kbd> o arrastrá imágenes y videos que ya tengas.',
 
-      'privacy.title': 'Política de privacidad · Comentalo',
-      'privacy.desc': 'Qué datos usa Comentalo: tus comentarios quedan en tu navegador y solo se suben los que compartís con un link.',
+      'privacy.title': 'Política de privacidad · Coméntalo',
+      'privacy.desc': 'Qué datos usa Coméntalo: tus comentarios quedan en tu navegador y solo se suben los que compartís con un link.',
       'privacy.h1': 'Política de privacidad',
       'privacy.updated': 'Última actualización: 21 de diciembre de 2026',
-      'privacy.lead': 'Comentalo es una extensión de Chrome para dejar comentarios sobre páginas web. Está hecha para que tus notas sean tuyas: no hay cuentas ni publicidad, y la extensión no te sigue.',
+      'privacy.lead': 'Coméntalo es una extensión de Chrome para dejar comentarios sobre páginas web. Está hecha para que tus notas sean tuyas: no hay cuentas ni publicidad, y la extensión no te sigue.',
       'privacy.h.local': 'Lo que queda en tu navegador',
       'privacy.local': 'Tus comentarios, respuestas, capturas, GIF, videos, tu nombre y la dirección de cada página donde comentaste se guardan solo en tu navegador (<code>chrome.storage.local</code>). No salen de tu computadora salvo que vos compartas un comentario. Si desinstalás la extensión, Chrome borra esos datos.',
       'privacy.h.share': 'Lo que se sube cuando compartís',
       'privacy.share': 'Cuando tocás «Copiar link» en un comentario, se sube a <code>comentalo.app</code> solo ese hilo (o, con «Compartir todos», los comentarios de esa página): el texto de los mensajes, los nombres de quienes escribieron, la dirección y el título de la página, el estado y el tipo, sus adjuntos y los datos del dispositivo que se guardan con cada comentario: sistema operativo, navegador y versión, tamaño de la ventana, y tamaño y densidad de la pantalla. No se junta ningún otro dato de tu dispositivo. Cualquiera que tenga el link puede verlo. La primera vez que compartís, la extensión te pide confirmación.',
       'privacy.h.delete': 'Cómo borrarlo',
       'privacy.delete': 'Desde el menú del comentario, «Dejar de compartir» borra del servidor el hilo y sus adjuntos, y el link deja de funcionar. Solo puede hacerlo quien lo compartió.',
-      'privacy.h.no': 'Lo que Comentalo no hace',
+      'privacy.h.no': 'Lo que Coméntalo no hace',
       'privacy.no': '<ul><li>No lee ni guarda el contenido de las páginas que visitás.</li><li>La extensión no usa analítica ni cookies de seguimiento, y no hay publicidad.</li><li>No vende tus datos ni le pasa tus comentarios a nadie.</li><li>No pide cuentas ni contraseñas.</li></ul>',
       'privacy.h.site': 'Las estadísticas de este sitio',
       'privacy.site': '<p>Para saber qué partes de este sitio funcionan, usamos Google Analytics en la portada, en esta página y en la de «página no encontrada». Cuenta las visitas, a qué secciones llega la gente y los clics en los botones principales, con ubicación aproximada y tipo de dispositivo. Puede usar cookies, salvo en el Espacio Económico Europeo, el Reino Unido y Suiza, donde funciona sin ellas. No lo usamos para publicidad ni le mandamos tus comentarios o tu mail.</p><p>La extensión y las páginas de comentarios compartidos no tienen analítica. Podés bloquear Google Analytics en cualquier sitio con el <a href="https://tools.google.com/dlpage/gaoptout" rel="noopener">complemento de inhabilitación de Google</a>.</p>',
@@ -54,11 +54,11 @@
       'privacy.h.contact': 'Contacto',
       'privacy.contact': 'Si tenés dudas o querés que borremos algo, escribí a <a href="mailto:mapabianchi@gmail.com">mapabianchi@gmail.com</a>.',
       'footer.privacy': 'Privacidad',
-      'install.title': 'Instalá Comentalo · Extensión de Chrome',
-      'install.desc': 'Cómo instalar Comentalo en Chrome en un minuto: descargá el archivo, activá el modo de desarrollador y cargá la carpeta.',
-      'install.h1': 'Instalá Comentalo',
+      'install.title': 'Instalá Coméntalo · Extensión de Chrome',
+      'install.desc': 'Cómo instalar Coméntalo en Chrome en un minuto: descargá el archivo, activá el modo de desarrollador y cargá la carpeta.',
+      'install.h1': 'Instalá Coméntalo',
       'install.lead': 'Todavía no está en la Chrome Web Store, así que se instala a mano. Tarda un minuto.',
-      'install.download': 'Descargar Comentalo',
+      'install.download': 'Descargar Coméntalo',
       'install.version': 'Versión 2.7 · archivo ZIP',
       'install.steps': 'Pasos',
       'install.1': 'Descomprimí el archivo que descargaste. Queda una carpeta llamada <strong>comentalo</strong>.',
@@ -70,11 +70,11 @@
       'install.4': 'Tocá <strong>Cargar descomprimida</strong> y elegí la carpeta <strong>comentalo</strong>.',
       'install.5': 'Listo. Entrá a cualquier web y apretá <kbd>⌥ Option</kbd> + <kbd>C</kbd> para comentar.',
       'install.update.h': '¿Ya la tenías instalada?',
-      'install.update.d': 'Para actualizarla, reemplazá la carpeta por la nueva y tocá el ícono de recargar en Comentalo, dentro de chrome://extensions. Tus comentarios se mantienen. No la elimines: si la quitás de Chrome, se borran los comentarios guardados.',
+      'install.update.d': 'Para actualizarla, reemplazá la carpeta por la nueva y tocá el ícono de recargar en Coméntalo, dentro de chrome://extensions. Tus comentarios se mantienen. No la elimines: si la quitás de Chrome, se borran los comentarios guardados.',
 
-      'c.title': 'Comentario compartido · Comentalo',
-      'c.titleFor': '{author} comentó en {where} · Comentalo',
-      'c.desc': 'Un comentario sobre una página web, compartido con Comentalo.',
+      'c.title': 'Comentario compartido · Coméntalo',
+      'c.titleFor': '{author} comentó en {where} · Coméntalo',
+      'c.desc': 'Un comentario sobre una página web, compartido con Coméntalo.',
       'c.loading': 'Cargando comentario…',
       'c.comment': 'Comentario',
       'c.resolved': 'Resuelto',
@@ -108,12 +108,12 @@
       'c.type.copy': 'Texto',
       'c.type.idea': 'Idea',
       'c.allTitle': 'Comentarios',
-      'c.titleAll': '{n} comentarios en {where} · Comentalo',
-      'c.hintAll': 'Con la extensión Comentalo en Chrome, vas a ver todos estos comentarios marcados sobre la web.',
+      'c.titleAll': '{n} comentarios en {where} · Coméntalo',
+      'c.hintAll': 'Con la extensión Coméntalo en Chrome, vas a ver todos estos comentarios marcados sobre la web.',
       'c.err.goneAll': 'Puede que quien los compartió los haya dejado de compartir.',
       'c.target': 'Sobre',
       'c.exported': 'Exportado el {date} desde {url}',
-      'c.hint': 'Con la extensión Comentalo en Chrome, vas a ver el comentario marcado sobre la web.',
+      'c.hint': 'Con la extensión Coméntalo en Chrome, vas a ver el comentario marcado sobre la web.',
       'c.install': 'Instalar la extensión',
       'c.notFound': 'No encontramos este comentario',
       'c.err.incomplete': 'El link está incompleto.',
@@ -132,7 +132,7 @@
       'c.min': 'hace {n} min',
       'c.hours': 'hace {n} h',
 
-      '404.title': 'Página no encontrada · Comentalo',
+      '404.title': 'Página no encontrada · Coméntalo',
       '404.desc': 'Esta página no existe.',
       '404.h1': 'Esta página no existe',
       '404.d': 'Puede que el link esté mal copiado.',
@@ -278,11 +278,16 @@
   };
 
   const KEY = 'comentalo-lang';
-  let lang = null;
-  try {
-    lang = localStorage.getItem(KEY);
-  } catch (_) {}
-  lang = 'en'; // el sitio está en inglés
+  const KEYS = [KEY, 'comentalo-landing-lang'];
+  // Idioma: el que eligió la persona; si no eligió, el del navegador; si no, inglés.
+  const pick = () => {
+    try {
+      for (const k of KEYS) { const v = localStorage.getItem(k); if (v === 'es' || v === 'en') return v; }
+    } catch (_) {}
+    const langs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']);
+    return String(langs[0] || 'en').toLowerCase().startsWith('es') ? 'es' : 'en';
+  };
+  let lang = pick();
 
   const listeners = [];
   const t = (key, vars) => {
@@ -293,7 +298,7 @@
 
   function apply() {
     const html = document.documentElement;
-    html.lang = 'en';
+    html.lang = lang === 'es' ? 'es-AR' : 'en';
     const page = document.body.dataset.page;
     if (page) {
       document.title = t(`${page}.title`);
@@ -316,7 +321,7 @@
     if (next === lang) return;
     lang = next;
     try {
-      localStorage.setItem(KEY, lang);
+      KEYS.forEach((k) => localStorage.setItem(k, lang));
     } catch (_) {}
     apply();
   }

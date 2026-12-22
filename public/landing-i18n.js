@@ -121,7 +121,13 @@
   const HEAD_EN = { title: document.title, desc: meta ? meta.content : '' };
   const ARIA = { en: { brand: 'Coméntalo, home', main: 'Main', lang: 'Language' }, es: { brand: 'Coméntalo, inicio', main: 'Principal', lang: 'Idioma' } };
   let current = 'en';
-  const get = () => { try { return localStorage.getItem(KEY) === 'es' ? 'es' : 'en'; } catch (_) { return 'en'; } };
+  // Idioma: el que eligió la persona; si no eligió, el del navegador; si no, inglés.
+  const KEYS = [KEY, 'comentalo-lang'];
+  const get = () => {
+    try { for (const k of KEYS) { const v = localStorage.getItem(k); if (v === 'es' || v === 'en') return v; } } catch (_) {}
+    const langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en'];
+    return String(langs[0] || 'en').toLowerCase().startsWith('es') ? 'es' : 'en';
+  };
   function apply(lang) {
     current = lang;
     els.forEach((el) => { el.innerHTML = lang === 'es' && ES[el.dataset.i18n] != null ? ES[el.dataset.i18n] : EN.get(el); });
@@ -139,7 +145,7 @@
     document.querySelectorAll('.lang [data-lang]').forEach((b) => b.addEventListener('click', () => {
       const lang = b.dataset.lang;
       if (lang === current) return;
-      try { localStorage.setItem(KEY, lang); } catch (_) {}
+      try { KEYS.forEach((k) => localStorage.setItem(k, lang)); } catch (_) {}
       // La demo toma el idioma al cargarse: si ya está andando, se recarga en el mismo lugar
       if (window.comentaloDemo && window.comentaloDemo.loaded && window.comentaloDemo.loaded()) {
         try { sessionStorage.setItem('comentalo-scroll', String(window.scrollY)); } catch (_) {}
