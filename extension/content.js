@@ -48,7 +48,7 @@
     'Cambio': 'Change',
     'Texto ': 'Copy',
     'Idea': 'Idea',
-    'Siguiente pendiente': 'Next open comment',
+    'Siguiente comentario': 'Next comment',
     'No hay otros comentarios pendientes en esta página.': 'No other open comments on this page.',
     'Exportar CSV': 'Export CSV',
     'Exportar los comentarios de esta página en CSV': 'Export this page’s comments as CSV',
@@ -494,6 +494,10 @@
     .head { display: flex; align-items: center; gap: 2px; padding: 10px 10px 10px 18px; border-bottom: 1px solid #ececec; }
     .head .title { flex: 1; font-weight: 600; font-size: 14px; color: #1e1e1e; margin-right: 6px; }
     .head .title small { font-weight: 400; color: #8f8f8f; font-size: 12px; }
+    .icon.tip { position: relative; }
+    .icon.tip::after { content: attr(data-tip); position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); padding: 5px 8px; border-radius: 6px; background: #1e1e1e; color: #fff; font-size: 12px; font-weight: 500; line-height: 1.3; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .12s; z-index: 5; }
+    .icon.tip:hover::after, .icon.tip:focus-visible::after, .icon.tip.tip-on::after { opacity: 1; transition-delay: .25s; }
+    @media (prefers-reduced-motion: reduce) { .icon.tip::after { transition: none; } }
     .icon { all: unset; cursor: pointer; width: 30px; height: 30px; border-radius: 6px; display: grid; place-items: center; color: #1e1e1e; }
     .icon svg { width: 18px; height: 18px; }
     .icon:hover { background: #f2f2f2; }
@@ -1285,7 +1289,7 @@
           <span class="en">${L('en')}</span>
           <a href="${esc(threadUrl(t))}" target="_blank" rel="noopener" title="${L('Abrir {u} en una pestaña nueva', { u: esc(threadUrl(t)) })}">${esc(prettyUrl(threadUrl(t)))}</a>
         </span>
-        ${t.remote ? '' : `<button class="icon" data-act="next" title="${L('Siguiente pendiente')}" aria-label="${L('Siguiente pendiente')}">${NEXT_SVG}</button>`}
+        ${t.remote ? '' : `<button class="icon tip${Date.now() < tipUntil ? ' tip-on' : ''}" data-act="next" data-tip="${L('Siguiente comentario')}" aria-label="${L('Siguiente comentario')}">${NEXT_SVG}</button>`}
         <button class="icon" data-menu="thread" title="${L('Más opciones')}" aria-label="${L('Más opciones')}" aria-haspopup="menu" aria-expanded="false">${DOTS_SVG}</button>
         ${t.remote ? '' : `<button class="icon" data-act="resolve" title="${t.resolved ? L('Reabrir') : L('Marcar como resuelto')}" aria-label="${t.resolved ? L('Reabrir') : L('Marcar como resuelto')}">${t.resolved ? REOPEN_SVG : CHECK_SVG}</button>`}
         <button class="icon" data-act="close" title="${L('Cerrar')}" aria-label="${L('Cerrar')}">${CLOSE_SVG}</button>
@@ -1360,6 +1364,18 @@
       })
     );
     const nextBtn = pop.querySelector('[data-act="next"]');
+    // La primera vez, el tooltip aparece solo unos segundos
+    if (nextBtn && !nextTipShown && state.threads.length > 1) {
+      nextTipShown = true;
+      chrome.storage.local.get('settings').then(({ settings = {} }) => {
+        if (settings.nextTipSeen) return;
+        chrome.storage.local.set({ settings: { ...settings, nextTipSeen: true } }).catch(() => {});
+        tipUntil = Date.now() + 4000;
+        const b = root.querySelector('.pop [data-act="next"]');
+        if (b) b.classList.add('tip-on');
+        setTimeout(() => root.querySelectorAll('.tip-on').forEach((x) => x.classList.remove('tip-on')), 4000);
+      }).catch(() => {});
+    }
     if (nextBtn) nextBtn.addEventListener('click', () => {
       const nx = nextPending(t.id);
       if (!nx) return showToast(L('No hay otros comentarios pendientes en esta página.'), 2500);
@@ -1569,6 +1585,8 @@
 
   // ---------- Datos del dispositivo de cada comentario ----------
   let envCache = null;
+  let nextTipShown = false;
+  let tipUntil = 0;
   function detectEnv() {
     if (envCache) return envCache;
     const ua = navigator.userAgent || '';
