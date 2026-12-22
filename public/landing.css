@@ -365,3 +365,16 @@ body.landing { -webkit-text-size-adjust: 100%; line-height: 1.5; }
 .art-gif { padding: 0; background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
 .art-gif picture, .art-gif img { display: block; width: 100%; height: 100%; }
 .art-gif img { object-fit: cover; object-position: center top; }
+
+/* Cafecito: hover cálido */
+.btn-cafe, .hero-top .chip-cafe { transition: background-color .2s ease, border-color .2s ease, color .2s ease, box-shadow .2s ease, transform .2s ease; }
+.btn-cafe svg { transition: transform .3s cubic-bezier(.34, 1.56, .64, 1); transform-origin: 50% 80%; }
+.btn-cafe:hover, .hero-top .chip-cafe:hover { background: #FFF6EA; color: #5C3A17 !important; transform: translateY(-1px); }
+.btn-cafe:hover { box-shadow: inset 0 0 0 1px #EBCFA8, 0 4px 12px rgba(138, 90, 43, .14); }
+.hero-top .chip-cafe:hover { border-color: #EBCFA8; box-shadow: 0 4px 12px rgba(138, 90, 43, .14); }
+.btn-cafe:hover svg { transform: rotate(-12deg) scale(1.12); }
+.btn-cafe:active { transform: translateY(0); box-shadow: inset 0 0 0 1px #EBCFA8; }
+@media (prefers-reduced-motion: reduce) {
+  .btn-cafe, .hero-top .chip-cafe, .btn-cafe svg { transition: none; }
+  .btn-cafe:hover, .hero-top .chip-cafe:hover, .btn-cafe:hover svg { transform: none; }
+}
