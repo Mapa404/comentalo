@@ -49,6 +49,7 @@
     'Texto ': 'Copy',
     'Idea': 'Idea',
     'Siguiente comentario': 'Next comment',
+    'Link copiado · No se pudieron subir los últimos cambios': 'Link copied · The latest changes couldn’t be uploaded',
     'No hay otros comentarios pendientes en esta página.': 'No other open comments on this page.',
     'Exportar CSV': 'Export CSV',
     'Exportar los comentarios de esta página en CSV': 'Export this page’s comments as CSV',
@@ -605,7 +606,7 @@
     kbd { font-family: inherit; font-size: 11px; background: #f2f2f2; border: 1px solid #e3e3e3; border-radius: 4px; padding: 0 4px; color: #3d3d3d; }
 
     .toast {
-      position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+      position: fixed; left: 50%; top: 16px; transform: translateX(-50%); max-width: calc(100vw - 32px); box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; z-index: 40;
       background: #1e1e1e; color: #fff; padding: 8px 14px; border-radius: 999px;
       font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.25); pointer-events: none;
       opacity: 0; transition: opacity .15s; white-space: nowrap;
@@ -743,8 +744,20 @@
   const EMPTY_SVG =
     '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3d3d3d" stroke-width="1.5" stroke-linejoin="round"><path d="M3 21V11.5A8.5 8.5 0 0 1 11.5 3h1A8.5 8.5 0 0 1 12.5 20H4z"/></svg>';
 
+  // Capa superior del navegador: así ninguna publicidad ni barra fija de la página tapa a Coméntalo
+  try { host.setAttribute('popover', 'manual'); } catch (_) {}
+  function raise() {
+    try {
+      if (!host.isConnected || typeof host.showPopover !== 'function') return;
+      if (host.matches(':popover-open')) host.hidePopover();
+      host.showPopover();
+    } catch (_) {}
+  }
   function mount() {
-    if (!host.isConnected) document.documentElement.appendChild(host);
+    if (!host.isConnected) {
+      document.documentElement.appendChild(host);
+      raise();
+    }
   }
   mount();
 
@@ -939,6 +952,7 @@
 
   // ---------- Modo comentario ----------
   function setMode(on) {
+    if (on && !state.mode) raise();
     state.mode = on;
     if (on) state.panelCollapsed = true; // siempre arranca plegado
     overlay.classList.toggle('on', on);
@@ -1568,21 +1582,47 @@
     }
   }
 
+  // Copia al portapapeles; si Chrome no deja, prueba con el método clásico
+  async function copyLink(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (_) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+        root.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return ok;
+      } catch (_) {
+        return false;
+      }
+    }
+  }
+
   async function shareThread(t) {
     if (!t.share && !(await confirmFirstShare())) return;
     showToast(t.share ? L('Actualizando link…') : L('Generando link…'));
+    let link;
+    let stale = false;
     try {
-      const link = await pushShare(t);
-      try {
-        await navigator.clipboard.writeText(link);
-        showToast(L('Link copiado · Cualquiera con el link puede ver este comentario'), 3000);
-      } catch (_) {
-        showToast(`Link: ${esc(link)}`, 8000);
-      }
-      render();
+      link = await pushShare(t);
     } catch (err) {
-      showToast(esc(err.message), 4000);
+      // Si ya estaba compartido, el link sigue sirviendo aunque no se haya podido actualizar
+      if (!t.share) return showToast(esc(err.message), 6000);
+      link = `${SHARE_BASE}/c/${t.share.id}`;
+      stale = true;
     }
+    if (await copyLink(link)) {
+      showToast(stale ? L('Link copiado · No se pudieron subir los últimos cambios') : L('Link copiado · Cualquiera con el link puede ver este comentario'), stale ? 5000 : 3000);
+    } else {
+      showToast(`Link: ${esc(link)}`, 10000);
+    }
+    render();
   }
 
   // ---------- Datos del dispositivo de cada comentario ----------
@@ -1774,10 +1814,10 @@
       try { await chrome.storage.local.set({ [PSHARE_KEY]: { id: res.data.id, token: res.data.token, at: Date.now() } }); } catch (_) {}
       const link = `${SHARE_BASE}/p/${res.data.id}`;
       try {
-        await navigator.clipboard.writeText(link);
+        if (!(await copyLink(link))) throw new Error('copy');
         showToast(L('Link copiado · Cualquiera con el link puede ver todos los comentarios de esta página'), 3500);
       } catch (_) {
-        showToast(`Link: ${esc(link)}`, 8000);
+        showToast(`Link: ${esc(link)}`, 10000);
       }
       render();
     } catch (err) {
