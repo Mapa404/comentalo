@@ -201,6 +201,7 @@
     "Copiar dirección de la página": "Copy page address",
     "Dirección copiada": "Address copied",
     "Copiar link para compartir": "Copy share link",
+    "Ya está compartido. Tocá para copiar el link otra vez": "Already shared. Click to copy the link again",
     "Dejar de compartir": "Stop sharing",
     "Copiar hilo con la dirección": "Copy thread with address",
     "Borrar hilo": "Delete thread",
@@ -670,6 +671,18 @@
     .th-head .icon { width: 28px; height: 28px; }
     .th-head .icon svg { width: 16px; height: 16px; }
     .th-head [data-menu] svg { width: 18px; height: 18px; }
+    .sh-split { display: inline-flex; align-items: stretch; height: 28px; margin: 0 4px 0 2px; border: 1px solid #C9E2F8; border-radius: 8px; background: #EBF5FF; color: #0A6FC0; overflow: hidden; flex: none; }
+    .sh-split button { all: unset; display: inline-flex; align-items: center; cursor: pointer; color: inherit; }
+    .sh-split .sh-main { gap: 5px; padding: 0 9px 0 8px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .sh-main svg { width: 14px; height: 14px; flex: none; }
+    .sh-split .sh-more { width: 22px; justify-content: center; border-left: 1px solid #C9E2F8; }
+    .th-head .sh-more svg { width: 14px; height: 14px; }
+    .sh-split button:hover { background: #DCEEFF; }
+    .sh-split button:focus-visible { outline: 2px solid #0A6FC0; outline-offset: -2px; border-radius: 7px; }
+    .sh-split.on { background: #fff; border-color: #E4E3DF; color: #16181D; }
+    .sh-split.on .sh-more { border-left-color: #E4E3DF; }
+    .sh-split.on .sh-main svg { color: #1E8E5A; }
+    .sh-split.on button:hover { background: #F4F3F0; }
     .th-ctx { display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 14px; background: #F7F6F3; border-top: 1px solid #E4E3DF; border-bottom: 1px solid #E4E3DF; }
     .th-where { display: flex; align-items: flex-start; gap: 7px; }
     .th-where .doc { color: #5B6069; padding-top: 2px; }
@@ -1610,10 +1623,12 @@
       <div class="th-head">
         <span class="th-pin${t.resolved ? ' done' : ''}" aria-hidden="true">${t.n}</span>
         <h2 class="th-title">${L('Comentario')}<span class="vh"> ${t.n}</span></h2>
-        ${t.remote ? `<span class="chip remote">${L('Compartido con vos')}</span>` : t.share ? `<span class="chip">${L('Compartido')}</span>` : ''}
+        ${t.remote ? `<span class="chip remote">${L('Compartido con vos')}</span>` : DEMO && t.share ? `<span class="chip">${L('Compartido')}</span>` : ''}
         <span class="spacer"></span>
         ${t.remote ? '' : `<button class="icon tip${Date.now() < tipUntil ? ' tip-on' : ''}" data-act="next" data-tip="${L('Siguiente comentario')}" aria-label="${L('Siguiente comentario')}">${NEXT_SVG}</button>`}
-        <button class="icon" data-menu="thread" title="${L('Más opciones')}" aria-label="${L('Más opciones')}" aria-haspopup="menu" aria-expanded="false">${DOTS_SVG}</button>
+        ${t.remote || DEMO
+          ? `<button class="icon" data-menu="thread" title="${L('Más opciones')}" aria-label="${L('Más opciones')}" aria-haspopup="menu" aria-expanded="false">${DOTS_SVG}</button>`
+          : `<span class="sh-split${t.share ? ' on' : ''}"><button type="button" class="sh-main" data-act="share" title="${t.share ? L('Ya está compartido. Tocá para copiar el link otra vez') : L('Copiar link para compartir')}">${t.share ? CHECK_SM_SVG : LINK_SVG}<span>${t.share ? L('Compartido') : L('Compartir')}</span></button><button type="button" class="sh-more" data-menu="thread" title="${L('Más opciones')}" aria-label="${L('Más opciones')}" aria-haspopup="menu" aria-expanded="false">${DOWN_SVG}</button></span>`}
         <button class="icon" data-act="close" title="${L('Cerrar')}" aria-label="${L('Cerrar')}">${CLOSE_SVG}</button>
       </div>
       <div class="th-ctx">
@@ -1718,6 +1733,8 @@
       if (!nx) return showToast(L('No hay otros comentarios pendientes en esta página.'), 2500);
       focusThread(nx.id);
     });
+    const shBtn = pop.querySelector('[data-act="share"]');
+    if (shBtn) shBtn.addEventListener('click', (e) => { e.stopPropagation(); shareThread(t); });
     const keepBtn = pop.querySelector('[data-act="keep"]');
     if (keepBtn) keepBtn.addEventListener('click', () => keepRemote(t));
     pop.querySelectorAll('[data-det]').forEach((b) =>
@@ -1761,7 +1778,7 @@
                 [L('Copiar dirección de la página'), () => copyText(threadUrl(t), L('Dirección copiada'))],
               ]
             : [
-              [L('Copiar link para compartir'), () => shareThread(t)],
+              ...(DEMO ? [[L('Copiar link para compartir'), () => shareThread(t)]] : []),
               [L('Compartir todos los de esta página'), () => sharePage()],
               ...(t.share ? [[L('Dejar de compartir'), () => unshareThread(t)]] : []),
               [L('Copiar dirección de la página'), () => copyText(threadUrl(t), L('Dirección copiada'))],
@@ -1770,6 +1787,7 @@
               [L('Borrar hilo'), () => deleteThread(t)],
             ]
           : [
+              ...(t.remote ? [] : [[L('Copiar link para compartir'), () => shareThread(t)]]),
               [L('Editar'), () => { state.editing = btn.dataset.cid; render(); }],
               [L('Copiar texto'), () => copyText((t.comments.find((c) => c.id === btn.dataset.cid) || {}).text || '')],
               [L('Borrar comentario'), () => deleteComment(t, btn.dataset.cid)],

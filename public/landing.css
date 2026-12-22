@@ -378,3 +378,7 @@ body.landing { -webkit-text-size-adjust: 100%; line-height: 1.5; }
   .btn-cafe, .hero-top .chip-cafe, .btn-cafe svg { transition: none; }
   .btn-cafe:hover, .hero-top .chip-cafe:hover, .btn-cafe:hover svg { transform: none; }
 }
+
+/* Si la extensión ya está instalada, sacar los botones chicos de instalar */
+html[data-comentalo-installed] [data-instalar="menu"],
+html[data-comentalo-installed] [data-instalar="pie"] { display: none !important; }

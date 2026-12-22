@@ -282,3 +282,7 @@ body[data-page="c"] .foot { color: var(--sh-sub); padding: 24px 16px 40px; }
   .sh-th, .sh-page, .sh-cap figcaption, .sh-det dl, .sh-pin, .sh-av, .sh-quote { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .sh-media img, .sh-media video { max-height: none; }
 }
+
+/* Si la extensión ya está instalada, no pedir que la instalen */
+html[data-comentalo-installed] .top > a.sh-btn[data-i18n="c.install"],
+html[data-comentalo-installed] .sh-promo { display: none !important; }
