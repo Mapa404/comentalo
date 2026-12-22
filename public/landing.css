@@ -361,3 +361,7 @@ body.landing { -webkit-text-size-adjust: 100%; line-height: 1.5; }
 .hero-top .chip-cafe:hover { background: #fff; color: var(--ink) !important; border-color: #d6d4cf; }
 .sel-title { position: relative; margin-bottom: 16px; }
 .sel-title .sm-title { margin: 0; }
+/* Paso 03: GIF de cómo compartir */
+.art-gif { padding: 0; background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+.art-gif picture, .art-gif img { display: block; width: 100%; height: 100%; }
+.art-gif img { object-fit: cover; object-position: center top; }
