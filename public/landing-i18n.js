@@ -1,6 +1,6 @@
 /* Coméntalo · idioma de la landing (EN por defecto, ES opcional) */
 (() => {
-  const ES = {
+  const ES = Object.assign({
   "k0": "Ir al contenido",
   "k3": "Cómo funciona",
   "k4": "Funciones",
@@ -110,8 +110,8 @@
   "fq7q": "¿Coméntalo va a seguir siendo gratis?",
   "fq7a": "Sí. Todo lo de la extensión gratis sigue siendo gratis. Coméntalo for Teams va a ser un plan pago aparte para quienes comentan en equipo.",
   "pr_t7": "Reportes en PDF con capturas de la página y todos los comentarios, listos para QA y clientes"
-};
-  const HEAD_ES = {"title": "Coméntalo · Comentá cualquier web, justo sobre el texto", "desc": "Una extensión gratis de Chrome para comentar cualquier web: citá las palabras exactas, señalá cualquier elemento, sumá capturas y videos, y compartilo todo con un link."};
+}, {"foot_clients": "Para clientes", "foot_agencies": "Para agencias"}, window.LANDING_ES || {});
+  const HEAD_ES = window.LANDING_HEAD_ES || {"title": "Coméntalo · Comentá cualquier web, justo sobre el texto", "desc": "Una extensión gratis de Chrome para comentar cualquier web: citá las palabras exactas, señalá cualquier elemento, sumá capturas y videos, y compartilo todo con un link."};
   const KEY = 'comentalo-landing-lang';
   const els = [...document.querySelectorAll('[data-i18n]')];
   const EN = new Map(els.map((el) => [el, el.innerHTML]));
