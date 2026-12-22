@@ -338,3 +338,15 @@ body.landing { -webkit-text-size-adjust: 100%; line-height: 1.5; }
 @keyframes eb-ping { 0% { transform: scale(1); opacity: .7; } 80%, 100% { transform: scale(3.2); opacity: 0; } }
 @keyframes eb-shine { 0% { transform: translateX(-100%); } 45%, 100% { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) { .eyebrow .dot::after, .eyebrow::before { animation: none; display: none; } }
+
+/* Invitame un Cafecito */
+.btn-cafe { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border-radius: 10px; background: #fff; color: var(--ink) !important; text-decoration: none; font-size: 14px; font-weight: 600; white-space: nowrap; box-shadow: inset 0 0 0 1px var(--line); flex: none; }
+.btn-cafe:hover { background: #FFF6EA; }
+.btn-cafe svg { color: #8A5A2B; }
+.nav-in .btn-cafe { margin-left: -12px; }
+@media (max-width: 1100px) { .nav-in .btn-cafe { display: none; } }
+.foot-cafe { display: inline-flex; align-items: center; gap: 5px; }
+.foot-cafe svg { color: #8A5A2B; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.nav nav a { white-space: nowrap; }
+@media (max-width: 1240px) { html[lang^="es"] .nav-in .btn-cafe { display: none; } }

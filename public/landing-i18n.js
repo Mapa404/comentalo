@@ -7,6 +7,8 @@
   "k5": "Preguntas",
   "k6": "Privacidad",
   "k7": "Agregar a Chrome",
+  "cafe": "Invitame un Cafecito",
+  "newtab": "(se abre en otra pestaña)",
   "k8": "<span aria-hidden=\"true\" class=\"dot\"></span> Extensión gratis para Chrome",
   "k9": "Comentá cualquier web, <br/>justo sobre <span class=\"mark\"><span class=\"mk-w\">el texto</span></span>.",
   "k10": "Seleccioná una frase o hacé clic en cualquier parte de una página y dejá tu nota ahí mismo, con una captura o un video corto cuando no alcanzan las palabras. Coméntalo guarda el contexto, así cada comentario se entiende a la primera.",
