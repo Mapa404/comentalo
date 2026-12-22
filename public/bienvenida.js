@@ -1,7 +1,7 @@
 /* Coméntalo · página de bienvenida: tilda los pasos a medida que la persona usa la extensión */
 (() => {
   const KEY = 'comentalo-welcome';
-  const ORDER = ['pin', 'mode', 'quote', 'element', 'share'];
+  const ORDER = ['pin', 'mode', 'quote', 'element', 'share', 'panel'];
   let done = {};
   try { done = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (_) {}
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || '') || /Mac OS X/.test(navigator.userAgent);
@@ -38,6 +38,7 @@
     if (type === 'mode') mark('mode');
     if (type === 'comment') { mark('mode'); mark(kind === 'quote' ? 'quote' : kind === 'element' ? 'element' : ''); }
     if (type === 'share') mark('share');
+    if (type === 'panel') { mark('mode'); mark('panel'); }
   });
 
   const init = () => {

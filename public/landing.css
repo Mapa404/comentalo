@@ -433,3 +433,29 @@ html[data-comentalo-installed] [data-instalar="pie"] { display: none !important;
 }
 @media (prefers-reduced-motion: reduce) { .wl-bar span, .wl-check { transition: none; } }
 .wl-missing[hidden] { display: none; }
+
+/* Bienvenida v2: recorrido con GIF por paso */
+.wl-tour { max-width: 1120px; margin: 0 auto; padding: 20px 24px 40px; }
+.wl-tour-top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.wl-tour-top h2 { margin: 0; font-size: clamp(24px, 3vw, 30px); font-weight: 800; letter-spacing: -.02em; }
+.wl-tour .wl-bar { margin: 14px 0 10px; }
+.wl-tour .wl-steps { display: flex; flex-direction: column; gap: 18px; }
+.wl-tour .wl-step { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 36px; align-items: center; padding: 26px 28px; border: 0; border-radius: 18px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 10px 26px rgba(22, 24, 29, .04); }
+.wl-tour .wl-step:last-child { border-bottom: 0; }
+.wl-num { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.wl-i { font-size: 13px; font-weight: 700; color: var(--blue-ink); letter-spacing: .04em; }
+.wl-tour .wl-step h3 { margin: 0 0 8px; font-size: 21px; font-weight: 750; letter-spacing: -.01em; }
+.wl-tour .wl-step p { font-size: 15.5px; line-height: 1.6; }
+.wl-tour .wl-step.done h3 { text-decoration: none; color: var(--ink); }
+.wl-tour .wl-step.done p { display: block; }
+.wl-tour .wl-step.now { box-shadow: 0 0 0 2px rgba(13, 153, 255, .45), 0 10px 26px rgba(22, 24, 29, .05); }
+.wl-fig { margin: 0; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: inset 0 0 0 1px var(--line), 0 0 0 1px var(--line); }
+.wl-fig img { display: block; width: 100%; height: auto; }
+.wl-try { max-width: 760px; margin: 0 auto; padding: 10px 24px 90px; }
+.wl-try-head { text-align: center; margin-bottom: 18px; }
+.wl-try-head h2 { margin: 0 0 6px; font-size: clamp(22px, 2.6vw, 28px); font-weight: 800; letter-spacing: -.02em; }
+.wl-try-head p { margin: 0; color: var(--muted); font-size: 15.5px; }
+.wl-try .wl-finish { margin-top: 18px; text-align: center; }
+@media (max-width: 880px) {
+  .wl-tour .wl-step { grid-template-columns: 1fr; gap: 18px; padding: 22px 20px; }
+}

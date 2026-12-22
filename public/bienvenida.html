@@ -41,15 +41,64 @@
 <main id="main" tabindex="-1">
 <section aria-labelledby="h1" class="wl-hero">
 <p class="eyebrow" data-i18n="wl_eyebrow"><span aria-hidden="true" class="dot"></span> Coméntalo is installed</p>
-<h1 id="h1" data-i18n="wl_h1">Let’s try it. <span class="mark">One minute.</span></h1>
-<p class="lead" data-i18n="wl_lead">This page is for practice. Follow the steps on the right and comment on the example below: nothing you do here is sent to anyone unless you share it.</p>
+<h1 id="h1" data-i18n="wl_h1">Hi! <span class="mark">Here’s how it works.</span></h1>
+<p class="lead" data-i18n="wl_lead">Here’s how it works in six short steps. Watch them, and if you feel like it, try them on the example at the end: nothing you do here reaches anyone unless you share it.</p>
 <div class="wl-missing" hidden="">
 <p data-i18n="wl_missing">We can’t see the extension in this browser yet. Install it and come back to this page.</p>
 <a class="btn-primary" data-instalar="bienvenida" href="https://chromewebstore.google.com/detail/com%C3%A9ntalo/lmiadokbjehjccfiiojedlibgjmjkica?utm_source=comentalo&amp;utm_medium=web&amp;utm_campaign=bienvenida" rel="noopener" data-i18n="wl_missing_btn">Add to Chrome</a>
 </div>
 </section>
-<section class="wl-grid" aria-label="Practice">
-<article class="wl-sample" aria-labelledby="wl-sample-h">
+<section class="wl-tour" aria-labelledby="wl-tour-h">
+<div class="wl-tour-top">
+<h2 id="wl-tour-h" data-i18n="wl_tour_h">How it works, step by step</h2>
+<p class="wl-count" aria-live="polite"><span class="wl-n">0</span>/6 <span data-i18n="wl_count_l">done</span></p>
+</div>
+<div class="wl-bar" aria-hidden="true"><span></span></div>
+<ol class="wl-steps">
+<li class="wl-step" data-step="pin">
+<div class="wl-txt"><div class="wl-num"><span class="wl-check" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span><span class="wl-i">01</span></div>
+<h3 data-i18n="wl_pin_h">Pin it to your toolbar</h3>
+<p data-i18n="wl_pin_p">Click the puzzle piece at the top right of Chrome, then the pin next to Coméntalo. Its icon stays at hand.</p><button class="wl-done" type="button" data-i18n="wl_pin_btn">Done, it’s pinned</button></div>
+<figure class="wl-fig" data-i18n="wl_pin_fig"><picture><source media="(prefers-reduced-motion: reduce)" srcset="/tour-pin-en.png"/><img alt="Animation: the puzzle piece in Chrome opens the extensions menu and the pin next to Coméntalo fixes its icon on the toolbar." height="380" loading="lazy" src="/tour-pin-en.gif" width="760"/></picture></figure>
+</li>
+<li class="wl-step" data-step="mode">
+<div class="wl-txt"><div class="wl-num"><span class="wl-check" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span><span class="wl-i">02</span></div>
+<h3 data-i18n="wl_mode_h">Turn on comment mode</h3>
+<p data-i18n="wl_mode_p">Press <kbd class="k-alt">⌥C</kbd>, or click the Coméntalo icon and choose <b>Comment on this page</b>. Hover anything to see what you’d point at. <kbd>Esc</kbd> to exit.</p></div>
+<figure class="wl-fig" data-i18n="wl_mode_fig"><picture><source media="(prefers-reduced-motion: reduce)" srcset="/tour-mode-en.png"/><img alt="Animation: pressing Option C turns on comment mode and hovering outlines each part of the page." height="484" loading="lazy" src="/tour-mode-en.gif" width="760"/></picture></figure>
+</li>
+<li class="wl-step" data-step="quote">
+<div class="wl-txt"><div class="wl-num"><span class="wl-check" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span><span class="wl-i">03</span></div>
+<h3 data-i18n="wl_quote_h">Quote a sentence</h3>
+<p data-i18n="wl_quote_p">Drag over any text. It gets highlighted and your comment opens right next to it, with the exact words quoted.</p></div>
+<figure class="wl-fig" data-i18n="wl_quote_fig"><picture><source media="(prefers-reduced-motion: reduce)" srcset="/quote-text-en.png"/><img alt="Animation: dragging over a sentence highlights it, a comment opens next to it with the quote, and a note is typed." height="380" loading="lazy" src="/quote-text-en.gif" width="760"/></picture></figure>
+</li>
+<li class="wl-step" data-step="element">
+<div class="wl-txt"><div class="wl-num"><span class="wl-check" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span><span class="wl-i">04</span></div>
+<h3 data-i18n="wl_element_h">Point at an element</h3>
+<p data-i18n="wl_element_p">Click a heading, a button or an image. Coméntalo attaches a screenshot of it to your comment.</p></div>
+<figure class="wl-fig" data-i18n="wl_element_fig"><picture><source media="(prefers-reduced-motion: reduce)" srcset="/point-element-en.png"/><img alt="Animation: hovering outlines a button, a click opens a comment with a screenshot of it attached, and a note is typed." height="380" loading="lazy" src="/point-element-en.gif" width="760"/></picture></figure>
+</li>
+<li class="wl-step" data-step="share">
+<div class="wl-txt"><div class="wl-num"><span class="wl-check" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span><span class="wl-i">05</span></div>
+<h3 data-i18n="wl_share_h">Share it with a link</h3>
+<p data-i18n="wl_share_p">Open a comment and click <b>Share</b>. The link is copied, ready to paste. Whoever opens it sees everything, no account needed.</p></div>
+<figure class="wl-fig" data-i18n="wl_share_fig"><picture><source media="(prefers-reduced-motion: reduce)" srcset="/share-link-en.png"/><img alt="Animation: in an open comment, clicking Share copies the link and a message confirms it." height="380" loading="lazy" src="/share-link-en.gif" width="760"/></picture></figure>
+</li>
+<li class="wl-step" data-step="panel">
+<div class="wl-txt"><div class="wl-num"><span class="wl-check" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span><span class="wl-i">06</span></div>
+<h3 data-i18n="wl_panel_h">Find everything in the panel</h3>
+<p data-i18n="wl_panel_p">Click <b>Comments</b> at the top right to open the panel. Switch between this page and all pages, search, move it to the other side with ⇄ or fold it to see the page.</p></div>
+<figure class="wl-fig" data-i18n="wl_panel_fig"><picture><source media="(prefers-reduced-motion: reduce)" srcset="/tour-panel-en.png"/><img alt="Animation: the Comments button opens the side panel, the tabs switch between this page and all pages, the panel moves to the other side and folds away." height="484" loading="lazy" src="/tour-panel-en.gif" width="760"/></picture></figure>
+</li>
+</ol>
+</section>
+<section class="wl-try" aria-labelledby="wl-sample-h">
+<div class="wl-try-head">
+<h2 data-i18n="wl_try_h">Now try it here</h2>
+<p data-i18n="wl_try_p">Optional. Comment on this example page and the steps above tick themselves.</p>
+</div>
+<article class="wl-sample">
 <p class="wl-tag" data-i18n="wl_s_tag">Example page · comment on anything</p>
 <h2 id="wl-sample-h" data-i18n="wl_s_h">Slow mornings, bright colours.</h2>
 <p data-i18n="wl_s_p1">Our new spring collection is all about light. <span id="wl-quote">Every piece is made in small batches, by hand, in Buenos Aires.</span> That’s why some colours sell out fast.</p>
@@ -57,40 +106,10 @@
 <p class="wl-muted" data-i18n="wl_s_p2">Free shipping on orders over $50. Returns within 30 days.</p>
 <button class="wl-cta" id="wl-btn" type="button" data-i18n="wl_s_btn">Shop the collection</button>
 </article>
-<aside class="wl-steps-card" aria-labelledby="wl-steps-h">
-<div class="wl-steps-top">
-<h2 id="wl-steps-h" data-i18n="wl_steps_h">Your first steps</h2>
-<p class="wl-count" aria-live="polite"><span class="wl-n">0</span>/5</p>
-</div>
-<div class="wl-bar" aria-hidden="true"><span></span></div>
-<ol class="wl-steps">
-<li class="wl-step" data-step="pin"><span class="wl-check" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span><div>
-<h3 data-i18n="wl_1_h">Pin Coméntalo to your toolbar</h3>
-<p data-i18n="wl_1_p">Click the puzzle piece at the top right of Chrome, then the pin next to Coméntalo. You’ll always have it at hand.</p>
-<button class="wl-done" type="button" data-i18n="wl_1_btn">Done, it’s pinned</button>
-</div></li>
-<li class="wl-step" data-step="mode"><span class="wl-check" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span><div>
-<h3 data-i18n="wl_2_h">Turn on comment mode</h3>
-<p data-i18n="wl_2_p">Press <kbd class="k-alt">⌥C</kbd> or click the Coméntalo icon and choose <b>Comment on this page</b>.</p>
-</div></li>
-<li class="wl-step" data-step="quote"><span class="wl-check" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span><div>
-<h3 data-i18n="wl_3_h">Quote a sentence</h3>
-<p data-i18n="wl_3_p">Select the sentence that starts with “Every piece” in the example, write a note and press Enter.</p>
-</div></li>
-<li class="wl-step" data-step="element"><span class="wl-check" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span><div>
-<h3 data-i18n="wl_4_h">Point at an element</h3>
-<p data-i18n="wl_4_p">Click the <b>Shop the collection</b> button. Coméntalo attaches a screenshot of it.</p>
-</div></li>
-<li class="wl-step" data-step="share"><span class="wl-check" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span><div>
-<h3 data-i18n="wl_5_h">Share it with a link</h3>
-<p data-i18n="wl_5_p">Open one of your comments and click <b>Share</b>. The link is copied, ready to paste.</p>
-</div></li>
-</ol>
 <div class="wl-finish" hidden="">
 <p class="wl-finish-h" data-i18n="wl_fin_h">You’re all set 🎉</p>
 <p data-i18n="wl_fin_p">Now try it on any website. Your comments stay in your browser until you share them.</p>
 </div>
-</aside>
 </section>
 </main>
 <footer class="site-foot">

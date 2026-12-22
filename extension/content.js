@@ -1286,6 +1286,7 @@
   tab.addEventListener('click', () => {
     state.panelCollapsed = false;
     applyPanel();
+    tell('panel');
   });
   root.querySelector('[data-act="side"]').addEventListener('click', () => {
     state.panelLeft = !state.panelLeft;
