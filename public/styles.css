@@ -193,3 +193,15 @@ button.btn-ghost { font: inherit; cursor: pointer; }
 .ctx .target { margin: 0; }
 @media (max-width: 520px) { .th-title { padding: 0 16px; } .quote { margin-left: 16px; margin-right: 16px; } .target { margin-left: 16px; } }
 @media print { .th { break-inside: auto; } .th-title { break-after: avoid; } .quote { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+
+/* 1.1: estado, tipo y dispositivo en el link compartido */
+.chip { display: inline-block; margin-left: 8px; font-size: 12px; font-weight: 600; line-height: 1.5; border-radius: 999px; padding: 1px 9px; border: 1px solid #e4e4e4; background: #f4f4f4; color: #3d3d3d; vertical-align: 2px; }
+.chip.s-progress { background: #FFF4D6; border-color: #F2D27A; color: #7A5200; }
+.chip.s-wontfix { background: #F1F1F1; border-color: #D6D6D6; color: #4d4d4d; }
+.chip.s-resolved { background: #E3F6EA; border-color: #A8DDBB; color: #12784A; }
+.chip.t-bug { background: #FDECEC; border-color: #F3B8B3; color: #B42318; }
+.chip.t-change { background: #EAF4FF; border-color: #B7D9FA; color: #0A5FA6; }
+.chip.t-copy { background: #F3EEFF; border-color: #D3C4FA; color: #5B3CC4; }
+.chip.t-idea { background: #FFF8DB; border-color: #F0DE8A; color: #6B5600; }
+.c .env { margin: 6px 0 0; font-size: 12px; color: #6b6b6b; line-height: 1.4; }
+@media print { .chip { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }

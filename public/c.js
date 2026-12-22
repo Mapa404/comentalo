@@ -83,6 +83,7 @@
             <div class="main">
               <p class="who"><strong>${esc(c.author)}</strong> <span class="time">${when(c.createdAt)}</span></p>
               ${c.text ? `<p class="text">${esc(c.text)}</p>` : ''}
+              ${envText(c.env) ? `<p class="env">${esc(envText(c.env))}</p>` : ''}
               ${
                 media.length
                   ? `<div class="imgs${media.length > 1 ? ' many' : ''}">${media
@@ -102,6 +103,59 @@
         })
         .join('')}
     </ol>`;
+  }
+
+  // Dispositivo desde el que se dejó el comentario
+  function envText(e) {
+    if (!e || typeof e !== 'object') return '';
+    const p = [];
+    if (e.os) p.push(e.os);
+    if (e.browser) p.push(e.browser);
+    if (e.vw && e.vh) p.push(`${t('c.window')} ${e.vw} × ${e.vh}`);
+    if (e.sw && e.sh) p.push(`${t('c.screen')} ${e.sw} × ${e.sh}${e.dpr && e.dpr !== 1 ? ` @${e.dpr}x` : ''}`);
+    return p.join(' · ');
+  }
+  const STATUS = ['open', 'progress', 'wontfix', 'resolved'];
+  const TYPES = ['bug', 'change', 'copy', 'idea'];
+  const statusOf = (d) => (d.resolved ? 'resolved' : STATUS.includes(d.status) ? d.status : 'open');
+  function chipsHtml(d) {
+    const st = statusOf(d);
+    return `${TYPES.includes(d.type) ? `<span class="chip t-${d.type}">${esc(t('c.type.' + d.type))}</span>` : ''}${st !== 'open' ? `<span class="chip s-${st}">${esc(t('c.status.' + st))}</span>` : ''}`;
+  }
+  function csvCell(v) {
+    const x = v == null ? '' : String(v);
+    return /[",\n\r]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x;
+  }
+  function downloadCSV(d, threads) {
+    const rows = [['#', 'Status', 'Type', 'Quote / element', 'Author', 'Comment', 'Date', 'Attachments', 'Page', 'OS', 'Browser', 'Window', 'Screen']];
+    for (const th of threads) {
+      (th.comments || []).forEach((c, i) => {
+        const e = c.env || {};
+        rows.push([
+          i === 0 ? th.n : `${th.n}.${i}`,
+          i === 0 ? t('c.status.' + statusOf(th)) : '',
+          i === 0 && TYPES.includes(th.type) ? t('c.type.' + th.type) : '',
+          i === 0 ? (th.quote && th.quote.text) || th.target || '' : '',
+          c.author || '',
+          c.text || '',
+          new Date(c.createdAt || Date.now()).toISOString().replace('T', ' ').slice(0, 16),
+          (c.images || []).length,
+          th.url || d.url,
+          e.os || '',
+          e.browser || '',
+          e.vw ? `${e.vw}x${e.vh}` : '',
+          e.sw ? `${e.sw}x${e.sh}${e.dpr && e.dpr !== 1 ? `@${e.dpr}x` : ''}` : '',
+        ]);
+      });
+    }
+    const csv = '\ufeff' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const slug = (d.title || pretty(d.url) || 'comments').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 60);
+    a.download = `Comentalo-${slug}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
 
   // Qué señala el comentario: la frase citada o el elemento
@@ -130,7 +184,7 @@
         ${
           isPage
             ? `<h1 class="title">${esc(t('c.allTitle'))} <span class="num">${threads.length}</span></h1>`
-            : `<h1 class="title">${esc(t('c.comment'))} <span class="num">#${d.n}</span>${d.resolved ? `<span class="badge">${esc(t('c.resolved'))}</span>` : ''}</h1>`
+            : `<h1 class="title">${esc(t('c.comment'))} <span class="num">#${d.n}</span>${chipsHtml(d)}</h1>`
         }
         <p class="where">${esc(t('c.on'))} <a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(pretty(d.url))}</a></p>
         ${d.title ? `<p class="page-title">${esc(d.title)}</p>` : ''}
@@ -140,7 +194,7 @@
           ? threads
               .map(
                 (th, ti) => `<section class="th" aria-labelledby="th-${ti}">
-                  <h2 class="th-title" id="th-${ti}">${esc(t('c.comment'))} <span class="num">#${th.n}</span>${th.resolved ? `<span class="badge">${esc(t('c.resolved'))}</span>` : ''}</h2>
+                  <h2 class="th-title" id="th-${ti}">${esc(t('c.comment'))} <span class="num">#${th.n}</span>${chipsHtml(th)}</h2>
                   ${contextHtml(th)}
                   ${threadHtml(th, ti)}
                 </section>`
@@ -152,6 +206,7 @@
         <p class="cta-row left">
           <a class="btn" href="${esc(openUrl)}">${esc(t('c.open'))}</a>
           <button class="btn-ghost" type="button" data-pdf>${PDF_SVG}${esc(t('c.pdf'))}</button>
+          <button class="btn-ghost" type="button" data-csv>${PDF_SVG}${esc(t('c.csv'))}</button>
           <a class="btn-ghost" href="https://chromewebstore.google.com/detail/com%C3%A9ntalo/lmiadokbjehjccfiiojedlibgjmjkica?utm_source=comentalo&amp;utm_medium=web&amp;utm_campaign=comentario_compartido" rel="noopener">${esc(t('c.install'))}</a>
         </p>
         <p class="hint">${esc(t(isPage ? 'c.hintAll' : 'c.hint'))}</p>
@@ -170,6 +225,9 @@
       window.print();
       setTimeout(() => { document.title = prev; }, 500);
     });
+
+    const csvBtn = card.querySelector('[data-csv]');
+    if (csvBtn) csvBtn.addEventListener('click', () => downloadCSV(d, threads));
 
     card.querySelectorAll('[data-img]').forEach((b) =>
       b.addEventListener('click', () => {

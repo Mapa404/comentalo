@@ -38,6 +38,29 @@
     LANG = s0.lang === 'es' ? 'es' : 'en';
   } catch (_) {}
   const EN = {
+    'Abierto': 'Open',
+    'En curso': 'In progress',
+    'No se hace': 'Won’t do',
+    'Estado': 'Status',
+    'Tipo': 'Type',
+    'Sin tipo': 'No type',
+    'Error': 'Bug',
+    'Cambio': 'Change',
+    'Texto ': 'Copy',
+    'Idea': 'Idea',
+    'Siguiente pendiente': 'Next open comment',
+    'No hay otros comentarios pendientes en esta página.': 'No other open comments on this page.',
+    'Exportar CSV': 'Export CSV',
+    'Exportar los comentarios de esta página en CSV': 'Export this page’s comments as CSV',
+    'CSV descargado': 'CSV downloaded',
+    'Compartir todos los de esta página': 'Share all on this page',
+    '¿Con qué nombre firmás tus comentarios?': 'What name should your comments show?',
+    'Así sabe quién lo escribió quien recibe el link.': 'So whoever gets the link knows who wrote it.',
+    'Tu nombre': 'Your name',
+    'Guardar': 'Save',
+    'Ahora no': 'Not now',
+    'Ventana': 'Window',
+    'Pantalla': 'Screen',
     'Compartir todos': 'Share all',
     'Compartir todos los comentarios de esta página': 'Share all comments on this page',
     'Compartiendo {n} comentarios…': 'Sharing {n} comments…',
@@ -154,7 +177,7 @@
     "No se pudo conectar. Revisá tu internet.": "Couldn't connect. Check your internet connection.",
     "No se pudo subir un adjunto.": "Couldn't upload an attachment.",
     "No se pudo compartir. Probá de nuevo.": "Couldn't share. Try again.",
-    "SHARE_CONSENT": "Share this comment\n\nTo create the link, this comment (text, images and videos, your name and the page address) is uploaded to comentalo.netlify.app. Anyone with the link will be able to see it.\n\nYour other comments stay stored only in your browser. You can stop sharing anytime from the ··· menu.\n\nShare?",
+    "SHARE_CONSENT": "Share this comment\n\nTo create the link, this comment (text, images and videos, your name, the page address and your device details: system, browser, window and screen size) is uploaded to comentalo.netlify.app. Anyone with the link will be able to see it.\n\nYour other comments stay stored only in your browser. You can stop sharing anytime from the ··· menu.\n\nShare?",
     "Actualizando link…": "Updating link…",
     "Generando link…": "Creating link…",
     "Link copiado · Cualquiera con el link puede ver este comentario": "Link copied · Anyone with the link can see this comment",
@@ -563,7 +586,8 @@
     .row .sub { font-size: 11px; color: #8f8f8f; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .grp { display: flex; flex-direction: column; padding: 12px 16px 6px; background: #fafafa; border-bottom: 1px solid #f0f0f0; }
     .grp-title { font-size: 11px; font-weight: 600; color: #5c5c5c; text-transform: uppercase; letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
-    .grp-share { all: unset; margin-left: auto; display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; color: ${ACCENT}; background: rgba(13,153,255,.08); cursor: pointer; }
+    .grp-acts { margin-left: auto; display: inline-flex; gap: 6px; }
+    .grp-share { all: unset; display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; color: ${ACCENT}; background: rgba(13,153,255,.08); cursor: pointer; }
     .grp-share:hover { background: rgba(13,153,255,.16); }
     .grp-share:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 1px; }
     .grp-share svg { width: 12px; height: 12px; }
@@ -594,6 +618,32 @@
       background: ${ACCENT}; color: #fff; font: 600 11px/16px system-ui, sans-serif; box-shadow: 0 1px 4px rgba(0,0,0,.18);
     }
     .eltag small { font-weight: 500; opacity: .8; margin-left: 4px; }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 12px 8px; }
+    .sel-wrap { position: relative; display: inline-flex; align-items: center; }
+    .sel-wrap select { -webkit-appearance: none; appearance: none; font: inherit; font-size: 12px; font-weight: 600; padding: 4px 24px 4px 10px; border-radius: 999px; border: 1px solid #e4e4e4; background: #fafafa url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M2.5 3.8L5 6.3l2.5-2.5' fill='none' stroke='%23666' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 8px center; color: #333; cursor: pointer; }
+    .sel-wrap select:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 1px; }
+    .sel-wrap.s-progress select, .schip.s-progress { background-color: #FFF4D6; border-color: #F2D27A; color: #7A5200; }
+    .sel-wrap.s-wontfix select, .schip.s-wontfix { background-color: #F1F1F1; border-color: #D6D6D6; color: #555; }
+    .sel-wrap.s-resolved select, .schip.s-resolved { background-color: #E3F6EA; border-color: #A8DDBB; color: #12784A; }
+    .sel-wrap.t-bug select, .tchip.t-bug { background-color: #FDECEC; border-color: #F3B8B3; color: #B42318; }
+    .sel-wrap.t-change select, .tchip.t-change { background-color: #EAF4FF; border-color: #B7D9FA; color: #0A6FC0; }
+    .sel-wrap.t-copy select, .tchip.t-copy { background-color: #F3EEFF; border-color: #D3C4FA; color: #5B3CC4; }
+    .sel-wrap.t-idea select, .tchip.t-idea { background-color: #FFF8DB; border-color: #F0DE8A; color: #6B5600; }
+    .tchip, .schip { display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 999px; border: 1px solid #e4e4e4; font-size: 10.5px; font-weight: 600; line-height: 1.5; }
+    .ro-meta { margin-top: 2px; }
+    .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .env { margin-top: 4px; font-size: 11px; color: #8a8a8a; line-height: 1.45; }
+    .ask { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(20, 20, 20, .35); pointer-events: auto; }
+    .ask-box { width: min(360px, calc(100vw - 32px)); padding: 20px; border-radius: 14px; background: #fff; box-shadow: 0 20px 60px rgba(0,0,0,.25); font-family: inherit; }
+    .ask-t { margin: 0 0 4px; font-size: 15px; font-weight: 700; color: #1a1a1a; }
+    .ask-d { margin: 0 0 14px; font-size: 13px; color: #666; line-height: 1.45; }
+    .ask input { box-sizing: border-box; width: 100%; height: 38px; padding: 0 12px; border: 1px solid #ddd; border-radius: 10px; font: inherit; font-size: 14px; }
+    .ask input:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 1px; }
+    .ask-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+    .ask-actions button { all: unset; padding: 8px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .ask-actions .primary { background: ${ACCENT}; color: #fff; }
+    .ask-actions .ghost { color: #555; }
+    .ask-actions button:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 2px; }
     .capnote { display: flex; align-items: center; gap: 6px; margin: 10px 10px 0; font-size: 12px; color: #4a4a4a; }
     .capnote b { font-weight: 600; color: #1e1e1e; }
     .capnote small { color: #8a8a8a; font-weight: 600; font-size: 10px; letter-spacing: .02em; }
@@ -668,6 +718,7 @@
 
   const SEND_SVG =
     '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg>';
+  const NEXT_SVG = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 3.5l5 4.5-5 4.5M11.5 3.5v9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const DOTS_SVG =
     '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
   const CHECK_SVG =
@@ -1029,7 +1080,7 @@
       total += items.length;
       const short = prettyUrl(p.url);
       html += `<div class="grp">
-        <span class="grp-title">${p.here ? L('Esta página') : esc(p.title || short)}${p.here && !DEMO && state.threads.length ? `<button type="button" class="grp-share" data-share-page title="${L('Compartir todos los comentarios de esta página')}">${LINK_SVG}${L('Compartir todos')}</button>` : ''}</span>
+        <span class="grp-title">${p.here ? L('Esta página') : esc(p.title || short)}${p.here && state.threads.length ? `<span class="grp-acts">${DEMO ? '' : `<button type="button" class="grp-share" data-share-page title="${L('Compartir todos los comentarios de esta página')}">${LINK_SVG}${L('Compartir todos')}</button>`}<button type="button" class="grp-share" data-csv title="${L('Exportar los comentarios de esta página en CSV')}">CSV</button></span>` : ''}</span>
         ${p.here ? `<span class="grp-url">${esc(short)}</span>` : `<a class="grp-url" href="${esc(p.url)}" target="_blank" rel="noopener" title="${L('Abrir {u}', { u: esc(p.url) })}">${esc(short)}</a>`}
       </div>`;
       html += items
@@ -1041,7 +1092,7 @@
             <span class="num">${t.n}</span>
             <span class="body">
               <span class="snippet">${esc(first)}</span>
-              <span class="sub">${timeAgo(last ? last.createdAt : t.createdAt)}${replies ? ` · ${replies} ${replies === 1 ? L('respuesta') : L('respuestas')}` : ''}${t.resolved ? ` · ${L('Resuelto')}` : ''}</span>
+              <span class="sub">${t.type ? `<span class="tchip t-${t.type}">${typeLabel(t.type)}</span>` : ''}${statusOf(t) !== 'open' ? `<span class="schip s-${statusOf(t)}">${statusLabel(statusOf(t))}</span>` : ''}${timeAgo(last ? last.createdAt : t.createdAt)}${replies ? ` · ${replies} ${replies === 1 ? L('respuesta') : L('respuestas')}` : ''}</span>
             </span>
           </button>`;
         })
@@ -1057,6 +1108,8 @@
     pList.innerHTML = html;
     const sp = pList.querySelector('[data-share-page]');
     if (sp) sp.addEventListener('click', (e) => { e.stopPropagation(); sharePage(); });
+    const cb = pList.querySelector('[data-csv]');
+    if (cb) cb.addEventListener('click', (e) => { e.stopPropagation(); exportCSV(); });
     pList.querySelectorAll('.row').forEach((row) =>
       row.addEventListener('click', async () => {
         if (row.dataset.key === pageKey) return focusThread(row.dataset.id);
@@ -1208,7 +1261,7 @@
           url: location.href.split('#')[0],
           resolved: false,
           createdAt: Date.now(),
-          comments: [{ id: uid(), author: state.name, text, ...(images.length ? { images } : {}), createdAt: Date.now() }],
+          comments: [{ id: uid(), author: state.name, text, ...(images.length ? { images } : {}), createdAt: Date.now(), env: envNow() }],
         });
         state.draft = null;
         state.openId = null;
@@ -1232,10 +1285,19 @@
           <span class="en">${L('en')}</span>
           <a href="${esc(threadUrl(t))}" target="_blank" rel="noopener" title="${L('Abrir {u} en una pestaña nueva', { u: esc(threadUrl(t)) })}">${esc(prettyUrl(threadUrl(t)))}</a>
         </span>
+        ${t.remote ? '' : `<button class="icon" data-act="next" title="${L('Siguiente pendiente')}" aria-label="${L('Siguiente pendiente')}">${NEXT_SVG}</button>`}
         <button class="icon" data-menu="thread" title="${L('Más opciones')}" aria-label="${L('Más opciones')}" aria-haspopup="menu" aria-expanded="false">${DOTS_SVG}</button>
         ${t.remote ? '' : `<button class="icon" data-act="resolve" title="${t.resolved ? L('Reabrir') : L('Marcar como resuelto')}" aria-label="${t.resolved ? L('Reabrir') : L('Marcar como resuelto')}">${t.resolved ? REOPEN_SVG : CHECK_SVG}</button>`}
         <button class="icon" data-act="close" title="${L('Cerrar')}" aria-label="${L('Cerrar')}">${CLOSE_SVG}</button>
       </div>
+      ${
+        t.remote
+          ? (t.type || statusOf(t) !== 'open') ? `<div class="meta-row ro-meta">${t.type ? `<span class="tchip t-${t.type}">${typeLabel(t.type)}</span>` : ''}<span class="schip s-${statusOf(t)}">${statusLabel(statusOf(t))}</span></div>` : ''
+          : `<div class="meta-row">
+              <label class="sel-wrap s-${statusOf(t)}"><span class="vh">${L('Estado')}</span><select data-set="status" aria-label="${L('Estado')}">${STATUSES.map(([v, k]) => `<option value="${v}"${statusOf(t) === v ? ' selected' : ''}>${L(k)}</option>`).join('')}</select></label>
+              <label class="sel-wrap t-${t.type || 'none'}"><span class="vh">${L('Tipo')}</span><select data-set="type" aria-label="${L('Tipo')}">${TYPES.map(([v, k]) => `<option value="${v}"${(t.type || '') === v ? ' selected' : ''}>${L(k)}</option>`).join('')}</select></label>
+            </div>`
+      }
       ${t.quote ? `<blockquote class="quote">${esc(t.quote.text)}</blockquote>` : ''}
       ${t.targetLabel ? `<div class="capnote">${CAMERA_SVG}<span>${L('Sobre')} <b>${esc(t.targetLabel)}</b></span></div>` : ''}
       <div class="list">
@@ -1253,6 +1315,7 @@
                           .join('')}</div>`
                       : ''
                   }`;
+            const envLine = c.env && state.editing !== c.id ? `<div class="env" title="${esc(envText(c.env))}">${esc(envText(c.env))}</div>` : '';
             return `<div class="c" data-cid="${c.id}">
               <span class="avatar" aria-hidden="true">${esc(initials(who))}</span>
               <div class="main">
@@ -1262,6 +1325,7 @@
                   ${t.remote ? '' : `<button class="icon" data-menu="comment" data-cid="${c.id}" title="${L('Más opciones')}" aria-label="${L('Más opciones')}" aria-haspopup="menu" aria-expanded="false">${DOTS_SVG}</button>`}
                 </div>
                 ${body}
+                ${envLine}
               </div>
             </div>`;
           })
@@ -1281,10 +1345,25 @@
     const resolveBtn = pop.querySelector('[data-act="resolve"]');
     if (resolveBtn) resolveBtn.addEventListener('click', () => {
       t.resolved = !t.resolved;
+      t.status = t.resolved ? 'resolved' : 'open';
       if (t.resolved && !state.showResolved) state.openId = null;
       save();
       syncShare(t);
       render();
+    });
+    pop.querySelectorAll('select[data-set]').forEach((sel) =>
+      sel.addEventListener('change', () => {
+        if (sel.dataset.set === 'status') {
+          setStatus(t, sel.value);
+          if (sel.value === 'resolved' && !state.showResolved) { state.openId = t.id; render(); }
+        } else setType(t, sel.value);
+      })
+    );
+    const nextBtn = pop.querySelector('[data-act="next"]');
+    if (nextBtn) nextBtn.addEventListener('click', () => {
+      const nx = nextPending(t.id);
+      if (!nx) return showToast(L('No hay otros comentarios pendientes en esta página.'), 2500);
+      focusThread(nx.id);
     });
     const keepBtn = pop.querySelector('[data-act="keep"]');
     if (keepBtn) keepBtn.addEventListener('click', () => keepRemote(t));
@@ -1317,10 +1396,11 @@
               ]
             : [
               [L('Copiar link para compartir'), () => shareThread(t)],
+              [L('Compartir todos los de esta página'), () => sharePage()],
               ...(t.share ? [[L('Dejar de compartir'), () => unshareThread(t)]] : []),
               [L('Copiar dirección de la página'), () => copyText(threadUrl(t), L('Dirección copiada'))],
               [L('Copiar hilo con la dirección'), () => copyText(threadUrl(t) + '\n\n' + t.comments.map((c) => `${c.author || state.name}: ${c.text}`).join('\n'))],
-              [t.resolved ? L('Marcar como no resuelto') : L('Marcar como resuelto'), () => { t.resolved = !t.resolved; save(); render(); }],
+              [t.resolved ? L('Marcar como no resuelto') : L('Marcar como resuelto'), () => setStatus(t, t.resolved ? 'open' : 'resolved')],
               [L('Borrar hilo'), () => deleteThread(t)],
             ]
           : [
@@ -1368,7 +1448,7 @@
     }
 
     wireCompose(pop, (text, images) => {
-      t.comments.push({ id: uid(), author: state.name, text, ...(images.length ? { images } : {}), createdAt: Date.now() });
+      t.comments.push({ id: uid(), author: state.name, text, ...(images.length ? { images } : {}), createdAt: Date.now(), env: envNow() });
       save();
       syncShare(t);
       render();
@@ -1415,7 +1495,7 @@
         const path = await uploadMedia(t, src);
         if (path) images.push(path);
       }
-      comments.push({ author: c.author || state.name, text: c.text || '', images, createdAt: c.createdAt });
+      comments.push({ author: c.author || state.name, text: c.text || '', images, createdAt: c.createdAt, ...(c.env ? { env: c.env } : {}) });
     }
     return {
       thread: {
@@ -1430,6 +1510,8 @@
         resolved: !!t.resolved,
         ...(t.quote && t.quote.text ? { quote: { text: t.quote.text, selector: t.quote.selector || '' } } : {}),
         ...(t.targetLabel ? { target: t.targetLabel } : {}),
+        status: statusOf(t),
+        ...(t.type ? { type: t.type } : {}),
         comments,
       },
       ...(t.share ? { id: t.share.id, token: t.share.token } : {}),
@@ -1448,6 +1530,7 @@
   }
 
   async function confirmFirstShare() {
+    await ensureName();
     try {
       const { settings = {} } = await chrome.storage.local.get('settings');
       if (settings.shareConsent) return true;
@@ -1455,7 +1538,7 @@
         LANG === 'en'
           ? EN.SHARE_CONSENT
           : 'Compartir este comentario\n\n' +
-              'Para crear el link, este comentario (texto, imágenes y videos, tu nombre y la dirección de la página) se sube a comentalo.netlify.app. ' +
+              'Para crear el link, este comentario (texto, imágenes y videos, tu nombre, la dirección de la página y los datos de tu dispositivo: sistema, navegador, tamaño de ventana y de pantalla) se sube a comentalo.netlify.app. ' +
               'Cualquier persona que tenga el link lo va a poder ver.\n\n' +
               'Tus otros comentarios siguen guardados solo en tu navegador. Podés dejar de compartir cuando quieras desde el menú ···.\n\n' +
               '¿Compartir?'
@@ -1482,6 +1565,168 @@
     } catch (err) {
       showToast(esc(err.message), 4000);
     }
+  }
+
+  // ---------- Datos del dispositivo de cada comentario ----------
+  let envCache = null;
+  function detectEnv() {
+    if (envCache) return envCache;
+    const ua = navigator.userAgent || '';
+    const uad = navigator.userAgentData;
+    let os = 'Other';
+    const plat = (uad && uad.platform) || '';
+    if (/mac/i.test(plat) || /Mac OS X/.test(ua)) os = 'macOS';
+    else if (/win/i.test(plat) || /Windows/.test(ua)) os = 'Windows';
+    else if (/cros/i.test(plat) || /CrOS/.test(ua)) os = 'ChromeOS';
+    else if (/android/i.test(plat) || /Android/.test(ua)) os = 'Android';
+    else if (/linux/i.test(plat) || /Linux/.test(ua)) os = 'Linux';
+    let browser = 'Chrome';
+    let version = (ua.match(/Chrome\/(\d+)/) || [])[1] || '';
+    const brands = (uad && uad.brands) || [];
+    const named = brands.find((b) => /Edge|Opera|Brave|Vivaldi|Arc/i.test(b.brand));
+    if (named) { browser = named.brand.replace('Microsoft ', ''); version = named.version; }
+    else if (/Edg\//.test(ua)) { browser = 'Edge'; version = (ua.match(/Edg\/(\d+)/) || [])[1] || version; }
+    else if (/OPR\//.test(ua)) { browser = 'Opera'; version = (ua.match(/OPR\/(\d+)/) || [])[1] || version; }
+    else if (navigator.brave) browser = 'Brave';
+    else { const gc = brands.find((b) => /Google Chrome/.test(b.brand)); if (gc) version = gc.version; }
+    envCache = { os, browser: version ? `${browser} ${version}` : browser };
+    // Versión del sistema (cuando Chrome la da)
+    if (uad && uad.getHighEntropyValues) {
+      uad.getHighEntropyValues(['platformVersion']).then((v) => {
+        if (!v || !v.platformVersion) return;
+        const maj = parseInt(v.platformVersion, 10);
+        if (os === 'Windows') envCache.os = maj >= 13 ? 'Windows 11' : 'Windows 10';
+        else if (os === 'macOS' && maj) envCache.os = `macOS ${v.platformVersion.split('.').slice(0, 2).join('.')}`;
+      }).catch(() => {});
+    }
+    return envCache;
+  }
+  detectEnv();
+  function envNow() {
+    const e = detectEnv();
+    return {
+      os: e.os,
+      browser: e.browser,
+      vw: window.innerWidth,
+      vh: window.innerHeight,
+      sw: screen.width,
+      sh: screen.height,
+      dpr: Math.round((window.devicePixelRatio || 1) * 100) / 100,
+    };
+  }
+  function envText(env) {
+    if (!env) return '';
+    const parts = [];
+    if (env.os) parts.push(env.os);
+    if (env.browser) parts.push(env.browser);
+    if (env.vw && env.vh) parts.push(`${L('Ventana')} ${env.vw} × ${env.vh}`);
+    if (env.sw && env.sh) parts.push(`${L('Pantalla')} ${env.sw} × ${env.sh}${env.dpr && env.dpr !== 1 ? ` @${env.dpr}x` : ''}`);
+    return parts.join(' · ');
+  }
+
+  // ---------- Estado y tipo de cada hilo ----------
+  const STATUSES = [['open', 'Abierto'], ['progress', 'En curso'], ['wontfix', 'No se hace'], ['resolved', 'Resuelto']];
+  const TYPES = [['', 'Sin tipo'], ['bug', 'Error'], ['change', 'Cambio'], ['copy', 'Texto '], ['idea', 'Idea']];
+  const statusOf = (t) => (t.resolved ? 'resolved' : t.status && t.status !== 'resolved' ? t.status : 'open');
+  const statusLabel = (st) => L((STATUSES.find((x) => x[0] === st) || STATUSES[0])[1]);
+  const typeLabel = (ty) => (ty ? L((TYPES.find((x) => x[0] === ty) || ['', ''])[1]) : '');
+  const isPending = (t) => { const st = statusOf(t); return st === 'open' || st === 'progress'; };
+  function setStatus(t, st) {
+    t.resolved = st === 'resolved';
+    t.status = st;
+    save();
+    syncShare(t);
+    render();
+  }
+  function setType(t, ty) {
+    if (ty) t.type = ty; else delete t.type;
+    save();
+    syncShare(t);
+    render();
+  }
+
+  // ---------- Siguiente comentario pendiente ----------
+  function nextPending(fromId) {
+    const list = state.threads.filter((t) => isPending(t)).sort((a, b) => a.n - b.n);
+    if (!list.length) return null;
+    const cur = state.threads.find((t) => t.id === fromId);
+    const after = list.find((t) => cur && t.n > cur.n && t.id !== fromId);
+    const next = after || list.find((t) => t.id !== fromId);
+    return next || null;
+  }
+
+  // ---------- Exportar CSV ----------
+  function csvCell(v) {
+    const s = v == null ? '' : String(v);
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  }
+  function exportCSV() {
+    const head = ['#', L('Estado'), L('Tipo'), 'Quote / element', 'Author', 'Comment', 'Date', 'Attachments', 'Page', 'OS', 'Browser', 'Window', 'Screen'];
+    const rows = [head];
+    for (const t of [...state.threads].sort((a, b) => a.n - b.n)) {
+      const ctx = (t.quote && t.quote.text) || t.targetLabel || '';
+      t.comments.forEach((c, i) => {
+        const env = c.env || {};
+        rows.push([
+          i === 0 ? t.n : `${t.n}.${i}`,
+          i === 0 ? statusLabel(statusOf(t)) : '',
+          i === 0 ? typeLabel(t.type) : '',
+          i === 0 ? ctx : '',
+          c.author || state.name,
+          c.text || '',
+          new Date(c.createdAt || Date.now()).toISOString().replace('T', ' ').slice(0, 16),
+          (c.images || []).length,
+          threadUrl(t),
+          env.os || '',
+          env.browser || '',
+          env.vw ? `${env.vw}x${env.vh}` : '',
+          env.sw ? `${env.sw}x${env.sh}${env.dpr && env.dpr !== 1 ? `@${env.dpr}x` : ''}` : '',
+        ]);
+      });
+    }
+    const csv = '\ufeff' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n');
+    const slug = (location.hostname + location.pathname).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 60);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = `comentalo-${slug || 'page'}.csv`;
+    root.appendChild(a); // dentro del Shadow DOM, así el modo comentario no frena el click
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    showToast(L('CSV descargado'), 2000);
+  }
+
+  // ---------- Pedir el nombre la primera vez que se comparte ----------
+  async function ensureName() {
+    let settings = {};
+    try { settings = (await chrome.storage.local.get('settings')).settings || {}; } catch (_) {}
+    if (settings.name && settings.name.trim()) return true;
+    const name = await askName();
+    if (!name) return true; // sigue sin nombre, pero no bloquea
+    try { await chrome.storage.local.set({ settings: { ...settings, name } }); } catch (_) {}
+    const defaults = new Set(['Vos', 'You', L('Vos')]);
+    for (const t of state.threads) for (const c of t.comments) if (!c.author || defaults.has(c.author)) c.author = name;
+    state.name = name;
+    await save();
+    return true;
+  }
+  function askName() {
+    return new Promise((resolve) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'ask';
+      wrap.innerHTML = `<form class="ask-box" role="dialog" aria-modal="true" aria-labelledby="ask-t">
+        <p class="ask-t" id="ask-t">${L('¿Con qué nombre firmás tus comentarios?')}</p>
+        <p class="ask-d">${L('Así sabe quién lo escribió quien recibe el link.')}</p>
+        <input type="text" maxlength="60" autocomplete="name" aria-label="${L('Tu nombre')}" placeholder="${L('Tu nombre')}">
+        <div class="ask-actions"><button type="button" class="ghost" data-act="skip">${L('Ahora no')}</button><button type="submit" class="primary">${L('Guardar')}</button></div>
+      </form>`;
+      root.appendChild(wrap);
+      const input = wrap.querySelector('input');
+      const done = (v) => { wrap.remove(); resolve(v); };
+      wrap.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); done(input.value.trim().slice(0, 60) || null); });
+      wrap.querySelector('[data-act="skip"]').addEventListener('click', () => done(null));
+      wrap.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') done(null); });
+      setTimeout(() => input.focus(), 30);
+    });
   }
 
   // Compartir todos los comentarios de esta página con un solo link
@@ -1560,6 +1805,8 @@
       pageY: (d.pin && d.pin.pageY) || 0,
       ...(d.quote && d.quote.text ? { quote: { text: d.quote.text, selector: d.quote.selector || '' } } : {}),
       ...(d.target ? { targetLabel: d.target } : {}),
+      ...(d.status && d.status !== 'resolved' ? { status: d.status } : {}),
+      ...(d.type ? { type: d.type } : {}),
       createdAt: d.sharedAt || Date.now(),
       comments: d.comments.map((c, i) => ({
         id: `r${i}`,

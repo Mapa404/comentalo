@@ -105,6 +105,27 @@ async function sha256(text: string) {
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "")
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0)
 
+const STATUSES = ["open", "progress", "wontfix", "resolved"]
+const TYPES = ["bug", "change", "copy", "idea"]
+function cleanEnv(e: any) {
+  if (!e || typeof e !== "object") return null
+  const size = (v: any) => {
+    const n = Math.round(num(v))
+    return n > 0 && n < 100000 ? n : 0
+  }
+  const out: any = {
+    os: str(e.os, 40),
+    browser: str(e.browser, 40),
+    vw: size(e.vw),
+    vh: size(e.vh),
+    sw: size(e.sw),
+    sh: size(e.sh),
+    dpr: Math.min(10, Math.max(0, Math.round(num(e.dpr) * 100) / 100)),
+  }
+  for (const k of Object.keys(out)) if (!out[k]) delete out[k]
+  return Object.keys(out).length ? out : null
+}
+
 function cleanThread(t: any) {
   if (!t || typeof t !== "object" || !Array.isArray(t.comments) || !t.comments.length) return null
   let url: string
@@ -122,6 +143,7 @@ function cleanThread(t: any) {
       ? c.images.filter(isMedia).slice(0, MAX_IMAGES_PER_COMMENT)
       : [],
     createdAt: num(c?.createdAt) || Date.now(),
+    ...(cleanEnv(c?.env) ? { env: cleanEnv(c?.env) } : {}),
   }))
   if (!comments.some((c: any) => c.text || c.images.length)) return null
   const q = t.quote && typeof t.quote === "object" ? t.quote : null
@@ -129,7 +151,9 @@ function cleanThread(t: any) {
     n: Math.max(1, Math.floor(num(t.n)) || 1),
     url,
     title: str(t.title, 300),
-    resolved: !!t.resolved,
+    resolved: !!t.resolved || t.status === "resolved",
+    ...(STATUSES.includes(t.status) ? { status: t.status } : {}),
+    ...(TYPES.includes(t.type) ? { type: t.type } : {}),
     ...(q && str(q.text, 1000) ? { quote: { text: str(q.text, 1000), selector: str(q.selector, 2000) } } : {}),
     ...(str(t.target, 120) ? { target: str(t.target, 120) } : {}),
     pin: {
