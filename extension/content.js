@@ -1589,13 +1589,15 @@
     const pol = document.permissionsPolicy || document.featurePolicy;
     let allowed = true;
     try { if (pol && typeof pol.allowsFeature === 'function') allowed = pol.allowsFeature('clipboard-write'); } catch (_) {}
-    if (allowed) {
-      try {
-        await navigator.clipboard.writeText(text);
-        return true;
-      } catch (_) {}
+    // Primero el método clásico: con el permiso clipboardWrite funciona en cualquier página y no genera errores.
+    if (legacyCopy(text)) return true;
+    if (!allowed) return false;
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (_) {
+      return false;
     }
-    return legacyCopy(text);
   }
   function legacyCopy(text) {
     const active = root.activeElement || document.activeElement;
