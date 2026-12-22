@@ -7,7 +7,14 @@
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || '') || /Mac OS X/.test(navigator.userAgent);
 
   function keys() {
-    document.querySelectorAll('kbd.k-alt').forEach((k) => (k.textContent = isMac ? '⌥C' : 'Alt+C'));
+    const es = (document.documentElement.lang || '').startsWith('es');
+    document.querySelectorAll('kbd.k-alt').forEach((k) => {
+      k.textContent = isMac ? '⌥C' : 'Alt + C';
+      // En Mac, aclarar también el atajo de Windows
+      const next = k.nextElementSibling;
+      if (next && next.classList.contains('k-win')) next.remove();
+      if (isMac) k.insertAdjacentHTML('afterend', `<span class="k-win"> (${es ? '<kbd>Alt</kbd> + <kbd>C</kbd> en Windows' : '<kbd>Alt</kbd> + <kbd>C</kbd> on Windows'})</span>`);
+    });
   }
   function paint() {
     const n = ORDER.filter((s) => done[s]).length;
