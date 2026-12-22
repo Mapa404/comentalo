@@ -23,7 +23,7 @@
   "k24": "recién",
   "k25": "Se trata de que cada pieza aparezca cuando hace falta",
   "k26": "Me encanta esta frase. ¿La subimos a la intro?",
-  "k30": "Tres gestos naturales.",
+  "k30": "Seleccioná, señalá, compartí.",
   "k31": "Sin capturas para recortar, sin “el botón de la izquierda, abajo del título”. Señalalo.",
   "k34": "<picture><source media=\"(prefers-reduced-motion: reduce)\" srcset=\"/quote-text-es.png\"/><img alt=\"Animación: al arrastrar sobre una frase se resalta, se abre un comentario al lado con la cita y se escribe una nota.\" height=\"380\" loading=\"lazy\" src=\"/quote-text-es.gif\" width=\"760\"/></picture>",
   "k35": "Seleccioná texto para citarlo",
