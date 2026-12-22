@@ -73,7 +73,7 @@ window.LANDING_ES = {
   "for-clients_nav_other": "Para agencias",
   "for-clients_nav_pricing": "Precios",
   "for-clients_nav_cta": "Agregar a Chrome",
-  "for-clients_foot_by": "Diseñado por <a href=\"https://mapabianchi.online\" rel=\"author\">Mapa Bianchi</a>",
+  "for-clients_foot_by": "Diseñado con amor desde Buenos Aires 🇦🇷 por <a href=\"https://mapabianchi.online\" rel=\"author\">Mapa Bianchi</a> y Rebeca 🦮",
   "for-clients_foot_clients": "Para clientes",
   "for-clients_foot_agencies": "Para agencias",
   "for-clients_foot_install": "Instalar",

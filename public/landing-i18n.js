@@ -77,7 +77,7 @@
   "k90": "Sí. Podés capturar toda la pestaña o una zona, marcarla con resaltados, flechas, recuadros y círculos, grabar videos de hasta 15 segundos y pegar o soltar GIF.",
   "k91": "Que cada comentario se entienda <br/>a la primera.",
   "k92": "Gratis para Chrome en Mac y Windows.",
-  "k94": "Diseñado por <a href=\"https://mapabianchi.online\" rel=\"author\">Mapa Bianchi</a>",
+  "k94": "Diseñado con amor desde Buenos Aires 🇦🇷 por <a href=\"https://mapabianchi.online\" rel=\"author\">Mapa Bianchi</a> y Rebeca 🦮",
   "k96": "Instalar",
   "pr_nav": "Precios",
   "pr_label": "Precios",

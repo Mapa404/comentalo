@@ -73,38 +73,6 @@
   }
 
   // Un hilo: comentario + respuestas, con sus adjuntos
-  function threadHtml(d, ti) {
-    return `<ol class="thread">
-      ${d.comments
-        .map((c, ci) => {
-          const media = (c.images || []).map(safeSrc).filter(Boolean);
-          return `<li class="c">
-            <span class="avatar" aria-hidden="true">${esc(initials(c.author))}</span>
-            <div class="main">
-              <p class="who"><strong>${esc(c.author)}</strong> <span class="time">${when(c.createdAt)}</span></p>
-              ${c.text ? `<p class="text">${esc(c.text)}</p>` : ''}
-              ${envText(c.env) ? `<p class="env">${esc(envText(c.env))}</p>` : ''}
-              ${
-                media.length
-                  ? `<div class="imgs${media.length > 1 ? ' many' : ''}">${media
-                      .map((src, i) => {
-                        const v = isVideo(src);
-                        const label = t(v ? 'c.video' : 'c.image', { n: i + 1, author: c.author });
-                        const tag = v
-                          ? `<video src="${src}" muted loop autoplay playsinline preload="metadata" aria-label="${esc(label)}"></video><span class="tag">▶ VIDEO</span>`
-                          : `<img src="${src}" alt="${esc(label)}" loading="lazy">${ext(src) === 'gif' ? '<span class="tag">GIF</span>' : ''}`;
-                        return `<button type="button" data-img="${ti}:${ci}:${i}" aria-label="${esc(t('c.view', { kind: t(v ? 'c.kind.video' : 'c.kind.image'), n: i + 1 }))}">${tag}</button>`;
-                      })
-                      .join('')}</div>`
-                  : ''
-              }
-            </div>
-          </li>`;
-        })
-        .join('')}
-    </ol>`;
-  }
-
   // Dispositivo desde el que se dejó el comentario
   function envText(e) {
     if (!e || typeof e !== 'object') return '';
@@ -158,11 +126,84 @@
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
 
-  // Qué señala el comentario: la frase citada o el elemento
-  function contextHtml(d) {
-    if (d.quote && d.quote.text) return `<blockquote class="quote">${esc(d.quote.text)}</blockquote>`;
-    if (d.target) return `<p class="target">${esc(t('c.target'))} <strong>${esc(d.target)}</strong></p>`;
-    return '';
+  const STORE = 'https://chromewebstore.google.com/detail/com%C3%A9ntalo/lmiadokbjehjccfiiojedlibgjmjkica?utm_source=comentalo&utm_medium=web&utm_campaign=comentario_compartido';
+  const ICON = {
+    globe: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35"><circle cx="8" cy="8" r="5.6"/><path d="M2.4 8h11.2M8 2.4c1.6 1.6 2.3 3.5 2.3 5.6S9.6 12 8 13.6C6.4 12 5.7 10.1 5.7 8S6.4 4 8 2.4z"/></svg>',
+    ext: '<svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M13.5 2.5L7.5 8.5M12 9.5v3a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3"/></svg>',
+    dl: '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v7.5M4.8 7L8 10.2 11.2 7M3.5 13h9"/></svg>',
+    expand: '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M13.5 2.5L9 7M6.5 13.5h-4v-4M2.5 13.5L7 9"/></svg>',
+    down: '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg>',
+  };
+
+  // Sobre qué está el comentario: "On Block (DIV)"
+  function targetText(d) {
+    if (d.quote && d.quote.text) return '';
+    if (!d.target) return '';
+    const [nm, tag] = String(d.target).split(' · ');
+    return `${t('c.target')} ${nm}${tag ? ` (${tag})` : ''}`;
+  }
+
+  function attLabel(d, src, ci, i) {
+    if (isVideo(src)) return 'Video';
+    if (ext(src) === 'gif') return 'GIF';
+    return ci === 0 && i === 0 && d.target ? t('c.shot') : t('c.imageLabel');
+  }
+
+  function detailsHtml(e) {
+    if (!e || typeof e !== 'object') return '';
+    const rows = [];
+    if (e.os) rows.push([t('c.system'), e.os]);
+    if (e.browser) rows.push([t('c.browser'), e.browser]);
+    if (e.vw && e.vh) rows.push([t('c.window'), `${e.vw} × ${e.vh}`]);
+    if (e.sw && e.sh) rows.push([t('c.screen'), `${e.sw} × ${e.sh}${e.dpr && e.dpr !== 1 ? ` @${e.dpr}x` : ''}`]);
+    if (!rows.length) return '';
+    return `<details class="sh-det"><summary>${esc(t('c.details'))}${ICON.down}</summary>
+      <dl>${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></details>`;
+  }
+
+  // Una tarjeta por hilo: encabezado + mensajes
+  function threadCard(d, ti) {
+    const st = statusOf(d);
+    const tt = targetText(d);
+    const headId = `th-${ti}`;
+    return `<article class="sh-card" aria-labelledby="${headId}">
+      <header class="sh-th">
+        <span class="sh-pin${st === 'resolved' ? ' done' : ''}" aria-hidden="true">${esc(d.n)}</span>
+        <div class="sh-tt">
+          <h2 id="${headId}">${esc(t('c.comment'))}<span class="vh"> #${esc(d.n)}</span></h2>
+          ${tt ? `<p>${esc(tt)}</p>` : ''}
+        </div>
+        <div class="sh-chips">${chipsHtml(d)}</div>
+      </header>
+      ${d.quote && d.quote.text ? `<blockquote class="sh-quote">${esc(d.quote.text)}</blockquote>` : ''}
+      ${d.comments
+        .map((c, ci) => {
+          const media = (c.images || []).map(safeSrc).filter(Boolean);
+          return `<div class="sh-msg">
+            <span class="sh-av" aria-hidden="true">${esc(initials(c.author))}</span>
+            <div class="sh-body">
+              <p class="sh-who"><strong>${esc(c.author)}</strong> <span>${when(c.createdAt)}</span></p>
+              ${c.text ? `<p class="sh-text">${esc(c.text)}</p>` : ''}
+              ${media
+                .map((src, i) => {
+                  const v = isVideo(src);
+                  const lab = attLabel(d, src, ci, i);
+                  const alt = t(v ? 'c.video' : 'c.image', { n: i + 1, author: c.author });
+                  const view = esc(t('c.view', { kind: t(v ? 'c.kind.video' : 'c.kind.image'), n: i + 1 }));
+                  return `<figure class="sh-cap">
+                    <figcaption><span>${esc(lab)}</span><button type="button" data-img="${ti}:${ci}:${i}" aria-label="${view}">${ICON.expand}</button></figcaption>
+                    <button type="button" class="sh-media" data-img="${ti}:${ci}:${i}" aria-label="${view}">${v
+                      ? `<video src="${src}" muted loop autoplay playsinline preload="metadata" aria-label="${esc(alt)}"></video>`
+                      : `<img src="${src}" alt="${esc(alt)}" loading="lazy">`}</button>
+                  </figure>`;
+                })
+                .join('')}
+              ${detailsHtml(c.env)}
+            </div>
+          </div>`;
+        })
+        .join('')}
+    </article>`;
   }
 
   function render() {
@@ -177,45 +218,38 @@
       const first = d.comments[0] || {};
       document.title = t('c.titleFor', { author: first.author || t('c.someone'), where: pretty(d.url) });
     }
+    const lang = window.i18n && window.i18n.lang === 'en' ? 'en-US' : 'es-AR';
+    const date = d.sharedAt ? new Date(d.sharedAt).toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    const meta = [date ? t('c.sharedOn', { date }) : '', t(isPage ? 'c.anyoneAll' : 'c.anyoneOne')].filter(Boolean).join(' · ');
 
-    card.className = 'card' + (isPage ? ' all' : '');
+    card.className = 'sh';
     card.innerHTML = `
-      <div class="head">
-        ${
-          isPage
-            ? `<h1 class="title">${esc(t('c.allTitle'))} <span class="num">${threads.length}</span></h1>`
-            : `<h1 class="title">${esc(t('c.comment'))} <span class="num">#${d.n}</span>${chipsHtml(d)}</h1>`
-        }
-        <p class="where">${esc(t('c.on'))} <a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(pretty(d.url))}</a></p>
-        ${d.title ? `<p class="page-title">${esc(d.title)}</p>` : ''}
-      </div>
-      ${
-        isPage
-          ? threads
-              .map(
-                (th, ti) => `<section class="th" aria-labelledby="th-${ti}">
-                  <h2 class="th-title" id="th-${ti}">${esc(t('c.comment'))} <span class="num">#${th.n}</span>${chipsHtml(th)}</h2>
-                  ${contextHtml(th)}
-                  ${threadHtml(th, ti)}
-                </section>`
-              )
-              .join('')
-          : `${contextHtml(d) ? `<div class="ctx">${contextHtml(d)}</div>` : ''}${threadHtml(d, 0)}`
-      }
-      <div class="actions">
-        <p class="cta-row left">
-          <a class="btn" href="${esc(openUrl)}">${esc(t('c.open'))}</a>
-          <button class="btn-ghost" type="button" data-pdf>${PDF_SVG}${esc(t('c.pdf'))}</button>
-          <button class="btn-ghost" type="button" data-csv>${PDF_SVG}${esc(t('c.csv'))}</button>
-          <a class="btn-ghost" href="https://chromewebstore.google.com/detail/com%C3%A9ntalo/lmiadokbjehjccfiiojedlibgjmjkica?utm_source=comentalo&amp;utm_medium=web&amp;utm_campaign=comentario_compartido" rel="noopener">${esc(t('c.install'))}</a>
-        </p>
-        <p class="hint">${esc(t(isPage ? 'c.hintAll' : 'c.hint'))}</p>
-      </div>`;
+      <section class="sh-card sh-sum" aria-labelledby="sh-h1">
+        <div class="sh-sum-t">
+          <h1 id="sh-h1">${esc(t(isPage ? 'c.sharedAll' : 'c.sharedOne'))}${isPage ? ` <span class="sh-count">${threads.length}</span>` : ''}</h1>
+          <p>${esc(meta)}</p>
+        </div>
+        <div class="sh-page">
+          <span class="sh-ic">${ICON.globe}</span>
+          <div class="sh-page-t">
+            <p class="sh-url">${esc(pretty(d.url))}</p>
+            ${d.title ? `<p class="sh-ptitle">${esc(d.title)}</p>` : ''}
+          </div>
+          <a class="sh-btn link" href="${esc(d.url)}" target="_blank" rel="noopener">${esc(t('c.openPage'))}${ICON.ext}<span class="vh"> (${esc(t('c.newTab'))})</span></a>
+        </div>
+        <div class="sh-acts">
+          <a class="sh-btn primary" href="${esc(openUrl)}">${esc(t('c.open'))}</a>
+          <button class="sh-btn" type="button" data-pdf>${ICON.dl}${esc(t('c.pdf'))}</button>
+          <button class="sh-btn" type="button" data-csv>${ICON.dl}${esc(t('c.csv'))}</button>
+        </div>
+      </section>
+      ${threads.map((th, ti) => threadCard(th, ti)).join('')}
+      <aside class="sh-promo">
+        <div><p class="sh-promo-t">${esc(t(isPage ? 'c.promoAll' : 'c.promoOne'))}</p><p>${esc(t('c.promoD'))}</p></div>
+        <a class="sh-btn primary" href="${STORE}" rel="noopener">${esc(t('c.install'))}</a>
+      </aside>
+      <p class="print-only exported">${esc(t('c.exported', { date: new Date().toLocaleString(document.documentElement.lang || 'en'), url: location.href }))}</p>`;
 
-    const exported = document.createElement('p');
-    exported.className = 'print-only exported';
-    exported.textContent = t('c.exported', { date: new Date().toLocaleString(document.documentElement.lang || 'en'), url: location.href });
-    card.appendChild(exported);
     const pdfBtn = card.querySelector('[data-pdf]');
     if (pdfBtn) pdfBtn.addEventListener('click', () => {
       card.querySelectorAll('video').forEach((v) => { try { v.pause(); v.currentTime = 0; } catch (_) {} });
@@ -225,7 +259,6 @@
       window.print();
       setTimeout(() => { document.title = prev; }, 500);
     });
-
     const csvBtn = card.querySelector('[data-csv]');
     if (csvBtn) csvBtn.addEventListener('click', () => downloadCSV(d, threads));
 
@@ -237,6 +270,15 @@
       })
     );
   }
+  // Al imprimir o guardar en PDF, los detalles técnicos van abiertos
+  let detState = [];
+  window.addEventListener('beforeprint', () => {
+    detState = [...document.querySelectorAll('.sh-det')].map((x) => x.open);
+    document.querySelectorAll('.sh-det').forEach((x) => (x.open = true));
+  });
+  window.addEventListener('afterprint', () => {
+    document.querySelectorAll('.sh-det').forEach((x, i) => (x.open = !!detState[i]));
+  });
 
   const PDF_SVG = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" style="margin-right:6px;vertical-align:-3px"><path d="M8 2v8m0 0l-3-3m3 3l3-3M3 12.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
