@@ -210,7 +210,6 @@
     "Copiá el link y mandáselo a quien quieras": "Copy the link and send it to anyone",
     "Ya está compartido. Tocá para copiar el link otra vez": "Already shared. Click to copy the link again",
     "Dejar de compartir": "Stop sharing",
-    "Copiar hilo con la dirección": "Copy thread with address",
     "Borrar hilo": "Delete thread",
     "Copiar texto": "Copy text",
     "Copiado": "Copied",
@@ -1834,7 +1833,6 @@
               [L('Compartir todos los de esta página'), () => sharePage()],
               ...(t.share ? [[L('Dejar de compartir'), () => unshareThread(t)]] : []),
               [L('Copiar dirección de la página'), () => copyText(threadUrl(t), L('Dirección copiada'))],
-              [L('Copiar hilo con la dirección'), () => copyText(threadUrl(t) + '\n\n' + t.comments.map((c) => `${c.author || state.name}: ${c.text}`).join('\n'))],
               [t.resolved ? L('Marcar como no resuelto') : L('Marcar como resuelto'), () => setStatus(t, t.resolved ? 'open' : 'resolved')],
               [L('Borrar hilo'), () => deleteThread(t)],
             ]
