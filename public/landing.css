@@ -359,3 +359,5 @@ body.landing { -webkit-text-size-adjust: 100%; line-height: 1.5; }
 /* Mismo formato que la etiqueta "Extensión gratis" */
 .hero-top .chip-cafe { padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--line); box-shadow: none; font-size: 13px; font-weight: 600; line-height: inherit; color: var(--muted) !important; }
 .hero-top .chip-cafe:hover { background: #fff; color: var(--ink) !important; border-color: #d6d4cf; }
+.sel-title { position: relative; margin-bottom: 16px; }
+.sel-title .sm-title { margin: 0; }

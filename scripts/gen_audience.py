@@ -1,4 +1,4 @@
-"""Genera las landings por público de Coméntalo: /for-clients y /for-agencies.
+"""Genera las landings por público de Coméntalo: /for-clients, /for-agencies y /for-creatives.
 Cada texto va en inglés en el HTML y en español en <page>-es.js (selector EN/ES)."""
 import json, html
 
@@ -186,6 +186,12 @@ ICO = {
     'flask': '<svg fill="none" height="22" viewBox="0 0 24 24" width="22"><path d="M9 3h6M10 3v6l-5 9a2 2 0 001.8 3h10.4a2 2 0 001.8-3l-5-9V3" stroke="currentColor" stroke-linejoin="round" stroke-width="1.7"/><path d="M7.5 15h9" stroke="currentColor" stroke-width="1.5"/></svg>',
     'users': '<svg fill="none" height="22" viewBox="0 0 24 24" width="22"><circle cx="9" cy="9" r="3.2" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5" stroke="currentColor" stroke-linecap="round" stroke-width="1.7"/><circle cx="17" cy="8" r="2.4" stroke="currentColor" stroke-width="1.5"/><path d="M16 13.2c2.4-.3 4 1 4.6 3.3" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/></svg>',
     'redo': '<svg fill="none" height="22" viewBox="0 0 24 24" width="22"><path d="M4 12a8 8 0 0113.7-5.6L20 9M20 4v5h-5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/><path d="M20 12a8 8 0 01-13.7 5.6" stroke="currentColor" stroke-linecap="round" stroke-width="1.7"/></svg>',
+    'search': '<svg fill="none" height="22" viewBox="0 0 24 24" width="22"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.7"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-linecap="round" stroke-width="1.7"/></svg>',
+    'tag': '<svg fill="none" height="22" viewBox="0 0 24 24" width="22"><path d="M3.5 12.5V4.5a1 1 0 011-1h8l8 8-9 9z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.7"/><circle cx="8.5" cy="8.5" r="1.5" fill="currentColor"/></svg>',
+    'table': '<svg fill="none" height="22" viewBox="0 0 24 24" width="22"><rect height="16" rx="2" stroke="currentColor" stroke-width="1.7" width="18" x="3" y="4"/><path d="M3 10h18M9 10v10M3 15h18" stroke="currentColor" stroke-width="1.5"/></svg>',
+    'pen': '<svg fill="none" height="22" viewBox="0 0 24 24" width="22"><path d="M4 20l1-4L16 5l3 3L8 19z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.7"/><path d="M14 7l3 3" stroke="currentColor" stroke-width="1.6"/></svg>',
+    'phone': '<svg fill="none" height="22" viewBox="0 0 24 24" width="22"><rect height="18" rx="3" stroke="currentColor" stroke-width="1.7" width="11" x="6.5" y="3"/><path d="M10.5 17.5h3" stroke="currentColor" stroke-linecap="round" stroke-width="1.6"/></svg>',
+    'type': '<svg fill="none" height="22" viewBox="0 0 24 24" width="22"><path d="M5 6V4.5h14V6M12 4.5v15M9 19.5h6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/></svg>',
 }
 
 
@@ -367,6 +373,95 @@ def agencies(p):
     return out
 
 
+# ---------------------------------------------------------------- Creativos
+def creatives(p):
+    stage = f"""<div aria-hidden="true" class="stage aud-stage">
+<div class="window">
+<div class="win-bar"><i></i><i></i><i></i><span class="url">studio-gallery.design/spring</span></div>
+<div class="win-body site-mock">
+<div class="sm-nav"><b>Studio Gallery</b><span></span><span></span><span></span></div>
+<div class="sm-hero">
+<div class="sm-copy"><div class="sel sel-title">{p.t("mk_h", "Slow mornings, bold color.", "Mañanas lentas, color intenso.", "p", 'class="sm-title"')}<span class="pin-inline sel-pin">+</span></div><span class="line"></span><span class="line short"></span><span class="sm-btn"></span></div>
+<div class="sm-img"></div>
+</div>
+</div>
+</div>
+<div class="bubble">
+<div class="b-head"><span class="av">M</span><b>Mapa</b>{p.t("mk_now", "just now", "recién", "small")}</div>
+{p.t("mk_on", "On <b>Heading · H1</b>", "Sobre <b>Título · H1</b>", "p", 'class="b-on"')}
+{p.t("mk_msg", "This serif + bright yellow combo → idea for the spring campaign.", "Esta serif con amarillo intenso → idea para la campaña de primavera.", "p")}
+<div class="b-att"><span class="att-img"></span><span class="att-img a2"></span></div>
+<div class="b-foot"><span class="tools">☺  📷  🎬</span><span class="send">↑</span></div>
+</div>
+</div>"""
+    out = hero(p, 'for-creatives',
+               ('For designers, creators and community managers', 'Para diseñadores, creadores y community managers'),
+               ('Save what inspires you, <br/>right on <span class="mark">the page</span>.', 'Guardá lo que te inspira, <br/>directo sobre <span class="mark">la web</span>.'),
+               ('Found a layout, a headline or an animation you love? Click it, write why it works and the screenshot is saved with your note. Every reference stays on the page and in one place, ready to share with your team or your client.',
+                '¿Encontraste un diseño, un título o una animación que te encanta? Hacé clic, escribí por qué funciona y la captura se guarda con tu nota. Cada referencia queda sobre la web y en un solo lugar, para compartir con tu equipo o tu cliente.'),
+               stage)
+    out += nomore(p, ('No more', 'Olvidate'), ('Inspiration you can actually find again.', 'Inspiración que podés volver a encontrar.'),
+                  ('You see dozens of great things a day. Keeping them shouldn’t be a chore.', 'Ves decenas de cosas buenas por día. Guardarlas no debería ser un trabajo.'), [
+        (('A screenshots folder nobody can search', 'Una carpeta de capturas imposible de buscar'),
+         ('No more “Screenshot 2026-12-22 at 10.41.png”. Each screenshot is saved with the site, the element and your note.', 'Basta de “Captura de pantalla 2026-12-22 a las 10.41.png”. Cada captura se guarda con la web, el elemento y tu nota.')),
+        (('Bookmarks you never open again', 'Marcadores que nunca volvés a abrir'),
+         ('A bookmark saves the page, not what you liked about it. Coméntalo saves the exact detail and why.', 'Un marcador guarda la página, no lo que te gustó. Coméntalo guarda el detalle exacto y el porqué.')),
+        (('Forgetting why you saved something', 'Olvidarte por qué guardaste algo'),
+         ('Write one line while it’s fresh: “this transition”, “this tone”, “this grid”. Future you will thank you.', 'Escribí una línea en el momento: “esta transición”, “este tono”, “esta grilla”. Tu yo del futuro te lo va a agradecer.')),
+        (('“Look at the thing at the bottom”', '“Mirá lo de abajo de todo”'),
+         ('Send a link that opens the page with your note pinned on the exact element. No more describing where to look.', 'Mandá un link que abre la página con tu nota marcada sobre el elemento exacto. Sin explicar dónde mirar.')),
+        (('Moodboards that take an afternoon', 'Moodboards que te llevan una tarde'),
+         ('Collect references as you browse. When you need them, share all the notes from a page in one link or download them as a PDF.', 'Juntá referencias mientras navegás. Cuando las necesitás, compartí todas las notas de una página en un link o bajalas en PDF.')),
+        (('Copying captions into a notes app', 'Copiar textos a una app de notas'),
+         ('Select the sentence you love and comment on it. The quote is saved word for word, with the page it came from.', 'Seleccioná la frase que te gusta y comentala. La cita queda guardada tal cual, con la página de donde salió.')),
+    ])
+    out += cards(p, 'lib', ('Your inspiration library', 'Tu biblioteca de inspiración'), ('Everything you saved, with context.', 'Todo lo que guardaste, con contexto.'),
+                 ('A reference is only useful if you remember what it was and why it mattered.', 'Una referencia sirve si recordás qué era y por qué te importó.'), [
+        (ICO['target'], ('Save the exact detail', 'Guardá el detalle exacto'),
+         ('Click a button, a card or a section and Coméntalo attaches a screenshot of just that element. Mark it up with arrows and highlights.', 'Hacé clic en un botón, una tarjeta o una sección y Coméntalo adjunta una captura solo de ese elemento. Marcala con flechas y resaltados.')),
+        (ICO['video'], ('Record what moves', 'Grabá lo que se mueve'),
+         ('Scroll effects, hover states and transitions don’t fit in a screenshot. Record up to 15 seconds of the tab.', 'Los efectos al hacer scroll, los estados hover y las transiciones no entran en una captura. Grabá hasta 15 segundos de la pestaña.')),
+        (ICO['search'], ('Find it again in seconds', 'Encontralo de nuevo en segundos'),
+         ('The panel groups every note by site and page. Search by site, address or by what you wrote.', 'El panel agrupa cada nota por sitio y por página. Buscá por sitio, dirección o por lo que escribiste.')),
+        (ICO['tag'], ('Tag what it’s for', 'Etiquetá para qué es'),
+         ('Mark references as Idea or Copy, and use the status to track what you already used in a project.', 'Marcá las referencias como Idea o Texto, y usá el estado para saber cuáles ya usaste en un proyecto.')),
+        (ICO['link'], ('Share it in one link', 'Compartilo en un link'),
+         ('Send your team or your client every note on a page. They can open it with or without the extension, and download it as a PDF.', 'Mandale a tu equipo o a tu cliente todas las notas de una página. Las abren con o sin la extensión, y las bajan en PDF.')),
+        (ICO['table'], ('Take it to your tools', 'Llevalo a tus herramientas'),
+         ('Export the notes from a page as a CSV and paste them into Notion, Google Sheets or your planning board.', 'Exportá las notas de una página en CSV y pegalas en Notion, Google Sheets o tu tablero de planificación.')),
+    ], cls='features')
+    out += cards(p, 'who', ('Made for people who look closely', 'Para quienes miran con atención'), ('Designers, writers and community managers.', 'Diseñadores, redactores y community managers.'),
+                 ('If part of your job is noticing what works, Coméntalo keeps your eye organized.', 'Si parte de tu trabajo es notar qué funciona, Coméntalo ordena tu mirada.'), [
+        (ICO['pen'], ('Designers', 'Diseñadores'),
+         ('Collect layouts, type pairings and interactions for each project, then share them as your references link in the kick-off.', 'Juntá diseños, combinaciones tipográficas e interacciones para cada proyecto, y compartilas como link de referencias en la reunión de arranque.')),
+        (ICO['phone'], ('Community managers', 'Community managers'),
+         ('Saw a great post, ad or caption on Instagram, LinkedIn or X on the web? Comment on it, note what to adapt for your brand and send it to your client.', '¿Viste un buen posteo, anuncio o texto en Instagram, LinkedIn o X desde la compu? Comentalo, anotá qué adaptar para tu marca y mandáselo a tu cliente.')),
+        (ICO['type'], ('Copywriters and content creators', 'Redactores y creadores de contenido'),
+         ('Quote the headlines, CTAs and microcopy that work, word for word, with the page they came from.', 'Citá los títulos, botones y microtextos que funcionan, palabra por palabra, con la página de donde salieron.')),
+    ], cls='features three')
+    out += steps(p, ('How it works', 'Cómo funciona'), ('Three steps, no account.', 'Tres pasos, sin cuenta.'), [
+        (('Add Coméntalo to Chrome', 'Agregá Coméntalo a Chrome'), ('It’s free and takes a few seconds. No sign-up.', 'Es gratis y tarda unos segundos. Sin registrarte.')),
+        (('Click what you like and say why', 'Hacé clic en lo que te gusta y decí por qué'), ('Press ⌥C (Alt+C on Windows), then select a sentence or click any element. The screenshot is attached for you.', 'Apretá ⌥C (Alt+C en Windows) y seleccioná una frase o hacé clic en cualquier elemento. La captura se adjunta sola.')),
+        (('Find it, share it, use it', 'Encontralo, compartilo, usalo'), ('Open the panel to browse all your notes by site, or share every note on a page in one link.', 'Abrí el panel para ver todas tus notas por sitio, o compartí todas las notas de una página en un link.')),
+    ])
+    out += faq(p, [
+        (('Does it work on Instagram?', '¿Funciona en Instagram?'),
+         ('On instagram.com in Chrome, yes: you can comment on posts and profiles you open on the web. It doesn’t work inside the phone apps.', 'En instagram.com desde Chrome, sí: podés comentar posteos y perfiles que abrís en la web. No funciona dentro de las apps del celular.')),
+        (('Are my notes private?', '¿Mis notas son privadas?'),
+         ('Yes. They’re saved only in your browser. Only the notes you share with a link are uploaded, and you can stop sharing them anytime.', 'Sí. Se guardan solo en tu navegador. Solo se suben las notas que compartís con un link, y podés dejar de compartirlas cuando quieras.')),
+        (('Will the site I comment on know?', '¿Se entera la web que comento?'),
+         ('No. Your notes are drawn on top of the page in your browser. Nothing is posted on the site itself.', 'No. Tus notas se dibujan sobre la página en tu navegador. No se publica nada en la web.')),
+        (('Can I keep a backup?', '¿Puedo guardar una copia?'),
+         ('Yes. Export a backup of all your notes from the extension’s settings, and import it on another computer.', 'Sí. Exportá una copia de todas tus notas desde los ajustes de la extensión e importala en otra compu.')),
+        (('Is it free?', '¿Es gratis?'),
+         ('Yes, Coméntalo is free.', 'Sí, Coméntalo es gratis.')),
+    ])
+    out += final(p, 'for-creatives', ('Your references, with notes, <br/>in one place.', 'Tus referencias, con notas, <br/>en un solo lugar.'),
+                 ('Free for Chrome on Mac and Windows.', 'Gratis para Chrome en Mac y Windows.'),
+                 ('Working with a client? <a href="/for-clients">See how they can ask for changes →</a>', '¿Trabajás con clientes? <a href="/for-clients">Mirá cómo te pueden pedir cambios →</a>'))
+    return out
+
+
 def ld(name, desc, url):
     return {"@context": "https://schema.org", "@type": "WebPage", "name": name, "description": desc, "url": url,
             "inLanguage": "en-US", "isPartOf": {"@type": "WebSite", "name": "Coméntalo", "url": "https://comentalo.app/"},
@@ -392,3 +487,12 @@ build('for-agencies', {
     'other_en': 'For clients', 'other_es': 'Para clientes', 'other_href': '/for-clients',
     'ld': ld('Coméntalo for agencies', ad, 'https://comentalo.app/for-agencies'),
 }, agencies)
+crd = 'Save design inspiration and social posts right on the page: screenshot the exact element, write why it works and share your references in one link. Free Chrome extension.'
+build('for-creatives', {
+    'title': 'Coméntalo for creatives · Save what inspires you, right on the page',
+    'title_es': 'Coméntalo para creativos · Guardá lo que te inspira, directo sobre la web',
+    'desc': crd,
+    'desc_es': 'Guardá inspiración de diseño y posteos directo sobre la web: capturá el elemento exacto, escribí por qué funciona y compartí tus referencias en un link. Extensión gratis para Chrome.',
+    'other_en': 'For clients', 'other_es': 'Para clientes', 'other_href': '/for-clients',
+    'ld': ld('Coméntalo for creatives', crd, 'https://comentalo.app/for-creatives'),
+}, creatives)

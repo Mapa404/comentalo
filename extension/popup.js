@@ -10,6 +10,13 @@ const STR = {
     showResolved: 'Show resolved',
     settings: 'Settings',
     name: 'Your name on comments',
+    meT: 'Sign your comments',
+    meD: 'So whoever reads them knows who wrote them.',
+    meSave: 'Save',
+    meAs: 'Commenting as',
+    meEdit: 'Change',
+    meHolder: 'Your name',
+    meSaved: 'Saved. Your comments now show “{n}”.',
     lang: 'Language',
     langAuto: 'Automatic (Chrome’s)',
     export: 'Export backup',
@@ -40,6 +47,7 @@ const STR = {
   },
 };
 const ES = {
+  meHolder: 'Tu nombre', meSaved: 'Listo. Tus comentarios ahora dicen “{n}”.',
   you: 'Vos', 'recién': 'recién', min: 'hace {n} min', h: 'hace {n} h', image: '📷 Imagen', images: '📷 {n} imágenes',
   openIn: 'Abrir en {u}', inPage: '#{n} en {u}', reply: 'respuesta', replies: 'respuestas', resolved: 'Resuelto',
   emptyPage: 'Todavía no hay comentarios en esta página. Apretá <kbd>{k}</kbd> y hacé clic donde quieras comentar.',
@@ -63,7 +71,7 @@ function applyLang() {
     if (!(k in STATIC_ES)) STATIC_ES[k] = el.textContent;
     el.textContent = LANG === 'en' && STR.en[k] ? STR.en[k] : STATIC_ES[k];
   });
-  $('name').placeholder = T('you');
+  $('me-name').placeholder = T('meHolder');
   document.documentElement.style.visibility = '';
 }
 function resolveLang(pref) {
@@ -118,7 +126,7 @@ async function init() {
   applyLang();
   $('lang').value = settings.lang === 'es' ? 'es' : 'en';
   $('resolved').checked = !!settings.showResolved;
-  $('name').value = settings.name || '';
+  renderMe();
   render();
 }
 
@@ -210,7 +218,47 @@ $('resolved').addEventListener('change', async (e) => {
   await saveSettings({ showResolved: e.target.checked });
   render();
 });
-$('name').addEventListener('change', (e) => saveSettings({ name: e.target.value.trim() }));
+// ---------- Tu nombre ----------
+function initialsOf(n) {
+  const p = String(n || '').trim().split(/\s+/).filter(Boolean);
+  return p.length ? (p[0][0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase() : '?';
+}
+function renderMe(editing) {
+  const name = (settings.name || '').trim();
+  const ask = editing || !name;
+  $('me-ask').hidden = !ask;
+  $('me-show').hidden = ask;
+  if (name) {
+    $('me-who').textContent = name;
+    $('me-av').textContent = initialsOf(name);
+  }
+  if (editing) {
+    $('me-name').value = name;
+    $('me-name').focus();
+    $('me-name').select();
+  }
+}
+$('me-edit').addEventListener('click', () => renderMe(true));
+$('me-ask').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = $('me-name').value.trim().slice(0, 40);
+  if (!name) return $('me-name').focus();
+  await saveSettings({ name });
+  // Los comentarios que decían "Vos"/"You" pasan a decir el nombre, en todas las páginas
+  const all = await chrome.storage.local.get(null);
+  const defaults = new Set(['Vos', 'You', '']);
+  const patch = {};
+  for (const [k, v] of Object.entries(all)) {
+    if (!k.startsWith('page:') || !v || !Array.isArray(v.threads)) continue;
+    let changed = false;
+    for (const t of v.threads) for (const c of t.comments || []) if (defaults.has(c.author || '')) { c.author = name; changed = true; }
+    if (changed) patch[k] = v;
+  }
+  if (Object.keys(patch).length) await chrome.storage.local.set(patch);
+  renderMe();
+  showNote(T('meSaved', { n: name }));
+  render();
+});
 $('lang').addEventListener('change', async (e) => {
   await saveSettings({ lang: e.target.value });
   LANG = resolveLang(e.target.value);

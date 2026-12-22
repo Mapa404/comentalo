@@ -38,6 +38,8 @@
     LANG = s0.lang === 'es' ? 'es' : 'en';
   } catch (_) {}
   const EN = {
+    'Firmá como': 'Sign as',
+    'Tu nombre en los comentarios': 'Your name on comments',
     'Escribir una respuesta': 'Write a reply',
     'Abrir página': 'Open page',
     'Resolver': 'Resolve',
@@ -649,6 +651,13 @@
     .p-foot { font-size: 11px; color: #8f8f8f; padding: 10px 16px; border-top: 1px solid #ececec; }
     kbd { font-family: inherit; font-size: 11px; background: #f2f2f2; border: 1px solid #e3e3e3; border-radius: 4px; padding: 0 4px; color: #3d3d3d; }
 
+    /* Firmar el primer comentario */
+    .sign { display: flex; align-items: center; gap: 8px; margin: 10px 10px 0; padding: 8px 10px; background: #F7F6F3; border: 1px solid #E4E3DF; border-radius: 8px; font-size: 12px; color: #5B6069; }
+    .sign-av { flex: none; width: 22px; height: 22px; border-radius: 50%; background: #E8F3FF; color: #0A6FC0; font-size: 10px; font-weight: 700; display: grid; place-items: center; }
+    .sign-l { flex: none; font-weight: 500; }
+    .sign-in { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: #16181D; padding: 2px 0; }
+    .sign-in::placeholder { color: #8A8D94; font-weight: 400; }
+    .sign:focus-within { border-color: #0A6FC0; box-shadow: 0 0 0 1px #0A6FC0; }
     /* ---- Comentario (popover) 1.1 ---- */
     .pop.thread { width: 360px; color: #16181D; }
     .th-head { display: flex; align-items: center; gap: 2px; padding: 14px 12px 14px 16px; }
@@ -1103,6 +1112,7 @@
   function applySettings(s) {
     state.showResolved = !!(s && s.showResolved);
     state.name = (s && s.name && s.name.trim()) || L('Vos');
+    state.hasName = !!(s && s.name && s.name.trim());
     state.panelLeft = !!(s && s.panelLeft);
     state.scope = s && s.scope === 'page' ? 'page' : 'all';
     state.sort = s && s.sort === 'oldest' ? 'oldest' : 'recent';
@@ -1546,9 +1556,23 @@
       pop.style.width = '300px';
       pop.innerHTML = composerHTML(L('Agregá un comentario'), L('Nuevo comentario'));
       if (state.draft.quote) pop.insertAdjacentHTML('afterbegin', `<blockquote class="quote">${esc(state.draft.quote.text)}</blockquote>`);
+      if (!state.hasName && !DEMO) pop.querySelector('.composer').insertAdjacentHTML('beforebegin', `<label class="sign"><span class="sign-av" aria-hidden="true">?</span><span class="sign-l">${L('Firmá como')}</span><input type="text" class="sign-in" maxlength="60" autocomplete="name" placeholder="${L('Tu nombre')}" aria-label="${L('Tu nombre en los comentarios')}"></label>`);
       if (state.draft.targetLabel) pop.insertAdjacentHTML('afterbegin', `<div class="capnote">${CAMERA_SVG}<span>${L(DEMO && typeof window.__comentaloDemoCapture !== 'function' ? 'Sobre' : 'Captura de')} <b>${esc(state.draft.targetLabel)}</b></span></div>`);
       popwrap.appendChild(pop);
+      const signIn = pop.querySelector('.sign-in');
+      if (signIn) {
+        signIn.addEventListener('keydown', (e) => {
+          e.stopPropagation();
+          if (e.key === 'Enter') { e.preventDefault(); const ta = pop.querySelector('textarea'); if (ta) ta.focus(); }
+        });
+        signIn.addEventListener('input', () => {
+          const v = signIn.value.trim();
+          pop.querySelector('.sign-av').textContent = v ? initials(v) : '?';
+        });
+      }
       wireCompose(pop, (text, images) => {
+        const typed = signIn && signIn.value.trim();
+        if (typed) { state.name = typed.slice(0, 60); state.hasName = true; }
         const n = state.threads.reduce((m, t) => Math.max(m, t.n), 0) + 1;
         const { preImages, ...draftData } = state.draft;
         state.threads.push({
@@ -1562,7 +1586,7 @@
         });
         state.draft = null;
         state.openId = null;
-        save();
+        if (typed) setName(typed); else save();
         render();
       }, closeAll);
       return;
@@ -2086,12 +2110,21 @@
     if (settings.name && settings.name.trim()) return true;
     const name = await askName();
     if (!name) return true; // sigue sin nombre, pero no bloquea
+    await setName(name);
+    return true;
+  }
+  // Guarda el nombre y firma con él los comentarios que decían "Vos"
+  async function setName(name) {
+    name = String(name || '').trim().slice(0, 60);
+    if (!name) return;
+    let settings = {};
+    try { settings = (await chrome.storage.local.get('settings')).settings || {}; } catch (_) {}
     try { await chrome.storage.local.set({ settings: { ...settings, name } }); } catch (_) {}
     const defaults = new Set(['Vos', 'You', L('Vos')]);
     for (const t of state.threads) for (const c of t.comments) if (!c.author || defaults.has(c.author)) c.author = name;
     state.name = name;
+    state.hasName = true;
     await save();
-    return true;
   }
   function askName() {
     return new Promise((resolve) => {

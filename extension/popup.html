@@ -11,6 +11,22 @@
     <h1>Coméntalo</h1>
   </header>
 
+  <section class="me" aria-labelledby="me-t">
+    <form id="me-ask" class="me-ask" hidden>
+      <h2 id="me-t" class="me-t" data-i18n="meT">Firmá tus comentarios</h2>
+      <p class="me-d" data-i18n="meD">Así quien los lea sabe quién los escribió.</p>
+      <div class="me-row">
+        <input type="text" id="me-name" maxlength="40" autocomplete="name" aria-labelledby="me-t">
+        <button type="submit" class="me-save" data-i18n="meSave">Guardar</button>
+      </div>
+    </form>
+    <div id="me-show" class="me-show" hidden>
+      <span class="me-av" id="me-av" aria-hidden="true"></span>
+      <span class="me-who"><span data-i18n="meAs">Comentás como</span> <b id="me-who"></b></span>
+      <button type="button" id="me-edit" class="me-edit" data-i18n="meEdit">Cambiar</button>
+    </div>
+  </section>
+
   <section class="actions">
     <button id="toggle" class="primary"><span data-i18n="toggle">Comentar en esta página</span> <kbd class="k-c">⌥ C</kbd></button>
     <p id="blocked" class="note" data-i18n="blocked" hidden>Chrome no deja comentar en esta página (páginas internas o la Web Store).</p>
@@ -28,9 +44,6 @@
 
   <details class="settings">
     <summary data-i18n="settings">Ajustes</summary>
-    <label class="field"><span data-i18n="name">Tu nombre en los comentarios</span>
-      <input type="text" id="name" placeholder="Vos" maxlength="40">
-    </label>
     <label class="field"><span data-i18n="lang">Idioma</span>
       <select id="lang">
         <option value="en">English</option>
