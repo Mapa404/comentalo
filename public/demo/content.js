@@ -1584,24 +1584,35 @@
 
   // Copia al portapapeles; si Chrome no deja, prueba con el método clásico
   async function copyLink(text) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch (_) {
+    // Algunas páginas (por ejemplo infobae) bloquean el portapapeles moderno con su política de permisos.
+    // Ahí va directo al método clásico, que la extensión puede usar gracias al permiso clipboardWrite.
+    const pol = document.permissionsPolicy || document.featurePolicy;
+    let allowed = true;
+    try { if (pol && typeof pol.allowsFeature === 'function') allowed = pol.allowsFeature('clipboard-write'); } catch (_) {}
+    if (allowed) {
       try {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.setAttribute('readonly', '');
-        ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
-        root.appendChild(ta);
-        ta.select();
-        const ok = document.execCommand('copy');
-        ta.remove();
-        return ok;
-      } catch (_) {
-        return false;
-      }
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (_) {}
     }
+    return legacyCopy(text);
+  }
+  function legacyCopy(text) {
+    const active = root.activeElement || document.activeElement;
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none;';
+    root.appendChild(ta);
+    let ok = false;
+    try {
+      ta.focus();
+      ta.select();
+      ok = document.execCommand('copy');
+    } catch (_) {}
+    ta.remove();
+    try { if (active && active.focus) active.focus({ preventScroll: true }); } catch (_) {}
+    return ok;
   }
 
   async function shareThread(t) {
@@ -1958,10 +1969,7 @@
   }
 
   function copyText(text, msg = L('Copiado')) {
-    navigator.clipboard.writeText(text).then(
-      () => showToast(msg, 1200),
-      () => showToast(L('No se pudo copiar'), 1500)
-    );
+    copyLink(text).then((ok) => showToast(ok ? msg : L('No se pudo copiar'), ok ? 1200 : 1500));
   }
 
   function openMenu(pop, btn, items) {
