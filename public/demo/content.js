@@ -38,6 +38,26 @@
     LANG = s0.lang === 'es' ? 'es' : 'en';
   } catch (_) {}
   const EN = {
+    'Esta página ': 'This page',
+    'Todas las páginas': 'All pages',
+    'Qué comentarios mostrar': 'Which comments to show',
+    'Buscar sitios, URLs o comentarios': 'Search sites, URLs or comments',
+    'Más recientes': 'Newest first',
+    'Más antiguos': 'Oldest first',
+    'Ordenar': 'Sort',
+    'Sitios y páginas': 'Sites and pages',
+    '{n} sitio': '{n} site',
+    '{n} sitios': '{n} sites',
+    '{n} página': '{n} page',
+    '{n} páginas': '{n} pages',
+    '{n} comentario': '{n} comment',
+    '{n} comentarios': '{n} comments',
+    'Página actual': 'Current page',
+    'Compartir': 'Share',
+    'Exportar CSV': 'Export CSV',
+    'Mostrar u ocultar {x}': 'Show or hide {x}',
+    'Ocultar': 'Hide',
+    'Salir': 'Exit',
     'Abierto': 'Open',
     'En curso': 'In progress',
     'No se hace': 'Won’t do',
@@ -276,6 +296,9 @@
     openId: null,
     draft: null, // { selector, xPct, yPct, pageX, pageY }
     search: '',
+    scope: 'all',
+    sort: 'recent',
+    closed: new Set(),
     name: L('Vos'),
     editing: null,
     menu: null,
@@ -306,6 +329,11 @@
       `<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><path d='M3 21V11.5A8.5 8.5 0 0 1 11.5 3h1A8.5 8.5 0 0 1 12.5 20H4z' fill='white' stroke='#1e1e1e' stroke-width='1.6' stroke-linejoin='round'/></svg>`
     );
 
+  const SORT_SVG = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" aria-hidden="true"><path d="M3 4.5h10M5 8h6M7 11.5h2"/></svg>';
+  const GLOBE_SVG = '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#5B6069" stroke-width="1.35" aria-hidden="true"><circle cx="8" cy="8" r="5.6"/><path d="M2.4 8h11.2M8 2.4c1.6 1.6 2.3 3.5 2.3 5.6S9.6 12 8 13.6C6.4 12 5.7 10.1 5.7 8S6.4 4 8 2.4z"/></svg>';
+  const DOC_SVG = '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 2.5h4.8l2.2 2.2v8.8h-7z"/><path d="M9.2 2.5v2.3h2.3"/></svg>';
+  const DOWN_SVG = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg>';
+  const DL_SVG = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v7.5M4.8 7L8 10.2 11.2 7M3.5 13h9"/></svg>';
   const SIDE_SVG =
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg>';
   const COLLAPSE_SVG =
@@ -605,6 +633,70 @@
     .p-foot { font-size: 11px; color: #8f8f8f; padding: 10px 16px; border-top: 1px solid #ececec; }
     kbd { font-family: inherit; font-size: 11px; background: #f2f2f2; border: 1px solid #e3e3e3; border-radius: 4px; padding: 0 4px; color: #3d3d3d; }
 
+    /* ---- Panel 1.1 ---- */
+    .panel { width: 320px; color: #16181D; border-left-color: #E4E3DF; }
+    .panel.left { border-right-color: #E4E3DF; }
+    .p-head { padding: 16px 12px 16px 16px; gap: 2px; }
+    .p-head h2 { font-size: 20px; font-weight: 700; color: #16181D; letter-spacing: -.01em; }
+    .p-controls { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; background: #F7F6F3; border-bottom: 1px solid #E4E3DF; }
+    .seg { display: flex; gap: 3px; padding: 3px; background: #F0EFEC; border-radius: 9px; }
+    .seg button { all: unset; flex: 1; box-sizing: border-box; height: 31px; display: grid; place-items: center; border-radius: 6px; font-size: 12px; font-weight: 500; color: #5B6069; cursor: pointer; }
+    .seg button:hover { color: #16181D; }
+    .seg button[aria-pressed="true"] { background: #fff; box-shadow: inset 0 0 0 1px #E4E3DF; color: #0A6FC0; font-weight: 600; }
+    .seg button:focus-visible, .sort:focus-visible, .site-h:focus-visible, .chev-btn:focus-visible, .pg-btn:focus-visible, .pg-tt a:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 1px; }
+    .p-search { margin: 0; }
+    .p-search label { box-sizing: border-box; height: 37px; gap: 8px; padding: 0 10px; background: #fff; border: 1px solid #E4E3DF; border-radius: 8px; }
+    .p-search label:focus-within { border-color: ${ACCENT}; }
+    .p-search input { height: 35px; font-size: 12px; color: #16181D; }
+    .p-search input::placeholder { color: #5B6069; }
+    .p-filters { display: flex; align-items: center; gap: 8px; }
+    .p-filter { flex: 1; padding: 0; gap: 7px; font-size: 11px; font-weight: 500; color: #5B6069; }
+    .sort { all: unset; display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; background: #fff; border: 1px solid #E4E3DF; border-radius: 6px; font-size: 11px; font-weight: 600; color: #5B6069; cursor: pointer; }
+    .sort:hover { color: #16181D; }
+    .p-list { border-top: 0; padding: 0 12px 12px; display: flex; flex-direction: column; gap: 10px; }
+    .p-sum { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 4px 4px; }
+    .p-sum h3 { margin: 0; font-size: 13px; font-weight: 600; color: #16181D; }
+    .p-sum span { font-size: 11px; font-weight: 500; color: #5B6069; }
+    .site { flex: none; background: #fff; border: 1px solid #E4E3DF; border-radius: 10px; overflow: hidden; }
+    .site-h { all: unset; box-sizing: border-box; width: 100%; height: 36px; display: flex; align-items: center; gap: 7px; padding: 0 11px; background: #F7F6F3; cursor: pointer; }
+    .site-h .nm { flex: 1; min-width: 0; font-size: 12px; font-weight: 600; color: #16181D; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .site-h .ct { font-size: 11px; color: #5B6069; white-space: nowrap; }
+    .site-h svg, .doc svg { flex: none; }
+    .chev { display: grid; place-items: center; color: #5B6069; transition: transform .15s; }
+    [aria-expanded="false"] .chev { transform: rotate(-90deg); }
+    .pg { border-top: 1px solid #E4E3DF; }
+    .pg-h { display: flex; flex-direction: column; gap: 7px; padding: 7px 11px; }
+    .pg.here .pg-h { padding: 9px 11px; background: #EBF5FF; }
+    .pg-ctx { display: flex; align-items: flex-start; gap: 7px; }
+    .doc { display: grid; place-items: center; color: #5B6069; padding-top: 1px; }
+    .pg.here .doc, .pg.here .chev { color: #0A6FC0; }
+    .pg-tt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .pg-tt b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 11px; font-weight: 600; line-height: 15px; color: #16181D; word-break: break-word; }
+    .pg.here .pg-tt b { font-size: 12px; line-height: 18px; }
+    .pg-tt a { color: inherit; text-decoration: none; border-radius: 3px; }
+    .pg-tt a:hover b { text-decoration: underline; }
+    .pg-tt .path { font-size: 11px; font-weight: 500; color: #5B6069; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cnt { flex: none; padding: 2px 7px; border-radius: 5px; background: #F7F6F3; font-size: 11px; font-weight: 600; line-height: 15px; color: #5B6069; }
+    .pg.here .cnt { background: #fff; }
+    .chev-btn { all: unset; flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 4px; cursor: pointer; margin: -1px -3px 0 0; }
+    .chev-btn:hover { background: rgba(0,0,0,.05); }
+    .pg-acts { display: flex; gap: 6px; }
+    .pg-btn { all: unset; display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; background: #fff; border: 1px solid #E4E3DF; border-radius: 6px; font-size: 11px; font-weight: 600; color: #5B6069; cursor: pointer; }
+    .pg-btn svg { width: 13px; height: 13px; flex: none; }
+    .pg-btn.share { color: #0A6FC0; }
+    .pg-btn:hover { background: #F7F6F3; }
+    .pg-rows { border-top: 1px solid #E4E3DF; }
+    .pg-rows[hidden], .site-b[hidden] { display: none; }
+    .site .row { padding: 8px 12px; }
+    .site .row:last-child { border-bottom: 0; }
+    .site .row .num { background: #0A6FC0; }
+    .site .row.resolved .num { background: #8A8D94; }
+    .site .row .snippet { color: #16181D; }
+    .site .row .sub { color: #5B6069; display: flex; align-items: center; }
+    .p-foot { background: #F7F6F3; border-top-color: #E4E3DF; color: #5B6069; }
+    .p-foot .keys { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .p-foot kbd { color: #5B6069; }
+    .empty { padding: 18px 4px; }
     .toast {
       position: fixed; left: 50%; top: 16px; transform: translateX(-50%); max-width: calc(100vw - 32px); box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; z-index: 40;
       background: #1e1e1e; color: #fff; padding: 8px 14px; border-radius: 999px;
@@ -688,16 +780,25 @@
       <button class="icon" data-act="collapse" title="${L('Plegar el panel para ver la página')}" aria-label="${L('Plegar el panel')}">${COLLAPSE_SVG}</button>
       <button class="icon" data-act="close-panel" title="${L('Salir del modo comentario (Esc)')}" aria-label="${L('Salir del modo comentario')}">${CLOSE_SVG_P}</button>
     </div>
-    <div class="p-search">
-      <label>
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#8f8f8f" stroke-width="1.6"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>
-        <input type="search" placeholder="${L('Buscar')}" aria-label="${L('Buscar comentarios')}">
-      </label>
+    <div class="p-controls">
+      <div class="seg" role="group" aria-label="${L('Qué comentarios mostrar')}">
+        <button type="button" data-scope="page" aria-pressed="false">${L('Esta página ')}</button>
+        <button type="button" data-scope="all" aria-pressed="true">${L('Todas las páginas')}</button>
+      </div>
+      <div class="p-search">
+        <label>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#5B6069" stroke-width="1.35" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5" stroke-linecap="round"/></svg>
+          <input type="search" placeholder="${L('Buscar sitios, URLs o comentarios')}" aria-label="${L('Buscar sitios, URLs o comentarios')}">
+        </label>
+      </div>
+      <div class="p-filters">
+        <label class="p-filter"><input type="checkbox" data-act="resolved"> ${L('Mostrar resueltos')}</label>
+        <button type="button" class="sort" data-act="sort" aria-label="${L('Ordenar')}">${SORT_SVG}<span>${L('Más recientes')}</span></button>
+      </div>
     </div>
-    <label class="p-filter"><input type="checkbox" data-act="resolved"> ${L('Mostrar resueltos')}</label>
     <div class="p-list"></div>
     <div class="p-foot">
-      <div class="keys"><kbd>${ALT}C</kbd> ${L('comentar')} · <kbd>${ALT}${SHIFT}C</kbd> ${L('ocultar')} · <kbd>Esc</kbd> ${L('salir')}</div>
+      <div class="keys"><kbd>${ALT}C</kbd> ${L('Comentar')} <kbd>${ALT}${SHIFT}C</kbd> ${L('Ocultar')} <kbd>Esc</kbd> ${L('Salir')}</div>
     </div>
   </aside>
   <button class="tab" type="button" aria-label="${L('Mostrar el panel de comentarios')}">${PANEL_SVG}<span>${L('Comentarios')}</span><span class="n">0</span></button>
@@ -918,6 +1019,8 @@
     state.showResolved = !!(s && s.showResolved);
     state.name = (s && s.name && s.name.trim()) || L('Vos');
     state.panelLeft = !!(s && s.panelLeft);
+    state.scope = s && s.scope === 'page' ? 'page' : 'all';
+    state.sort = s && s.sort === 'oldest' ? 'oldest' : 'recent';
     applyPanel();
     pResolved.checked = state.showResolved;
     render();
@@ -1012,7 +1115,7 @@
 
   // ---------- Panel lateral ----------
   function panelWidth() {
-    return state.mode && !state.panelCollapsed ? 300 : 0;
+    return state.mode && !state.panelCollapsed ? 320 : 0;
   }
 
   function applyPanel() {
@@ -1057,6 +1160,18 @@
       if (ev === 'keydown' && e.key === 'Escape') pSearch.blur();
     })
   );
+  root.querySelectorAll('[data-scope]').forEach((b) =>
+    b.addEventListener('click', () => {
+      state.scope = b.dataset.scope;
+      saveSetting({ scope: state.scope });
+      renderPanel();
+    })
+  );
+  root.querySelector('[data-act="sort"]').addEventListener('click', () => {
+    state.sort = state.sort === 'recent' ? 'oldest' : 'recent';
+    saveSetting({ sort: state.sort });
+    renderPanel();
+  });
   pResolved.addEventListener('change', async () => {
     try {
       const { settings = {} } = await chrome.storage.local.get('settings');
@@ -1079,44 +1194,53 @@
     renderPanel();
   }
 
+  function hostOf(u) {
+    try { return new URL(u).hostname.replace(/^www\./, ''); } catch (_) { return u; }
+  }
+  function pathOf(u) {
+    try { const x = new URL(u); return (x.pathname + x.search) || '/'; } catch (_) { return ''; }
+  }
+  const plural = (n, one, many) => L(n === 1 ? one : many, { n });
+
   function renderPanel() {
     if (!state.mode) return;
+    // Controles
+    root.querySelectorAll('[data-scope]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.scope === state.scope)));
+    const sortBtn = root.querySelector('[data-act="sort"] span');
+    if (sortBtn) sortBtn.textContent = state.sort === 'recent' ? L('Más recientes') : L('Más antiguos');
+
     const q = state.search.trim().toLowerCase();
-    const match = (t) =>
-      (state.showResolved || !t.resolved) && (!q || t.comments.some((c) => c.text.toLowerCase().includes(q)));
+    const last = (t) => { const c = t.comments[t.comments.length - 1]; return (c && c.createdAt) || t.createdAt || 0; };
+    const dir = state.sort === 'recent' ? -1 : 1;
 
-    // Esta página primero (con los datos en vivo), después el resto por actividad
+    // Esta página (con los datos en vivo) y, si corresponde, el resto
     const current = { key: pageKey, url: location.origin + location.pathname, title: document.title, threads: state.threads, here: true };
-    const others = allPages
-      .filter((p) => p.key !== pageKey)
-      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    const pages = [current];
+    if (state.scope === 'all') pages.push(...allPages.filter((p) => p.key !== pageKey));
 
-    let html = '';
-    let total = 0;
-    for (const p of [current, ...others]) {
-      const items = p.threads.filter(match).sort((a, b) => b.createdAt - a.createdAt);
+    // Filtrar comentarios de cada página
+    const shown = [];
+    for (const p of pages) {
+      const pageHit = q && [hostOf(p.url), p.url, p.title || ''].some((x) => x.toLowerCase().includes(q));
+      const items = p.threads
+        .filter((t) => (state.showResolved || !t.resolved) && (!q || pageHit || t.comments.some((c) => (c.text || '').toLowerCase().includes(q))))
+        .sort((a, b) => dir * (last(a) - last(b)));
       if (!items.length) continue;
-      total += items.length;
-      const short = prettyUrl(p.url);
-      html += `<div class="grp">
-        <span class="grp-title">${p.here ? L('Esta página') : esc(p.title || short)}${p.here && state.threads.length ? `<span class="grp-acts">${DEMO ? '' : `<button type="button" class="grp-share" data-share-page title="${L('Compartir todos los comentarios de esta página')}">${LINK_SVG}${L('Compartir todos')}</button>`}<button type="button" class="grp-share" data-csv title="${L('Exportar los comentarios de esta página en CSV')}">CSV</button></span>` : ''}</span>
-        ${p.here ? `<span class="grp-url">${esc(short)}</span>` : `<a class="grp-url" href="${esc(p.url)}" target="_blank" rel="noopener" title="${L('Abrir {u}', { u: esc(p.url) })}">${esc(short)}</a>`}
-      </div>`;
-      html += items
-        .map((t) => {
-          const first = snippetOf(t.comments[0]);
-          const replies = t.comments.length - 1;
-          const last = t.comments[t.comments.length - 1];
-          return `<button class="row${t.resolved ? ' resolved' : ''}" data-key="${esc(p.key)}" data-id="${t.id}" data-url="${esc(t.url || p.url)}">
-            <span class="num">${t.n}</span>
-            <span class="body">
-              <span class="snippet">${esc(first)}</span>
-              <span class="sub">${t.type ? `<span class="tchip t-${t.type}">${typeLabel(t.type)}</span>` : ''}${statusOf(t) !== 'open' ? `<span class="schip s-${statusOf(t)}">${statusLabel(statusOf(t))}</span>` : ''}${timeAgo(last ? last.createdAt : t.createdAt)}${replies ? ` · ${replies} ${replies === 1 ? L('respuesta') : L('respuestas')}` : ''}</span>
-            </span>
-          </button>`;
-        })
-        .join('');
+      shown.push({ ...p, host: hostOf(p.url), items, activity: Math.max(...items.map(last)) });
     }
+
+    // Agrupar por sitio: el sitio actual primero
+    const sites = new Map();
+    for (const p of shown) {
+      if (!sites.has(p.host)) sites.set(p.host, { host: p.host, pages: [], activity: 0, here: false });
+      const st = sites.get(p.host);
+      st.pages.push(p);
+      st.activity = Math.max(st.activity, p.activity);
+      if (p.here) st.here = true;
+    }
+    const siteList = [...sites.values()].sort((a, b) => (b.here - a.here) || dir * (a.activity - b.activity));
+    siteList.forEach((st) => st.pages.sort((a, b) => ((b.here ? 1 : 0) - (a.here ? 1 : 0)) || dir * (a.activity - b.activity)));
+    const total = shown.reduce((n, p) => n + p.items.length, 0);
 
     if (!total) {
       pList.innerHTML = q
@@ -1124,11 +1248,64 @@
         : `<div class="empty">${EMPTY_SVG}<span>${L('Dejá feedback, una pregunta o una nota para vos. Hacé clic en cualquier parte de la página para comentar.')}</span></div>`;
       return;
     }
+
+    const sum = state.scope === 'all'
+      ? `<div class="p-sum"><h3>${L('Sitios y páginas')}</h3><span>${plural(siteList.length, '{n} sitio', '{n} sitios')} · ${plural(shown.length, '{n} página', '{n} páginas')}</span></div>`
+      : `<div class="p-sum"><h3>${L('Esta página ')}</h3><span>${plural(total, '{n} comentario', '{n} comentarios')}</span></div>`;
+
+    const rowHtml = (p, t) => {
+      const first = snippetOf(t.comments[0]);
+      const replies = t.comments.length - 1;
+      return `<button class="row${t.resolved ? ' resolved' : ''}" data-key="${esc(p.key)}" data-id="${t.id}" data-url="${esc(t.url || p.url)}">
+        <span class="num">${t.n}</span>
+        <span class="body">
+          <span class="snippet">${esc(first)}</span>
+          <span class="sub">${t.type ? `<span class="tchip t-${t.type}">${typeLabel(t.type)}</span>` : ''}${statusOf(t) !== 'open' ? `<span class="schip s-${statusOf(t)}">${statusLabel(statusOf(t))}</span>` : ''}${timeAgo(last(t))}${replies ? ` · ${replies} ${replies === 1 ? L('respuesta') : L('respuestas')}` : ''}</span>
+        </span>
+      </button>`;
+    };
+
+    let html = sum;
+    for (const st of siteList) {
+      const sOpen = !state.closed.has('site:' + st.host);
+      const sid = 'site-' + st.host.replace(/[^a-z0-9]/gi, '-');
+      html += `<section class="site">
+        <button type="button" class="site-h" data-toggle="${esc('site:' + st.host)}" aria-expanded="${sOpen}" aria-controls="${sid}" aria-label="${esc(L('Mostrar u ocultar {x}', { x: st.host }))}">
+          ${GLOBE_SVG}<span class="nm">${esc(st.host)}</span><span class="ct">${plural(st.pages.length, '{n} página', '{n} páginas')}</span><span class="chev">${DOWN_SVG}</span>
+        </button>
+        <div class="site-b" id="${sid}"${sOpen ? '' : ' hidden'}>`;
+      for (const p of st.pages) {
+        const pOpen = !state.closed.has('page:' + p.key);
+        const title = p.here ? L('Página actual') : p.title || pathOf(p.url);
+        html += `<div class="pg${p.here ? ' here' : ''}">
+          <div class="pg-h">
+            <div class="pg-ctx">
+              <span class="doc">${DOC_SVG}</span>
+              <span class="pg-tt">${p.here ? `<b>${esc(title)}</b>` : `<a href="${esc(p.url)}" target="_blank" rel="noopener" title="${L('Abrir {u}', { u: esc(p.url) })}"><b>${esc(title)}</b></a>`}<span class="path">${esc(pathOf(p.url))}</span></span>
+              <span class="cnt">${p.items.length}</span>
+              <button type="button" class="chev-btn" data-toggle="${esc('page:' + p.key)}" aria-expanded="${pOpen}" aria-label="${esc(L('Mostrar u ocultar {x}', { x: title }))}"><span class="chev">${DOWN_SVG}</span></button>
+            </div>
+            ${p.here && state.threads.length ? `<div class="pg-acts">${DEMO ? '' : `<button type="button" class="pg-btn share" data-share-page title="${L('Compartir todos los comentarios de esta página')}">${LINK_SVG}${L('Compartir')}</button>`}<button type="button" class="pg-btn" data-csv title="${L('Exportar los comentarios de esta página en CSV')}">${DL_SVG}${L('Exportar CSV')}</button></div>` : ''}
+          </div>
+          <div class="pg-rows"${pOpen ? '' : ' hidden'}>${p.items.map((t) => rowHtml(p, t)).join('')}</div>
+        </div>`;
+      }
+      html += `</div></section>`;
+    }
     pList.innerHTML = html;
     const sp = pList.querySelector('[data-share-page]');
     if (sp) sp.addEventListener('click', (e) => { e.stopPropagation(); sharePage(); });
     const cb = pList.querySelector('[data-csv]');
     if (cb) cb.addEventListener('click', (e) => { e.stopPropagation(); exportCSV(); });
+    pList.querySelectorAll('[data-toggle]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const k = b.dataset.toggle;
+        if (state.closed.has(k)) state.closed.delete(k); else state.closed.add(k);
+        renderPanel();
+        const again = [...pList.querySelectorAll('[data-toggle]')].find((x) => x.dataset.toggle === k);
+        if (again) again.focus();
+      })
+    );
     pList.querySelectorAll('.row').forEach((row) =>
       row.addEventListener('click', async () => {
         if (row.dataset.key === pageKey) return focusThread(row.dataset.id);
