@@ -1,0 +1,32 @@
+/* Textos en español de /bienvenida (el selector EN/ES los usa) */
+window.LANDING_ES = {
+  "wl_skip": "Ir al contenido",
+  "wl_eyebrow": "<span aria-hidden=\"true\" class=\"dot\"></span> Coméntalo ya está instalado",
+  "wl_h1": "Probémoslo. <span class=\"mark\">Un minuto.</span>",
+  "wl_lead": "Esta página es para practicar. Seguí los pasos de la derecha y comentá el ejemplo de abajo: nada de lo que hagas acá le llega a nadie, salvo que lo compartas.",
+  "wl_missing": "Todavía no vemos la extensión en este navegador. Instalala y volvé a esta página.",
+  "wl_missing_btn": "Agregar a Chrome",
+  "wl_s_tag": "Página de ejemplo · comentá lo que quieras",
+  "wl_s_h": "Mañanas lentas, colores intensos.",
+  "wl_s_p1": "Nuestra colección de primavera gira alrededor de la luz. <span id=\"wl-quote\">Cada pieza se hace en tandas chicas, a mano, en Buenos Aires.</span> Por eso algunos colores se agotan rápido.",
+  "wl_s_p2": "Envío gratis en compras de más de $50.000. Cambios dentro de los 30 días.",
+  "wl_s_btn": "Ver la colección",
+  "wl_steps_h": "Tus primeros pasos",
+  "wl_1_h": "Fijá Coméntalo en la barra",
+  "wl_1_p": "Tocá la pieza de rompecabezas arriba a la derecha de Chrome y después el pin al lado de Coméntalo. Así la tenés siempre a mano.",
+  "wl_1_btn": "Listo, ya la fijé",
+  "wl_2_h": "Activá el modo comentario",
+  "wl_2_p": "Apretá <kbd class=\"k-alt\">⌥C</kbd> o tocá el ícono de Coméntalo y elegí <b>Comentar en esta página</b>.",
+  "wl_3_h": "Citá una frase",
+  "wl_3_p": "Seleccioná la frase que empieza con “Cada pieza” en el ejemplo, escribí una nota y apretá Enter.",
+  "wl_4_h": "Señalá un elemento",
+  "wl_4_p": "Hacé clic en el botón <b>Ver la colección</b>. Coméntalo adjunta una captura.",
+  "wl_5_h": "Compartilo con un link",
+  "wl_5_p": "Abrí uno de tus comentarios y tocá <b>Compartir</b>. El link queda copiado, listo para pegar.",
+  "wl_fin_h": "¡Listo! 🎉",
+  "wl_fin_p": "Ahora probalo en cualquier web. Tus comentarios quedan en tu navegador hasta que los compartas.",
+  "wl_foot_by": "Diseñado con amor desde Buenos Aires 🇦🇷 por <a href=\"https://mapabianchi.online\" rel=\"author\">Mapa Bianchi</a> y Rebeca 🦮",
+  "wl_foot_home": "Inicio",
+  "wl_foot_privacy": "Privacidad"
+};
+window.LANDING_HEAD_ES = {"title": "Bienvenida a Coméntalo · Probalo en un minuto", "desc": "Coméntalo ya está instalado. Probalo acá: citá una frase, señalá un botón y compartí el link."};

@@ -201,6 +201,13 @@
     "Copiar dirección de la página": "Copy page address",
     "Dirección copiada": "Address copied",
     "Copiar link para compartir": "Copy share link",
+    "Comentarios de esta página": "Comments on this page",
+    "Comentario anterior": "Previous comment",
+    "Comentario siguiente": "Next comment",
+    "Anterior": "Previous",
+    "Siguiente": "Next",
+    "{i} de {n}": "{i} of {n}",
+    "Copiá el link y mandáselo a quien quieras": "Copy the link and send it to anyone",
     "Ya está compartido. Tocá para copiar el link otra vez": "Already shared. Click to copy the link again",
     "Dejar de compartir": "Stop sharing",
     "Copiar hilo con la dirección": "Copy thread with address",
@@ -683,6 +690,21 @@
     .sh-split.on .sh-more { border-left-color: #E4E3DF; }
     .sh-split.on .sh-main svg { color: #1E8E5A; }
     .sh-split.on button:hover { background: #F4F3F0; }
+    .th-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; background: #F7F6F3; border-top: 1px solid #E4E3DF; border-radius: 0 0 12px 12px; }
+    .th-nav button { all: unset; display: inline-flex; align-items: center; gap: 4px; padding: 5px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #16181D; cursor: pointer; }
+    .th-nav button:hover { background: #ECEBE7; }
+    .th-nav button:focus-visible { outline: 2px solid #0A6FC0; outline-offset: 1px; }
+    .th-nav svg { width: 14px; height: 14px; flex: none; color: #5B6069; }
+    .th-nav-n { font-size: 12px; font-weight: 500; color: #5B6069; font-variant-numeric: tabular-nums; }
+    .sh-split { position: relative; overflow: visible; }
+    .sh-split .sh-main { border-radius: 7px 0 0 7px; }
+    .sh-split .sh-more { border-radius: 0 7px 7px 0; }
+    .sh-split::after { content: attr(data-tip); position: absolute; top: calc(100% + 8px); right: -30px; padding: 7px 10px; border-radius: 8px; background: #0A6FC0; color: #fff; font-size: 12px; font-weight: 600; line-height: 1.3; white-space: nowrap; pointer-events: none; opacity: 0; transform: translateY(-3px); transition: opacity .2s, transform .2s; z-index: 6; box-shadow: 0 6px 18px rgba(10,111,192,.28); }
+    .sh-split::before { content: ""; position: absolute; top: calc(100% + 3px); left: 40px; border: 6px solid transparent; border-top: 0; border-bottom-color: #0A6FC0; opacity: 0; transition: opacity .2s; z-index: 6; }
+    .sh-split.tip-on::after, .sh-split.tip-on::before { opacity: 1; transform: none; }
+    .sh-split.tip-on { animation: sh-pulse 1.6s ease-out 2; }
+    @keyframes sh-pulse { 0% { box-shadow: 0 0 0 0 rgba(13,153,255,.45); } 100% { box-shadow: 0 0 0 10px rgba(13,153,255,0); } }
+    @media (prefers-reduced-motion: reduce) { .sh-split::after, .sh-split::before { transition: none; } .sh-split.tip-on { animation: none; } }
     .th-ctx { display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 14px; background: #F7F6F3; border-top: 1px solid #E4E3DF; border-bottom: 1px solid #E4E3DF; }
     .th-where { display: flex; align-items: flex-start; gap: 7px; }
     .th-where .doc { color: #5B6069; padding-top: 2px; }
@@ -933,6 +955,8 @@
   const SEND_SVG =
     '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg>';
   const NEXT_SVG = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 3.5l5 4.5-5 4.5M11.5 3.5v9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const PREV_SVG = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg>';
+  const NEXT2_SVG = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5"/></svg>';
   const DOTS_SVG =
     '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
   const CHECK_SVG =
@@ -1126,6 +1150,8 @@
     state.showResolved = !!(s && s.showResolved);
     state.name = (s && s.name && s.name.trim()) || L('Vos');
     state.hasName = !!(s && s.name && s.name.trim());
+    state.modeTipSeen = !!(s && s.modeTipSeen);
+    state.shareTipSeen = !!(s && s.shareTipSeen);
     state.panelLeft = !!(s && s.panelLeft);
     state.scope = s && s.scope === 'page' ? 'page' : 'all';
     state.sort = s && s.sort === 'oldest' ? 'oldest' : 'recent';
@@ -1172,7 +1198,9 @@
     if (on) {
       state.visible = true;
       loadAllPages();
-      showToast(IS_B ? L('Hacé clic en un elemento o seleccioná un texto para comentarlo · <kbd>Esc</kbd> para salir') : L('Hacé clic donde quieras comentar · <kbd>Esc</kbd> para salir'), 2500);
+      showToast(IS_B ? L('Hacé clic en un elemento o seleccioná un texto para comentarlo · <kbd>Esc</kbd> para salir') : L('Hacé clic donde quieras comentar · <kbd>Esc</kbd> para salir'), state.modeTipSeen || DEMO ? 2500 : 7000);
+      if (!state.modeTipSeen && !DEMO) { state.modeTipSeen = true; saveSetting({ modeTipSeen: true }); }
+      tell('mode');
     } else {
       clearTimeout(toastTimer);
       toast.classList.remove('show');
@@ -1234,6 +1262,13 @@
     tab.classList.toggle('show', state.mode && state.panelCollapsed);
     tab.querySelector('.n').textContent = state.threads.filter((t) => !t.resolved).length;
     if (typeof layout === 'function') layout();
+  }
+
+  // Avisa a la página de bienvenida de comentalo.app cómo va la práctica
+  const ON_SITE = /^(comentalo\.app|comentalo\.netlify\.app)$/.test(location.hostname) && window === window.top;
+  function tell(type, extra) {
+    if (!ON_SITE || DEMO) return;
+    try { window.postMessage({ source: 'comentalo-ext', type, ...(extra || {}) }, location.origin); } catch (_) {}
   }
 
   async function saveSetting(patch) {
@@ -1599,6 +1634,16 @@
         });
         state.draft = null;
         state.openId = null;
+        const fresh = state.threads[state.threads.length - 1];
+        tell('comment', { kind: fresh.quote ? 'quote' : fresh.targetLabel ? 'element' : 'point' });
+        // La primera vez: se queda abierto y señala el botón Compartir
+        if (!state.shareTipSeen && !DEMO) {
+          state.shareTipSeen = true;
+          saveSetting({ shareTipSeen: true });
+          state.openId = fresh.id;
+          shareTipUntil = Date.now() + 7000;
+          setTimeout(() => root.querySelectorAll('.sh-split.tip-on').forEach((x) => x.classList.remove('tip-on')), 7000);
+        }
         if (typed) setName(typed); else save();
         render();
       }, closeAll);
@@ -1625,10 +1670,9 @@
         <h2 class="th-title">${L('Comentario')}<span class="vh"> ${t.n}</span></h2>
         ${t.remote ? `<span class="chip remote">${L('Compartido con vos')}</span>` : DEMO && t.share ? `<span class="chip">${L('Compartido')}</span>` : ''}
         <span class="spacer"></span>
-        ${t.remote ? '' : `<button class="icon tip${Date.now() < tipUntil ? ' tip-on' : ''}" data-act="next" data-tip="${L('Siguiente comentario')}" aria-label="${L('Siguiente comentario')}">${NEXT_SVG}</button>`}
         ${t.remote || DEMO
           ? `<button class="icon" data-menu="thread" title="${L('Más opciones')}" aria-label="${L('Más opciones')}" aria-haspopup="menu" aria-expanded="false">${DOTS_SVG}</button>`
-          : `<span class="sh-split${t.share ? ' on' : ''}"><button type="button" class="sh-main" data-act="share" title="${t.share ? L('Ya está compartido. Tocá para copiar el link otra vez') : L('Copiar link para compartir')}">${t.share ? CHECK_SM_SVG : LINK_SVG}<span>${t.share ? L('Compartido') : L('Compartir')}</span></button><button type="button" class="sh-more" data-menu="thread" title="${L('Más opciones')}" aria-label="${L('Más opciones')}" aria-haspopup="menu" aria-expanded="false">${DOWN_SVG}</button></span>`}
+          : `<span class="sh-split${t.share ? ' on' : ''}${Date.now() < shareTipUntil && !t.share ? ' tip-on' : ''}" data-tip="${L('Copiá el link y mandáselo a quien quieras')}"><button type="button" class="sh-main" data-act="share" title="${t.share ? L('Ya está compartido. Tocá para copiar el link otra vez') : L('Copiar link para compartir')}">${t.share ? CHECK_SM_SVG : LINK_SVG}<span>${t.share ? L('Compartido') : L('Compartir')}</span></button><button type="button" class="sh-more" data-menu="thread" title="${L('Más opciones')}" aria-label="${L('Más opciones')}" aria-haspopup="menu" aria-expanded="false">${DOWN_SVG}</button></span>`}
         <button class="icon" data-act="close" title="${L('Cerrar')}" aria-label="${L('Cerrar')}">${CLOSE_SVG}</button>
       </div>
       <div class="th-ctx">
@@ -1695,7 +1739,7 @@
         t.remote
           ? `<div class="ro"><span>${L('Solo lectura. Lo compartió {who}.', { who: esc((t.comments[0] && t.comments[0].author) || L('alguien')) })}</span><button type="button" data-act="keep">${L('Guardar en mis comentarios')}</button></div>`
           : `<div class="reply2">${replyComposerHTML()}</div>`
-      }`;
+      }${navHTML(t)}`;
     popwrap.appendChild(pop);
 
     pop.querySelector('[data-act="close"]').addEventListener('click', closeAll);
@@ -1733,6 +1777,13 @@
       if (!nx) return showToast(L('No hay otros comentarios pendientes en esta página.'), 2500);
       focusThread(nx.id);
     });
+    pop.querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const list = navList(t);
+      const i = list.findIndex((x) => x.id === t.id);
+      const to = list[(i + Number(b.dataset.nav) + list.length) % list.length];
+      if (to && to.id !== t.id) focusThread(to.id);
+    }));
     const shBtn = pop.querySelector('[data-act="share"]');
     if (shBtn) shBtn.addEventListener('click', (e) => { e.stopPropagation(); shareThread(t); });
     const keepBtn = pop.querySelector('[data-act="keep"]');
@@ -1985,6 +2036,7 @@
     }
     if (await copyLink(link)) {
       showToast(stale ? L('Link copiado · No se pudieron subir los últimos cambios') : L('Link copiado · Cualquiera con el link puede ver este comentario'), stale ? 5000 : 3000);
+      tell('share');
     } else {
       showToast(`Link: ${esc(link)}`, 10000);
     }
@@ -1995,6 +2047,7 @@
   let envCache = null;
   let nextTipShown = false;
   let tipUntil = 0;
+  let shareTipUntil = 0;
   function detectEnv() {
     if (envCache) return envCache;
     const ua = navigator.userAgent || '';
@@ -2072,6 +2125,22 @@
   }
 
   // ---------- Siguiente comentario pendiente ----------
+  // Recorrer los comentarios de esta página desde el comentario abierto
+  function navList(cur) {
+    return state.threads.filter((x) => state.showResolved || !x.resolved || (cur && x.id === cur.id)).sort((a, b) => a.n - b.n);
+  }
+  function navHTML(t) {
+    if (t.remote || DEMO) return '';
+    const list = navList(t);
+    if (list.length < 2) return '';
+    const i = list.findIndex((x) => x.id === t.id) + 1;
+    return `<nav class="th-nav" aria-label="${L('Comentarios de esta página')}">
+        <button type="button" data-nav="-1" aria-label="${L('Comentario anterior')}">${PREV_SVG}<span>${L('Anterior')}</span></button>
+        <span class="th-nav-n">${L('{i} de {n}').replace('{i}', i).replace('{n}', list.length)}</span>
+        <button type="button" data-nav="1" aria-label="${L('Comentario siguiente')}"><span>${L('Siguiente')}</span>${NEXT2_SVG}</button>
+      </nav>`;
+  }
+
   function nextPending(fromId) {
     const list = state.threads.filter((t) => isPending(t)).sort((a, b) => a.n - b.n);
     if (!list.length) return null;

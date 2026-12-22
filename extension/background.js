@@ -71,3 +71,8 @@ function send(tabId, type) {
     // o pestañas abiertas antes de instalar.
   });
 }
+
+// Al instalar por primera vez: abrir la página de bienvenida para practicar
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  if (reason === 'install') chrome.tabs.create({ url: 'https://comentalo.app/bienvenida' }).catch(() => {});
+});
