@@ -30,7 +30,7 @@ class Page:
 def build(slug, meta, sections_fn):
     p = Page(slug)
     body = sections_fn(p)
-    url = f'https://comentalo.netlify.app/{slug}'
+    url = f'https://comentalo.app/{slug}'
     page = f'''<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -51,7 +51,7 @@ def build(slug, meta, sections_fn):
 <meta content="{url}" property="og:url"/>
 <meta content="{meta["title"]}" property="og:title"/>
 <meta content="{meta["desc"]}" property="og:description"/>
-<meta content="https://comentalo.netlify.app/og-image-v2.png" property="og:image"/>
+<meta content="https://comentalo.app/og-image-v3.png" property="og:image"/>
 <meta content="1200" property="og:image:width"/>
 <meta content="630" property="og:image:height"/>
 <meta content="Coméntalo: a highlighted sentence on a web page with a comment next to it." property="og:image:alt"/>
@@ -59,7 +59,7 @@ def build(slug, meta, sections_fn):
 <meta content="summary_large_image" name="twitter:card"/>
 <meta content="{meta["title"]}" name="twitter:title"/>
 <meta content="{meta["desc"]}" name="twitter:description"/>
-<meta content="https://comentalo.netlify.app/og-image-v2.png" name="twitter:image"/>
+<meta content="https://comentalo.app/og-image-v3.png" name="twitter:image"/>
 <script type="application/ld+json">{json.dumps(meta["ld"], ensure_ascii=False)}</script>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
@@ -371,7 +371,7 @@ def agencies(p):
 
 def ld(name, desc, url):
     return {"@context": "https://schema.org", "@type": "WebPage", "name": name, "description": desc, "url": url,
-            "inLanguage": "en-US", "isPartOf": {"@type": "WebSite", "name": "Coméntalo", "url": "https://comentalo.netlify.app/"},
+            "inLanguage": "en-US", "isPartOf": {"@type": "WebSite", "name": "Coméntalo", "url": "https://comentalo.app/"},
             "about": {"@type": "SoftwareApplication", "name": "Coméntalo", "applicationCategory": "BrowserApplication",
                       "operatingSystem": "Chrome", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "installUrl": STORE}}
 
@@ -383,7 +383,7 @@ build('for-clients', {
     'desc': cd,
     'desc_es': 'Pedile cambios a tu agencia directo sobre la web: señalá el elemento exacto, pegá la imagen que querés y mandá todos los comentarios en un link. Extensión gratis para Chrome.',
     'other_en': 'For agencies', 'other_es': 'Para agencias', 'other_href': '/for-agencies',
-    'ld': ld('Coméntalo for clients', cd, 'https://comentalo.netlify.app/for-clients'),
+    'ld': ld('Coméntalo for clients', cd, 'https://comentalo.app/for-clients'),
 }, clients)
 ad = 'Internal website reviews for agencies and web teams: comments pinned to the exact element, with screenshots, shared in one link and exported as PDF. Free Chrome extension.'
 build('for-agencies', {
@@ -392,5 +392,5 @@ build('for-agencies', {
     'desc': ad,
     'desc_es': 'Revisiones de sitios web para agencias y equipos: comentarios fijados al elemento exacto, con capturas, compartidos en un link y exportados en PDF. Extensión gratis para Chrome.',
     'other_en': 'For clients', 'other_es': 'Para clientes', 'other_href': '/for-clients',
-    'ld': ld('Coméntalo for agencies', ad, 'https://comentalo.netlify.app/for-agencies'),
+    'ld': ld('Coméntalo for agencies', ad, 'https://comentalo.app/for-agencies'),
 }, agencies)

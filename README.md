@@ -8,7 +8,7 @@ Extensión de Chrome para dejar comentarios en cualquier web —con capturas, GI
 - Los comentarios compartidos se guardan en Netlify Blobs (stores `shared-comments` y `shared-media`).
 - Al publicar una versión nueva de la extensión, regenerar `public/comentalo.zip` con la carpeta `extension` adentro, renombrada `comentalo`.
 
-Publicado en https://comentalo.netlify.app
+Publicado en https://comentalo.app
 
 Diseñado por Mapa Bianchi
 

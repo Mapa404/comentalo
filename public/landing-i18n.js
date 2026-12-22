@@ -29,7 +29,7 @@
   "k39": "Registrarme",
   "k41": "Hacé clic en un elemento para señalarlo",
   "k42": "Pasá el mouse para ver qué estás señalando —un título, un botón, una imagen— y hacé clic. Coméntalo adjunta una captura.",
-  "k44": "comentalo.netlify.app/c/k3x9p2 <b>Copiado</b>",
+  "k44": "comentalo.app/c/k3x9p2 <b>Copiado</b>",
   "k46": "Compartilo con un link",
   "k47": "Copiá el link de cualquier comentario. Quien lo abre ve la nota, la cita y los adjuntos. Sin cuenta.",
   "k48": "Texto o elemento",
