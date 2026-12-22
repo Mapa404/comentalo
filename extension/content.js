@@ -38,6 +38,17 @@
     LANG = s0.lang === 'es' ? 'es' : 'en';
   } catch (_) {}
   const EN = {
+    'Escribir una respuesta': 'Write a reply',
+    'Abrir página': 'Open page',
+    'Resolver': 'Resolve',
+    'Captura del elemento': 'Element screenshot',
+    'Imagen': 'Image',
+    'Detalles técnicos': 'Technical details',
+    'Sistema': 'System',
+    'Navegador': 'Browser',
+    'Sobre el texto seleccionado': 'On the selected text',
+    'Ver en grande': 'View larger',
+    'Abrir la página en una pestaña nueva': 'Open the page in a new tab',
     'Esta página ': 'This page',
     'Todas las páginas': 'All pages',
     'Qué comentarios mostrar': 'Which comments to show',
@@ -299,6 +310,7 @@
     scope: 'all',
     sort: 'recent',
     closed: new Set(),
+    details: new Set(),
     name: L('Vos'),
     editing: null,
     menu: null,
@@ -334,6 +346,10 @@
   const DOC_SVG = '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 2.5h4.8l2.2 2.2v8.8h-7z"/><path d="M9.2 2.5v2.3h2.3"/></svg>';
   const DOWN_SVG = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg>';
   const DL_SVG = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v7.5M4.8 7L8 10.2 11.2 7M3.5 13h9"/></svg>';
+  const EXT_SVG = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5L7.5 8.5M12 9.5v3a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3"/></svg>';
+  const EXPAND_SVG = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5L9 7M6.5 13.5h-4v-4M2.5 13.5L7 9"/></svg>';
+  const CHECK_SM_SVG = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>';
+  const REOPEN_SM_SVG = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6"/><path d="M3 2.5v3h3"/></svg>';
   const SIDE_SVG =
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg>';
   const COLLAPSE_SVG =
@@ -632,6 +648,75 @@
     .empty svg { flex: none; margin-top: 2px; }
     .p-foot { font-size: 11px; color: #8f8f8f; padding: 10px 16px; border-top: 1px solid #ececec; }
     kbd { font-family: inherit; font-size: 11px; background: #f2f2f2; border: 1px solid #e3e3e3; border-radius: 4px; padding: 0 4px; color: #3d3d3d; }
+
+    /* ---- Comentario (popover) 1.1 ---- */
+    .pop.thread { width: 360px; color: #16181D; }
+    .th-head { display: flex; align-items: center; gap: 2px; padding: 14px 12px 14px 16px; }
+    .th-pin { flex: none; width: 24px; height: 24px; display: grid; place-items: center; margin-right: 6px; border-radius: 50% 50% 50% 0; background: #0A6FC0; color: #fff; font-size: 11px; font-weight: 600; }
+    .th-pin.done { background: #5B6069; }
+    .th-title { margin: 0 6px 0 0; font-size: 18px; font-weight: 700; line-height: 24px; color: #16181D; }
+    .th-head .chip { margin: 0; font-size: 11px; color: #0A6FC0; background: #EBF5FF; padding: 2px 8px; }
+    .th-head .chip.remote { color: #5B3FD9; background: #EFEBFF; }
+    .th-head .spacer { flex: 1; }
+    .th-head .icon { width: 28px; height: 28px; }
+    .th-head .icon svg { width: 16px; height: 16px; }
+    .th-head [data-menu] svg { width: 18px; height: 18px; }
+    .th-ctx { display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 14px; background: #F7F6F3; border-top: 1px solid #E4E3DF; border-bottom: 1px solid #E4E3DF; }
+    .th-where { display: flex; align-items: flex-start; gap: 7px; }
+    .th-where .doc { color: #5B6069; padding-top: 2px; }
+    .th-wt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .th-wt b { font-size: 12px; font-weight: 600; line-height: 18px; color: #16181D; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .th-wt span { font-size: 11px; font-weight: 500; line-height: 15px; color: #5B6069; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .th-where .pg-btn { text-decoration: none; flex: none; }
+    .pop.thread .th-ctx .quote { margin: 0; }
+    .th-fields { display: flex; align-items: flex-end; gap: 8px; }
+    .fld { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 500; color: #5B6069; }
+    .sel { position: relative; display: flex; align-items: center; height: 32px; box-sizing: border-box; background: #fff; border: 1px solid #E4E3DF; border-radius: 6px; color: #16181D; }
+    .sel select { all: unset; -webkit-appearance: none; appearance: none; display: block; box-sizing: border-box; width: 100%; height: 30px; line-height: 30px; padding: 0 28px 0 10px; font-size: 12px; font-weight: 600; color: inherit; cursor: pointer; }
+    .sel svg { position: absolute; right: 8px; top: 8px; pointer-events: none; color: #5B6069; }
+    .sel.s-resolved { background: #E3F6EA; border-color: #A6DCB9; color: #17693F; }
+    .sel.s-resolved svg { color: #17693F; }
+    .sel:focus-within { outline: 2px solid ${ACCENT}; outline-offset: 1px; }
+    .th-res { all: unset; flex: none; box-sizing: border-box; height: 32px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 10px; background: #fff; border: 1px solid #0A6FC0; border-radius: 6px; font-size: 12px; font-weight: 600; color: #0A6FC0; cursor: pointer; }
+    .th-res.re { border-color: #E4E3DF; color: #16181D; }
+    .th-res:hover { background: #F2F8FF; }
+    .th-res.re:hover { background: #F7F6F3; }
+    .th-res:focus-visible, .det-b:focus-visible, .cap button:focus-visible, .th-where .pg-btn:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 1px; }
+    .pop.thread .list { padding: 0; }
+    .pop.thread .c { padding: 14px 16px 16px; gap: 10px; }
+    .pop.thread .c + .c { border-top: 1px solid #F0EFEC; }
+    .pop.thread .avatar { color: #0A6FC0; }
+    .pop.thread .who { gap: 8px; }
+    .pop.thread .who .name { font-size: 13px; font-weight: 600; color: #16181D; }
+    .pop.thread .who .time { font-size: 11px; color: #5B6069; }
+    .pop.thread .who .icon { opacity: 1; width: 28px; height: 28px; }
+    .pop.thread .text { font-size: 14px; line-height: 21px; padding: 2px 0 0; color: #16181D; }
+    .cap { margin: 8px 0 0; border: 1px solid #E4E3DF; border-radius: 8px; overflow: hidden; background: #fff; }
+    .cap figcaption { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; background: #F7F6F3; border-bottom: 1px solid #E4E3DF; font-size: 11px; font-weight: 500; color: #5B6069; }
+    .cap figcaption span { flex: 1; }
+    .cap-x { all: unset; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 4px; color: #5B6069; cursor: zoom-in; }
+    .cap-x:hover { background: rgba(0,0,0,.06); }
+    .cap-m { all: unset; display: block; width: 100%; cursor: zoom-in; }
+    .cap-m img, .cap-m video { display: block; width: 100%; max-height: 180px; object-fit: contain; background: #fff; }
+    .det { margin-top: 6px; }
+    .det-b { all: unset; display: inline-flex; align-items: center; gap: 4px; padding: 5px 0; font-size: 11px; font-weight: 600; color: #5B6069; cursor: pointer; border-radius: 4px; }
+    .det-b[aria-expanded="false"] .chev { transform: none; }
+    .det-b[aria-expanded="true"] .chev { transform: rotate(180deg); }
+    .det dl { display: grid; grid-template-columns: 72px 1fr; gap: 6px 8px; margin: 2px 0 0; font-size: 11px; line-height: 15px; }
+    .det dt { color: #5B6069; }
+    .det dd { margin: 0; font-weight: 500; color: #16181D; }
+    .reply2 { padding: 12px 16px 16px; background: #F7F6F3; border-top: 1px solid #E4E3DF; }
+    .composer.reply-box, .composer.reply-box.filled { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 8px 8px 12px; background: #fff; border: 1px solid #E4E3DF; border-radius: 8px; }
+    .composer.reply-box:focus-within { border-color: #0A6FC0; box-shadow: 0 0 0 1px #0A6FC0; }
+    .reply-box textarea { padding: 0; height: 18px; min-height: 18px; font-size: 13px; line-height: 18px; color: #16181D; }
+    .reply-box textarea::placeholder { color: #5B6069; }
+    .r-tools { display: flex; align-items: center; gap: 2px; }
+    .r-tools .spacer { flex: 1; }
+    .r-tools .tool { width: 28px; height: 28px; color: #3D3D3D; }
+    .r-tools .tool svg { width: 18px; height: 18px; }
+    .reply-box .send-text { width: auto; height: auto; border-radius: 6px; padding: 6px 12px; background: #0A6FC0; color: #fff; font-size: 12px; font-weight: 600; line-height: 18px; display: inline-block; }
+    .reply-box .send-text[disabled] { background: #E8E7E4; color: #5B6069; }
+    .reply-box.filled > .send, .reply-box .r-tools .send { display: inline-block; }
 
     /* ---- Panel 1.1 ---- */
     .panel { width: 320px; color: #16181D; border-left-color: #E4E3DF; }
@@ -1409,6 +1494,22 @@
     layout();
   }
 
+  function replyComposerHTML() {
+    return `
+      <div class="composer reply-box">
+        <textarea rows="1" placeholder="${L('Escribir una respuesta')}" aria-label="${L('Escribir una respuesta')}"></textarea>
+        <div class="atts" hidden></div>
+        <input type="file" accept="image/*,video/mp4,video/webm,video/quicktime" multiple hidden>
+        <div class="r-tools">
+          <button class="tool" data-act="shot" title="${L('Capturar la pantalla')}" aria-label="${L('Adjuntar captura de la pantalla')}">${CAMERA_SVG}</button>
+          <button class="tool" data-act="rec" title="${L('Grabar un video corto de la pestaña (hasta 15 s)')}" aria-label="${L('Grabar un video corto de la pestaña')}">${REC_SVG}</button>
+          <button class="tool" data-act="pick" title="${L(IS_MAC ? L('Adjuntar imagen, GIF o video (también podés pegar con ⌘V)') : L('Adjuntar imagen, GIF o video (también podés pegar con Ctrl+V)'))}" aria-label="${L('Adjuntar imagen, GIF o video')}">${IMAGE_SVG}</button>
+          <span class="spacer"></span>
+          <button class="send send-text" disabled>${L('Responder')}</button>
+        </div>
+      </div>`;
+  }
+
   function composerHTML(placeholder, label) {
     return `
       <div class="composer">
@@ -1474,44 +1575,68 @@
     pop.className = 'pop thread';
     pop.setAttribute('role', 'dialog');
     pop.setAttribute('aria-label', `${L('Comentario')} ${t.n}`);
+    const st = statusOf(t);
+    const targetText = t.quote
+      ? L('Sobre el texto seleccionado')
+      : t.targetLabel
+      ? (() => { const [nm, tag] = t.targetLabel.split(' · '); return `${L('Sobre')} ${nm}${tag ? ` (${tag})` : ''}`; })()
+      : '';
+    const attLabel = (src, i, ci) => (isVideo(src) ? L('Video') : /gif$/.test(mediaExt(src)) ? 'GIF' : ci === 0 && i === 0 && t.targetLabel ? L('Captura del elemento') : L('Imagen'));
     pop.innerHTML = `
-      <div class="head">
-        <span class="title">
-          <span class="t">${L('Comentario')} <small>#${t.n}${t.resolved ? ` · ${L('Resuelto')}` : ''}</small>${t.remote ? `<span class="chip remote">${L('Compartido con vos')}</span>` : t.share ? `<span class="chip">${L('Compartido')}</span>` : ''}</span>
-          <span class="en">${L('en')}</span>
-          <a href="${esc(threadUrl(t))}" target="_blank" rel="noopener" title="${L('Abrir {u} en una pestaña nueva', { u: esc(threadUrl(t)) })}">${esc(prettyUrl(threadUrl(t)))}</a>
-        </span>
+      <div class="th-head">
+        <span class="th-pin${t.resolved ? ' done' : ''}" aria-hidden="true">${t.n}</span>
+        <h2 class="th-title">${L('Comentario')}<span class="vh"> ${t.n}</span></h2>
+        ${t.remote ? `<span class="chip remote">${L('Compartido con vos')}</span>` : t.share ? `<span class="chip">${L('Compartido')}</span>` : ''}
+        <span class="spacer"></span>
         ${t.remote ? '' : `<button class="icon tip${Date.now() < tipUntil ? ' tip-on' : ''}" data-act="next" data-tip="${L('Siguiente comentario')}" aria-label="${L('Siguiente comentario')}">${NEXT_SVG}</button>`}
         <button class="icon" data-menu="thread" title="${L('Más opciones')}" aria-label="${L('Más opciones')}" aria-haspopup="menu" aria-expanded="false">${DOTS_SVG}</button>
-        ${t.remote ? '' : `<button class="icon" data-act="resolve" title="${t.resolved ? L('Reabrir') : L('Marcar como resuelto')}" aria-label="${t.resolved ? L('Reabrir') : L('Marcar como resuelto')}">${t.resolved ? REOPEN_SVG : CHECK_SVG}</button>`}
         <button class="icon" data-act="close" title="${L('Cerrar')}" aria-label="${L('Cerrar')}">${CLOSE_SVG}</button>
       </div>
-      ${
-        t.remote
-          ? (t.type || statusOf(t) !== 'open') ? `<div class="meta-row ro-meta">${t.type ? `<span class="tchip t-${t.type}">${typeLabel(t.type)}</span>` : ''}<span class="schip s-${statusOf(t)}">${statusLabel(statusOf(t))}</span></div>` : ''
-          : `<div class="meta-row">
-              <label class="sel-wrap s-${statusOf(t)}"><span class="vh">${L('Estado')}</span><select data-set="status" aria-label="${L('Estado')}">${STATUSES.map(([v, k]) => `<option value="${v}"${statusOf(t) === v ? ' selected' : ''}>${L(k)}</option>`).join('')}</select></label>
-              <label class="sel-wrap t-${t.type || 'none'}"><span class="vh">${L('Tipo')}</span><select data-set="type" aria-label="${L('Tipo')}">${TYPES.map(([v, k]) => `<option value="${v}"${(t.type || '') === v ? ' selected' : ''}>${L(k)}</option>`).join('')}</select></label>
-            </div>`
-      }
-      ${t.quote ? `<blockquote class="quote">${esc(t.quote.text)}</blockquote>` : ''}
-      ${t.targetLabel ? `<div class="capnote">${CAMERA_SVG}<span>${L('Sobre')} <b>${esc(t.targetLabel)}</b></span></div>` : ''}
+      <div class="th-ctx">
+        <div class="th-where">
+          <span class="doc">${DOC_SVG}</span>
+          <span class="th-wt"><b>${esc(hostOf(threadUrl(t)))}</b>${targetText ? `<span>${esc(targetText)}</span>` : ''}</span>
+          <a class="pg-btn share" href="${esc(threadUrl(t))}" target="_blank" rel="noopener" title="${L('Abrir la página en una pestaña nueva')}">${L('Abrir página')}${EXT_SVG}</a>
+        </div>
+        ${t.quote ? `<blockquote class="quote">${esc(t.quote.text)}</blockquote>` : ''}
+        ${
+          t.remote
+            ? (t.type || st !== 'open') ? `<div class="ro-meta">${t.type ? `<span class="tchip t-${t.type}">${typeLabel(t.type)}</span>` : ''}<span class="schip s-${st}">${statusLabel(st)}</span></div>` : ''
+            : `<div class="th-fields">
+                <label class="fld"><span>${L('Estado')}</span><span class="sel${st === 'resolved' ? ' s-resolved' : ''}"><select data-set="status">${STATUSES.map(([v, k]) => `<option value="${v}"${st === v ? ' selected' : ''}>${L(k)}</option>`).join('')}</select>${DOWN_SVG}</span></label>
+                <label class="fld"><span>${L('Tipo')}</span><span class="sel"><select data-set="type">${TYPES.map(([v, k]) => `<option value="${v}"${(t.type || '') === v ? ' selected' : ''}>${L(k)}</option>`).join('')}</select>${DOWN_SVG}</span></label>
+                <button type="button" class="th-res${t.resolved ? ' re' : ''}" data-act="resolve">${t.resolved ? REOPEN_SM_SVG + L('Reabrir') : CHECK_SM_SVG + L('Resolver')}</button>
+              </div>`
+        }
+      </div>
       <div class="list">
         ${t.comments
-          .map((c) => {
+          .map((c, ci) => {
             const who = c.author || state.name;
+            const imgs = c.images || [];
             const body =
               state.editing === c.id
                 ? `<textarea class="edit-box" rows="2" aria-label="${L('Editar comentario')}">${esc(c.text)}</textarea>
                    <div class="edit-hint">${L('Enter para guardar · Esc para cancelar')}</div>`
-                : `${c.text ? `<div class="text">${esc(c.text)}${c.editedAt ? ` <span class="edited">${L('(editado)')}</span>` : ''}</div>` : ''}${
-                    c.images && c.images.length
-                      ? `<div class="imgs${c.images.length > 1 ? ' many' : ''}">${c.images
-                          .map((src, i) => `<button type="button" data-img="${c.id}:${i}" aria-label="${L('Ver {k} {n} en grande', { k: L(isVideo(src) ? L('video') : L('imagen')), n: i + 1 })}">${mediaHTML(src, '', L(isVideo(src) ? 'Video {n} del comentario' : 'Imagen {n} del comentario', { n: i + 1 }))}${isVideo(src) ? '<span class="play">▶ VIDEO</span>' : /gif$/.test(mediaExt(src)) ? '<span class="play">GIF</span>' : ''}</button>`)
-                          .join('')}</div>`
-                      : ''
-                  }`;
-            const envLine = c.env && state.editing !== c.id ? `<div class="env" title="${esc(envText(c.env))}">${esc(envText(c.env))}</div>` : '';
+                : `${c.text ? `<div class="text">${esc(c.text)}${c.editedAt ? ` <span class="edited">${L('(editado)')}</span>` : ''}</div>` : ''}${imgs
+                    .map((src, i) => `<figure class="cap">
+                        <figcaption><span>${attLabel(src, i, ci)}</span><button type="button" class="cap-x" data-img="${c.id}:${i}" title="${L('Ver en grande')}" aria-label="${L('Ver en grande')}: ${attLabel(src, i, ci)}">${EXPAND_SVG}</button></figcaption>
+                        <button type="button" class="cap-m" data-img="${c.id}:${i}" aria-label="${L('Ver en grande')}: ${attLabel(src, i, ci)}">${mediaHTML(src, '', L(isVideo(src) ? 'Video {n} del comentario' : 'Imagen {n} del comentario', { n: i + 1 }))}</button>
+                      </figure>`)
+                    .join('')}`;
+            const open = state.details.has(c.id);
+            const env = c.env;
+            const det = env && state.editing !== c.id
+              ? `<div class="det">
+                  <button type="button" class="det-b" data-det="${c.id}" aria-expanded="${open}">${L('Detalles técnicos')}<span class="chev">${DOWN_SVG}</span></button>
+                  ${open ? `<dl>
+                    ${env.os ? `<dt>${L('Sistema')}</dt><dd>${esc(env.os)}</dd>` : ''}
+                    ${env.browser ? `<dt>${L('Navegador')}</dt><dd>${esc(env.browser)}</dd>` : ''}
+                    ${env.vw ? `<dt>${L('Ventana')}</dt><dd>${env.vw} × ${env.vh}</dd>` : ''}
+                    ${env.sw ? `<dt>${L('Pantalla')}</dt><dd>${env.sw} × ${env.sh}${env.dpr && env.dpr !== 1 ? ` @${env.dpr}x` : ''}</dd>` : ''}
+                  </dl>` : ''}
+                </div>`
+              : '';
             return `<div class="c" data-cid="${c.id}">
               <span class="avatar" aria-hidden="true">${esc(initials(who))}</span>
               <div class="main">
@@ -1521,7 +1646,7 @@
                   ${t.remote ? '' : `<button class="icon" data-menu="comment" data-cid="${c.id}" title="${L('Más opciones')}" aria-label="${L('Más opciones')}" aria-haspopup="menu" aria-expanded="false">${DOTS_SVG}</button>`}
                 </div>
                 ${body}
-                ${envLine}
+                ${det}
               </div>
             </div>`;
           })
@@ -1530,10 +1655,7 @@
       ${
         t.remote
           ? `<div class="ro"><span>${L('Solo lectura. Lo compartió {who}.', { who: esc((t.comments[0] && t.comments[0].author) || L('alguien')) })}</span><button type="button" data-act="keep">${L('Guardar en mis comentarios')}</button></div>`
-          : `<div class="reply">
-        <span class="avatar" aria-hidden="true">${esc(initials(state.name))}</span>
-        ${composerHTML(L('Responder'), L('Responder'))}
-      </div>`
+          : `<div class="reply2">${replyComposerHTML()}</div>`
       }`;
     popwrap.appendChild(pop);
 
@@ -1542,7 +1664,6 @@
     if (resolveBtn) resolveBtn.addEventListener('click', () => {
       t.resolved = !t.resolved;
       t.status = t.resolved ? 'resolved' : 'open';
-      if (t.resolved && !state.showResolved) state.openId = null;
       save();
       syncShare(t);
       render();
@@ -1575,6 +1696,19 @@
     });
     const keepBtn = pop.querySelector('[data-act="keep"]');
     if (keepBtn) keepBtn.addEventListener('click', () => keepRemote(t));
+    pop.querySelectorAll('[data-det]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const id = b.dataset.det;
+        if (state.details.has(id)) state.details.delete(id); else state.details.add(id);
+        const keep = pop.querySelector('.list') ? pop.querySelector('.list').scrollTop : 0;
+        render();
+        const np = popwrap.querySelector('.pop.thread');
+        if (np) {
+          const l = np.querySelector('.list'); if (l) l.scrollTop = keep;
+          const again = np.querySelector(`[data-det="${id}"]`); if (again) again.focus();
+        }
+      })
+    );
 
     pop.querySelectorAll('[data-img]').forEach((b) =>
       b.addEventListener('click', () => {
@@ -1584,7 +1718,7 @@
       })
     );
     // Re-ubicar cuando cargan las imágenes
-    pop.querySelectorAll('.imgs img, .imgs video').forEach((img) => img.addEventListener(img.tagName === 'VIDEO' ? 'loadedmetadata' : 'load', () => {
+    pop.querySelectorAll('.imgs img, .imgs video, .cap img, .cap video').forEach((img) => img.addEventListener(img.tagName === 'VIDEO' ? 'loadedmetadata' : 'load', () => {
       layout();
       const l = pop.querySelector('.list');
       if (l) l.scrollTop = l.scrollHeight;
@@ -2205,7 +2339,7 @@
       sends.forEach((b) => (b.disabled = !has || pending > 0));
       attsEl.hidden = !images.length && !pending;
       ta.style.height = 'auto';
-      const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.min(Math.max(ta.scrollHeight, 32), 180) + 'px'; };
+      const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.min(Math.max(ta.scrollHeight, box.classList.contains('reply-box') ? 18 : 32), 180) + 'px'; };
       fit();
       layout();
       // La caja puede cambiar de ancho al reubicarse: se vuelve a medir.
@@ -2340,7 +2474,7 @@
       })
     );
 
-    emojiBtn.addEventListener('click', () => {
+    if (emojiBtn) emojiBtn.addEventListener('click', () => {
       const open = box.querySelector('.emojis');
       if (open) {
         open.remove();
