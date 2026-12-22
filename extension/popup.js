@@ -14,7 +14,7 @@ const STR = {
     langAuto: 'Automatic (Chrome’s)',
     export: 'Export backup',
     import: 'Import backup',
-    storageNote: 'Comments are stored in this browser. Only the ones you share with a link are uploaded to comentalo.netlify.app. Clearing your history doesn’t affect them; they’re only lost if you uninstall the extension. Export a backup now and then.',
+    storageNote: 'Comments are stored in this browser. Only the ones you share with a link are uploaded to comentalo.app. Clearing your history doesn’t affect them; they’re only lost if you uninstall the extension. Export a backup now and then.',
     sc1: 'Shortcuts:', sc2: 'comment', sc3: 'hide', sc4: 'exit', sc5: 'Change them at',
     by: 'Designed by',
     privacy: 'Privacy',

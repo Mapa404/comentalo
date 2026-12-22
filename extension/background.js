@@ -22,7 +22,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 });
 
 // Llamadas al servidor de Coméntalo (compartir comentarios)
-const API_BASE = 'https://comentalo.netlify.app';
+const API_BASE = 'https://comentalo.app';
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (!msg || msg.type !== 'api') return;
   if (typeof msg.path !== 'string' || !msg.path.startsWith('/api/')) {

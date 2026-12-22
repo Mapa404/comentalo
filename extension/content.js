@@ -177,7 +177,7 @@
     "No se pudo conectar. Revisá tu internet.": "Couldn't connect. Check your internet connection.",
     "No se pudo subir un adjunto.": "Couldn't upload an attachment.",
     "No se pudo compartir. Probá de nuevo.": "Couldn't share. Try again.",
-    "SHARE_CONSENT": "Share this comment\n\nTo create the link, this comment (text, images and videos, your name, the page address and your device details: system, browser, window and screen size) is uploaded to comentalo.netlify.app. Anyone with the link will be able to see it.\n\nYour other comments stay stored only in your browser. You can stop sharing anytime from the ··· menu.\n\nShare?",
+    "SHARE_CONSENT": "Share this comment\n\nTo create the link, this comment (text, images and videos, your name, the page address and your device details: system, browser, window and screen size) is uploaded to comentalo.app. Anyone with the link will be able to see it.\n\nYour other comments stay stored only in your browser. You can stop sharing anytime from the ··· menu.\n\nShare?",
     "Actualizando link…": "Updating link…",
     "Generando link…": "Creating link…",
     "Link copiado · Cualquiera con el link puede ver este comentario": "Link copied · Anyone with the link can see this comment",
@@ -253,7 +253,8 @@
   }
 
   const ACCENT = '#0D99FF';
-  const SHARE_BASE = 'https://comentalo.netlify.app';
+  const SHARE_BASE = 'https://comentalo.app';
+  const OLD_BASE = 'https://comentalo.netlify.app'; // dominio anterior: adjuntos ya compartidos
   const IS_MAC = /mac/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '');
   const ALT = IS_MAC ? '⌥' : 'Alt+';
   const SHIFT = IS_MAC ? '⇧' : 'Shift+';
@@ -263,7 +264,7 @@
   // Versión B: modo inspector (seleccionar texto o elementos). El build de Comentalo B cambia esta línea.
   const VARIANT = 'B';
   const IS_B = VARIANT === 'B';
-  // Demo en la landing (comentalo.netlify.app): sin capturas de pantalla
+  // Demo en la landing (comentalo.app): sin capturas de pantalla
   const DEMO = !!window.__comentaloDemo;
 
   const state = {
@@ -803,7 +804,7 @@
     return state.threads.find((x) => x.id === id) || state.remote.find((x) => x.id === id);
   }
 
-  // Adjuntos: data: URLs (guardados en el navegador) o links de comentalo.netlify.app (compartidos)
+  // Adjuntos: data: URLs (guardados en el navegador) o links de comentalo.app (compartidos)
   function isVideo(src) {
     return /^data:video\//.test(src) || /\.(webm|mp4|mov)(\?|$)/i.test(src);
   }
@@ -1482,7 +1483,7 @@
     return res;
   }
 
-  // Sube cada adjunto una sola vez y devuelve su link en comentalo.netlify.app
+  // Sube cada adjunto una sola vez y devuelve su link en comentalo.app
   async function fingerprint(src) {
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(src));
     return Array.from(new Uint8Array(buf).slice(0, 12), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -1490,7 +1491,8 @@
   async function uploadMedia(t, src) {
     if (!src.startsWith('data:')) {
       // Ya está en el servidor (por ejemplo, un comentario compartido que guardaste)
-      return src.startsWith(SHARE_BASE + '/api/media/') ? src.slice(SHARE_BASE.length) : null;
+      for (const base of [SHARE_BASE, OLD_BASE]) if (src.startsWith(base + '/api/media/')) return src.slice(base.length);
+      return null;
     }
     t.media = t.media || {};
     const key = await fingerprint(src);
@@ -1554,7 +1556,7 @@
         LANG === 'en'
           ? EN.SHARE_CONSENT
           : 'Compartir este comentario\n\n' +
-              'Para crear el link, este comentario (texto, imágenes y videos, tu nombre, la dirección de la página y los datos de tu dispositivo: sistema, navegador, tamaño de ventana y de pantalla) se sube a comentalo.netlify.app. ' +
+              'Para crear el link, este comentario (texto, imágenes y videos, tu nombre, la dirección de la página y los datos de tu dispositivo: sistema, navegador, tamaño de ventana y de pantalla) se sube a comentalo.app. ' +
               'Cualquier persona que tenga el link lo va a poder ver.\n\n' +
               'Tus otros comentarios siguen guardados solo en tu navegador. Podés dejar de compartir cuando quieras desde el menú ···.\n\n' +
               '¿Compartir?'
