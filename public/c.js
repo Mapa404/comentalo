@@ -87,7 +87,7 @@
         const tmp = document.createElement('div');
         tmp.innerHTML = downloadHtml();
         const a = tmp.querySelector('.sh-dlm a');
-        a.addEventListener('click', () => toggleDownload(false));
+        a.addEventListener('click', () => { toggleDownload(false); closeNote(); });
         m.append(a);
         card.querySelector('.sh-dlt').textContent = t('c.export');
       })
@@ -141,6 +141,7 @@
   const ICON = {
     ext: '<svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M13.5 2.5L7.5 8.5M12 9.5v3a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3"/></svg>',
     dl: '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v7.5M4.8 7L8 10.2 11.2 7M3.5 13h9"/></svg>',
+    x: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
     down: '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg>',
   };
 
@@ -285,7 +286,18 @@
       return q === 'notion';
     }
   })();
-  const notionFailed = new URLSearchParams(location.search).get('notion') === 'error';
+  let notionFailed = new URLSearchParams(location.search).get('notion') === 'error';
+  // El aviso se muestra una vez: se limpia la dirección para que no vuelva al recargar o compartir
+  if (notionFailed) {
+    const u = new URL(location.href);
+    u.searchParams.delete('notion');
+    history.replaceState(null, '', u);
+  }
+  function closeNote() {
+    notionFailed = false;
+    const n = card.querySelector('.sh-note');
+    if (n) n.remove();
+  }
   function downloadHtml() {
     const item = (k, attr) => `<button type="button" ${attr}><strong>${esc(t(`c.dl.${k}`))}</strong><span>${esc(t(`c.dl.${k}D`))}</span></button>`;
     return `<div class="sh-dlw"><button type="button" class="sh-btn" data-dl aria-expanded="false" aria-controls="sh-dlm">${ICON.dl}<span class="sh-dlt">${esc(t(notionOn ? 'c.export' : 'c.download'))}</span>${ICON.down}</button>
@@ -368,7 +380,7 @@
         </div>
         ${many ? `<a class="sh-btn primary" href="${esc(openUrl)}">${esc(t('c.openAll'))}</a>` : downloadHtml()}
       </header>
-      ${notionFailed ? `<p class="sh-note" role="alert">${esc(t('c.dl.notionErr'))}</p>` : ''}
+      ${notionFailed ? `<div class="sh-note" role="alert"><p>${esc(t('c.dl.notionErr'))}</p><button type="button" data-note aria-label="${esc(t('c.close'))}">${ICON.x}</button></div>` : ''}
       ${many ? `<div class="sh-tools">${filtersHtml(threads)}${downloadHtml()}</div>` : ''}
       ${threads.map((th, ti) => threadCard(th, ti)).join('')}
       <aside class="sh-promo">
@@ -391,6 +403,8 @@
     const csvBtn = card.querySelector('[data-csv]');
     if (csvBtn) csvBtn.addEventListener('click', () => downloadCSV(d, threads));
 
+    const noteBtn = card.querySelector('[data-note]');
+    if (noteBtn) noteBtn.addEventListener('click', closeNote);
     applyFilter(threads);
     card.querySelectorAll('.sh-shot img').forEach((x) => (x.complete ? fitShot(x) : x.addEventListener('load', () => fitShot(x))));
     card.querySelectorAll('[data-filter]').forEach((b) =>

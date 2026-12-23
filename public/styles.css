@@ -238,7 +238,11 @@ body[data-page="c"] .foot { color: var(--sh-sub); padding: 24px 16px 40px; }
 .sh-dlm strong { font-size: 14px; line-height: 20px; font-weight: 600; }
 .sh-dlm button span, .sh-dlm a span { font-size: 12px; line-height: 18px; color: var(--sh-sub); }
 .sh-btn:focus-visible, .sh-dlm button:focus-visible, .sh-dlm a:focus-visible, .sh-head h1 a:focus-visible { outline: 2px solid var(--sh-blue); outline-offset: 2px; border-radius: 6px; }
-.sh .sh-note { padding: 12px 16px; border: 1px solid #F3B8B3; border-radius: 8px; background: #FDECEC; color: #B42318; font-size: 14px; }
+.sh-note p { flex: 1; }
+.sh-note button { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: none; color: inherit; cursor: pointer; }
+.sh-note button:hover { background: rgba(180, 35, 24, .1); }
+.sh-note button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.sh .sh-note { display: flex; align-items: center; gap: 12px; padding: 6px 8px 6px 16px; border: 1px solid #F3B8B3; border-radius: 8px; background: #FDECEC; color: #B42318; font-size: 14px; }
 .sh-dlm[hidden] { display: none; }
 .sh-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--sh-line); background: #fff; color: var(--sh-ink); font: inherit; font-size: 13px; font-weight: 600; line-height: 20px; text-decoration: none; cursor: pointer; white-space: nowrap; }
 .sh-btn:hover { background: var(--sh-soft); color: var(--sh-ink); }
