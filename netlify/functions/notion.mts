@@ -17,7 +17,7 @@ const ID_RE = /^[a-z0-9]{6,20}$/
 const MEDIA_RE = /^\/api\/media\/[a-z0-9]{12}\.(webp|jpg|png|gif|webm|mp4|mov)$/
 const VIDEO_RE = /\.(webm|mp4|mov)$/
 
-const creds = () => ({ id: process.env.NOTION_CLIENT_ID || "", secret: process.env.NOTION_CLIENT_SECRET || "" })
+const creds = () => ({ id: (process.env.NOTION_CLIENT_ID || "").trim(), secret: (process.env.NOTION_CLIENT_SECRET || "").trim() })
 const redirect = (url: string, cookie: string) =>
   new Response(null, { status: 302, headers: { location: url, "set-cookie": cookie, "cache-control": "no-store", "referrer-policy": "no-referrer" } })
 const cookieFor = (value: string, age: number) => `${COOKIE}=${value}; Path=/api/notion; Max-Age=${age}; HttpOnly; Secure; SameSite=Lax`
@@ -179,6 +179,19 @@ async function notion(path: string, method: string, auth: string, body: any) {
 }
 const WORKSPACE = { type: "workspace", workspace: true }
 
+// Notion obliga a elegir páginas al autorizar: si se eligió una sola, el contenido va adentro.
+// Si se eligieron varias (o la búsqueda todavía no la encuentra), queda suelto en Privado
+async function chooseParent(auth: string) {
+  try {
+    const found = (await notion("/search", "POST", auth, { filter: { property: "object", value: "page" }, page_size: 100 })).results || []
+    const ids = new Set(found.map((x: any) => x.id))
+    const roots = found.filter((x: any) => x.parent?.type === "workspace" || (x.parent?.type === "page_id" && !ids.has(x.parent.page_id)))
+    return roots.length === 1 ? { type: "page_id", page_id: roots[0].id } : WORKSPACE
+  } catch {
+    return WORKSPACE
+  }
+}
+
 // Notion acepta de a 100 bloques
 async function createPage(auth: string, body: any, blocks: any[]) {
   const page = await notion("/pages", "POST", auth, { ...body, children: blocks.slice(0, 100) })
@@ -186,15 +199,15 @@ async function createPage(auth: string, body: any, blocks: any[]) {
   return page
 }
 
-async function createDatabase(auth: string, id: string, data: any, origin: string, lang: Lang) {
+async function createDatabase(auth: string, parent: any, id: string, data: any, origin: string, lang: Lang) {
   const spec = buildDatabase(id, data, origin, lang)
   let open = ""
   let db: any
   try {
-    db = await notion("/databases", "POST", auth, { ...spec, parent: WORKSPACE })
+    db = await notion("/databases", "POST", auth, { ...spec, parent })
   } catch (e) {
     // Si el espacio no deja crear la base suelta, va adentro de una página privada
-    if (!/ (400|403) /.test((e as Error).message)) throw e
+    if (parent !== WORKSPACE || !/ (400|403) /.test((e as Error).message)) throw e
     const page = await createPage(auth, { parent: WORKSPACE, icon: spec.icon, properties: { title: { title: spec.title } } }, [])
     open = page.url
     db = await notion("/databases", "POST", auth, { ...spec, is_inline: true, parent: { type: "page_id", page_id: page.id } })
@@ -240,11 +253,11 @@ async function callback(req: Request, url: URL) {
     token = (await notion("/oauth/token", "POST", basic, { grant_type: "authorization_code", code, redirect_uri: `${url.origin}/api/notion/callback` })).access_token
     const auth = `Bearer ${token}`
     const l: Lang = lang === "es" ? "es" : "en"
-    // Queda en la sección Privado de quien autorizó
-    if (kind === "p" && data.threads.length > 1) return redirect(await createDatabase(auth, id, data, url.origin, l), clear)
+    const parent = await chooseParent(auth)
+    if (kind === "p" && data.threads.length > 1) return redirect(await createDatabase(auth, parent, id, data, url.origin, l), clear)
     const th = kind === "p" ? data.threads[0] : data
     const { title, blocks } = buildPage(kind === "p" ? th.id : id, th, url.origin, l)
-    const page = await createPage(auth, { parent: WORKSPACE, icon: { type: "emoji", emoji: "💬" }, properties: { title: { title: rich(title) } } }, blocks)
+    const page = await createPage(auth, { parent, icon: { type: "emoji", emoji: "💬" }, properties: { title: { title: rich(title) } } }, blocks)
     return redirect(page.url, clear)
   } catch (e) {
     console.error("notion:", (e as Error).message)
