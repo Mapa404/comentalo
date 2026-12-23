@@ -72,17 +72,6 @@
     render();
   }
 
-  // Un hilo: comentario + respuestas, con sus adjuntos
-  // Dispositivo desde el que se dejó el comentario
-  function envText(e) {
-    if (!e || typeof e !== 'object') return '';
-    const p = [];
-    if (e.os) p.push(e.os);
-    if (e.browser) p.push(e.browser);
-    if (e.vw && e.vh) p.push(`${t('c.window')} ${e.vw} × ${e.vh}`);
-    if (e.sw && e.sh) p.push(`${t('c.screen')} ${e.sw} × ${e.sh}${e.dpr && e.dpr !== 1 ? ` @${e.dpr}x` : ''}`);
-    return p.join(' · ');
-  }
   const STATUS = ['open', 'progress', 'wontfix', 'resolved'];
   const TYPES = ['bug', 'change', 'copy', 'idea'];
   const statusOf = (d) => (d.resolved ? 'resolved' : STATUS.includes(d.status) ? d.status : 'open');
@@ -135,75 +124,155 @@
     down: '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg>',
   };
 
-  // Sobre qué está el comentario: "On Block (DIV)"
+  // Sobre qué está el comentario: "Sobre Block". La etiqueta HTML va en los detalles técnicos
   function targetText(d) {
     if (d.quote && d.quote.text) return '';
     if (!d.target) return '';
-    const [nm, tag] = String(d.target).split(' · ');
-    return `${t('c.target')} ${nm}${tag ? ` (${tag})` : ''}`;
+    return `${t('c.target')} ${String(d.target).split(' · ')[0]}`;
   }
 
-  function attLabel(d, src, ci, i) {
-    if (isVideo(src)) return 'Video';
-    if (ext(src) === 'gif') return 'GIF';
-    return ci === 0 && i === 0 && d.target ? t('c.shot') : t('c.imageLabel');
-  }
+  const mediaOf = (c) => (c.images || []).map(safeSrc).filter(Boolean);
+  const isClosed = (d) => ['resolved', 'wontfix'].includes(statusOf(d));
 
-  function detailsHtml(e) {
-    if (!e || typeof e !== 'object') return '';
+  function detailRows(d) {
+    const e = (d.comments[0] || {}).env;
     const rows = [];
-    if (e.os) rows.push([t('c.system'), e.os]);
-    if (e.browser) rows.push([t('c.browser'), e.browser]);
-    if (e.vw && e.vh) rows.push([t('c.window'), `${e.vw} × ${e.vh}`]);
-    if (e.sw && e.sh) rows.push([t('c.screen'), `${e.sw} × ${e.sh}${e.dpr && e.dpr !== 1 ? ` @${e.dpr}x` : ''}`]);
-    if (!rows.length) return '';
-    return `<details class="sh-det"><summary>${esc(t('c.details'))}${ICON.down}</summary>
-      <dl>${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></details>`;
+    if (d.target && !(d.quote && d.quote.text)) {
+      const [nm, tag] = String(d.target).split(' · ');
+      if (tag) rows.push([t('c.element'), `${nm} (${tag})`]);
+    }
+    if (e && typeof e === 'object') {
+      if (e.os) rows.push([t('c.system'), e.os]);
+      if (e.browser) rows.push([t('c.browser'), e.browser]);
+      if (e.vw && e.vh) rows.push([t('c.window'), `${e.vw} × ${e.vh}`]);
+      if (e.sw && e.sh) rows.push([t('c.screen'), `${e.sw} × ${e.sh}${e.dpr && e.dpr !== 1 ? ` @${e.dpr}x` : ''}`]);
+    }
+    return rows;
   }
 
-  // Una tarjeta por hilo: encabezado + mensajes
+  // Miniatura: imagen o primer cuadro del video
+  function thumbHtml(src) {
+    return isVideo(src)
+      ? `<video src="${src}#t=0.1" muted playsinline preload="metadata" tabindex="-1" aria-hidden="true"></video>`
+      : `<img src="${src}" alt="">`;
+  }
+
+  // Capturas de un mensaje: una a la vista y el resto en miniaturas (al imprimir salen todas)
+  function stageHtml(c, ti, ci) {
+    const media = mediaOf(c);
+    if (!media.length) return '';
+    return `<div class="sh-stage" data-stage="${ti}:${ci}">${media
+      .map((src, i) => {
+        const v = isVideo(src);
+        const alt = esc(t(v ? 'c.video' : 'c.image', { n: i + 1, author: c.author }));
+        const view = esc(t('c.view', { kind: t(v ? 'c.kind.video' : 'c.kind.image'), n: i + 1 }));
+        return `<button type="button" class="sh-shot" data-img="${ti}:${ci}:${i}" aria-label="${view}"${i ? ' hidden' : ''}>${
+          v
+            ? `<video src="${src}" muted loop ${i ? '' : 'autoplay '}playsinline preload="metadata" aria-label="${alt}"></video>`
+            : `<img src="${src}" alt="${alt}">`
+        }</button>`;
+      })
+      .join('')}</div>`;
+  }
+  function pickerHtml(c, ti, ci) {
+    const media = mediaOf(c);
+    if (media.length < 2) return '';
+    return `<div class="sh-picks" role="group" aria-label="${esc(t('c.shots'))}">${media
+      .map((src, i) => `<button type="button" class="sh-pick" data-pick="${ti}:${ci}:${i}" aria-pressed="${!i}" aria-label="${esc(t('c.shotN', { n: i + 1 }))}">${thumbHtml(src)}</button>`)
+      .join('')}</div>`;
+  }
+
+  // Una tarjeta por hilo: el comentario es el título, abajo la captura, las acciones y las respuestas.
+  // En la página de varios comentarios cada tarjeta se abre y se cierra.
   function threadCard(d, ti) {
-    const st = statusOf(d);
-    const tt = targetText(d);
-    const headId = `th-${ti}`;
-    return `<article class="sh-card" aria-labelledby="${headId}">
-      <header class="sh-th">
-        <span class="sh-pin${st === 'resolved' ? ' done' : ''}" aria-hidden="true">${esc(d.n)}</span>
-        <div class="sh-tt">
-          <h2 id="${headId}">${esc(t('c.comment'))}<span class="vh"> #${esc(d.n)}</span></h2>
-          ${tt ? `<p>${esc(tt)}</p>` : ''}
+    const [c, ...replies] = d.comments;
+    const open = !isPage || ti === openTi;
+    const media = mediaOf(c);
+    const n = media.length;
+    const text = String(c.text || '').trim();
+    const meta = [
+      esc(c.author),
+      when(c.createdAt),
+      esc(targetText(d)),
+      isPage && n > 1 ? esc(t('c.nShots', { n })) : '',
+      isPage && replies.length ? esc(t(replies.length === 1 ? 'c.reply1' : 'c.replyN', { n: replies.length })) : '',
+    ].filter(Boolean).join(' · ');
+    const rows = detailRows(d);
+    const link = !isPage || d.id ? `${d.url.split('#')[0]}#comentalo=${d.id || id}` : '';
+    const inner = `
+          <span class="sh-pin${isClosed(d) ? ' done' : ''}" aria-hidden="true">${esc(d.n)}</span>
+          <span class="sh-tt">
+            <span class="sh-title${text.length > 160 ? ' long' : ''}"><span class="vh">${esc(t('c.comment'))} #${esc(d.n)}: </span>${esc(text || t('c.comment'))}</span>
+            <span class="sh-meta">${meta}</span>
+          </span>
+          <span class="sh-chips">${chipsHtml(d)}</span>
+          ${isPage && n ? `<span class="sh-thumb">${thumbHtml(media[0])}</span>` : ''}
+          ${isPage ? `<span class="sh-chev">${ICON.down}</span>` : ''}`;
+    return `<article class="sh-card sh-thread${open ? ' open' : ''}${isClosed(d) ? ' closed' : ''}" data-ti="${ti}">
+      <h2 class="sh-h">${
+        isPage
+          ? `<button type="button" class="sh-th" data-toggle="${ti}" aria-expanded="${open}" aria-controls="sh-b-${ti}">${inner}</button>`
+          : `<span class="sh-th">${inner}</span>`
+      }</h2>
+      <div class="sh-b" id="sh-b-${ti}"${open ? '' : ' hidden'}>
+        ${d.quote && d.quote.text ? `<blockquote class="sh-quote">${esc(d.quote.text)}</blockquote>` : ''}
+        ${stageHtml(c, ti, 0)}
+        <div class="sh-bar">
+          ${link ? `<a class="sh-btn primary" href="${esc(link)}">${esc(t('c.open'))}</a>` : ''}
+          ${rows.length ? `<button type="button" class="sh-detb" data-det="${ti}" aria-expanded="false" aria-controls="sh-d-${ti}">${esc(t('c.details'))}${ICON.down}</button>` : ''}
+          ${pickerHtml(c, ti, 0)}
         </div>
-        <div class="sh-chips">${chipsHtml(d)}</div>
-      </header>
-      ${d.quote && d.quote.text ? `<blockquote class="sh-quote">${esc(d.quote.text)}</blockquote>` : ''}
-      ${d.comments
-        .map((c, ci) => {
-          const media = (c.images || []).map(safeSrc).filter(Boolean);
-          return `<div class="sh-msg">
-            <span class="sh-av" aria-hidden="true">${esc(initials(c.author))}</span>
+        ${rows.length ? `<dl class="sh-dl" id="sh-d-${ti}" hidden>${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
+        ${replies
+          .map((x, i) => `<div class="sh-msg">
+            <span class="sh-av" aria-hidden="true">${esc(initials(x.author))}</span>
             <div class="sh-body">
-              <p class="sh-who"><strong>${esc(c.author)}</strong> <span>${when(c.createdAt)}</span></p>
-              ${c.text ? `<p class="sh-text">${esc(c.text)}</p>` : ''}
-              ${media
-                .map((src, i) => {
-                  const v = isVideo(src);
-                  const lab = attLabel(d, src, ci, i);
-                  const alt = t(v ? 'c.video' : 'c.image', { n: i + 1, author: c.author });
-                  const view = esc(t('c.view', { kind: t(v ? 'c.kind.video' : 'c.kind.image'), n: i + 1 }));
-                  return `<figure class="sh-cap">
-                    <figcaption><span>${esc(lab)}</span><button type="button" data-img="${ti}:${ci}:${i}" aria-label="${view}">${ICON.expand}</button></figcaption>
-                    <button type="button" class="sh-media" data-img="${ti}:${ci}:${i}" aria-label="${view}">${v
-                      ? `<video src="${src}" muted loop autoplay playsinline preload="metadata" aria-label="${esc(alt)}"></video>`
-                      : `<img src="${src}" alt="${esc(alt)}" loading="lazy">`}</button>
-                  </figure>`;
-                })
-                .join('')}
-              ${detailsHtml(c.env)}
+              <p class="sh-who"><strong>${esc(x.author)}</strong> <span>${when(x.createdAt)}</span></p>
+              ${x.text ? `<p class="sh-text">${esc(x.text)}</p>` : ''}
+              ${stageHtml(x, ti, i + 1)}
+              ${pickerHtml(x, ti, i + 1)}
             </div>
-          </div>`;
-        })
-        .join('')}
+          </div>`)
+          .join('')}
+      </div>
     </article>`;
+  }
+
+  // Filtros: solo si hay pendientes y cerrados para separar
+  let filter = null;
+  let openTi = -1;
+  const FILTERS = { pending: (d) => !isClosed(d), closed: isClosed, all: () => true };
+  function filtersHtml(threads) {
+    if (!filter) return '';
+    return `<div class="sh-filters" role="group" aria-label="${esc(t('c.filter'))}">${Object.keys(FILTERS)
+      .map((k) => `<button type="button" data-filter="${k}" aria-pressed="${k === filter}">${esc(t('c.f.' + k))} <span>${threads.filter(FILTERS[k]).length}</span></button>`)
+      .join('')}</div>`;
+  }
+  function applyFilter(threads) {
+    card.querySelectorAll('.sh-thread').forEach((x) => (x.hidden = !!filter && !FILTERS[filter](threads[+x.dataset.ti])));
+    card.querySelectorAll('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === filter)));
+  }
+  function setOpen(ti) {
+    openTi = ti;
+    card.querySelectorAll('.sh-thread').forEach((x) => {
+      const on = +x.dataset.ti === ti;
+      x.classList.toggle('open', on);
+      x.querySelector('.sh-b').hidden = !on;
+      x.querySelector('[data-toggle]').setAttribute('aria-expanded', String(on));
+    });
+    syncVideos();
+  }
+  // Solo se reproduce el video que está a la vista
+  function syncVideos() {
+    card.querySelectorAll('.sh-shot video').forEach((v) => {
+      if (v.closest('[hidden]')) v.pause();
+      else v.play().catch(() => {});
+    });
+  }
+  // Las capturas más chicas que la tarjeta van centradas, con aire alrededor
+  function fitShot(img) {
+    const w = img.naturalWidth;
+    if (w) img.closest('.sh-shot').classList.toggle('small', w < 740 || img.naturalHeight / w > 0.75);
   }
 
   function render() {
@@ -211,7 +280,11 @@
     if (!data) return;
     const d = data;
     const threads = isPage ? d.threads : [d];
-    const openUrl = d.url.split('#')[0] + (isPage ? '#comentalo-p=' : '#comentalo=') + d.id;
+    const openUrl = `${d.url.split('#')[0]}#comentalo-p=${d.id}`;
+    if (isPage && openTi === -1) {
+      if (threads.some(isClosed) && !threads.every(isClosed)) filter = 'pending';
+      openTi = threads.findIndex((x) => !filter || !isClosed(x));
+    }
     if (isPage) {
       document.title = t('c.titleAll', { n: threads.length, where: pretty(d.url) });
     } else {
@@ -238,11 +311,12 @@
           <a class="sh-btn link" href="${esc(d.url)}" target="_blank" rel="noopener">${esc(t('c.openPage'))}${ICON.ext}<span class="vh"> (${esc(t('c.newTab'))})</span></a>
         </div>
         <div class="sh-acts">
-          <a class="sh-btn primary" href="${esc(openUrl)}">${esc(t('c.open'))}</a>
+          ${isPage ? `<a class="sh-btn primary" href="${esc(openUrl)}">${esc(t('c.openAll'))}</a>` : ''}
           <button class="sh-btn" type="button" data-pdf>${ICON.dl}${esc(t('c.pdf'))}</button>
           <button class="sh-btn" type="button" data-csv>${ICON.dl}${esc(t('c.csv'))}</button>
         </div>
       </section>
+      ${filtersHtml(threads)}
       ${threads.map((th, ti) => threadCard(th, ti)).join('')}
       <aside class="sh-promo">
         <div><p class="sh-promo-t">${esc(t(isPage ? 'c.promoAll' : 'c.promoOne'))}</p><p>${esc(t('c.promoD'))}</p></div>
@@ -251,7 +325,8 @@
       <p class="print-only exported">${esc(t('c.exported', { date: new Date().toLocaleString(document.documentElement.lang || 'en'), url: location.href }))}</p>`;
 
     const pdfBtn = card.querySelector('[data-pdf]');
-    if (pdfBtn) pdfBtn.addEventListener('click', () => {
+    if (pdfBtn) pdfBtn.addEventListener('click', async () => {
+      await Promise.all([...card.querySelectorAll('.sh-shot img')].map((x) => x.decode().catch(() => {})));
       card.querySelectorAll('video').forEach((v) => { try { v.pause(); v.currentTime = 0; } catch (_) {} });
       const prev = document.title;
       const slug = (d.title || pretty(d.url) || 'comments').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 60);
@@ -262,26 +337,49 @@
     const csvBtn = card.querySelector('[data-csv]');
     if (csvBtn) csvBtn.addEventListener('click', () => downloadCSV(d, threads));
 
+    applyFilter(threads);
+    card.querySelectorAll('.sh-shot img').forEach((x) => (x.complete ? fitShot(x) : x.addEventListener('load', () => fitShot(x))));
+    card.querySelectorAll('[data-filter]').forEach((b) =>
+      b.addEventListener('click', () => {
+        filter = b.dataset.filter;
+        applyFilter(threads);
+        // Que siempre quede uno abierto entre los que se ven
+        if (openTi < 0 || !FILTERS[filter](threads[openTi])) setOpen(threads.findIndex(FILTERS[filter]));
+      })
+    );
+    card.querySelectorAll('[data-toggle]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const ti = +b.dataset.toggle;
+        setOpen(ti === openTi ? -2 : ti);
+        // Al cerrarse el de arriba, el que se abrió puede quedar fuera de la vista
+        if (openTi === ti && b.getBoundingClientRect().top < 0) b.scrollIntoView({ block: 'start' });
+      })
+    );
+    card.querySelectorAll('[data-det]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const dl = $('sh-d-' + b.dataset.det);
+        dl.hidden = !dl.hidden;
+        b.setAttribute('aria-expanded', String(!dl.hidden));
+      })
+    );
+    card.querySelectorAll('[data-pick]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const [ti, ci, i] = b.dataset.pick.split(':');
+        card.querySelectorAll(`[data-stage="${ti}:${ci}"] .sh-shot`).forEach((x, k) => (x.hidden = k !== +i));
+        b.parentElement.querySelectorAll('.sh-pick').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        syncVideos();
+      })
+    );
+    syncVideos();
+
     card.querySelectorAll('[data-img]').forEach((b) =>
       b.addEventListener('click', () => {
         const [ti, ci, i] = b.dataset.img.split(':').map(Number);
-        const media = (threads[ti].comments[ci].images || []).map(safeSrc).filter(Boolean);
+        const media = mediaOf(threads[ti].comments[ci]);
         openLightbox(media[i], b);
       })
     );
   }
-  // Al imprimir o guardar en PDF, los detalles técnicos van abiertos
-  let detState = [];
-  window.addEventListener('beforeprint', () => {
-    detState = [...document.querySelectorAll('.sh-det')].map((x) => x.open);
-    document.querySelectorAll('.sh-det').forEach((x) => (x.open = true));
-  });
-  window.addEventListener('afterprint', () => {
-    document.querySelectorAll('.sh-det').forEach((x, i) => (x.open = !!detState[i]));
-  });
-
-  const PDF_SVG = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" style="margin-right:6px;vertical-align:-3px"><path d="M8 2v8m0 0l-3-3m3 3l3-3M3 12.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-
   // Adjunto en grande
   const lb = $('lightbox');
   let lastFocus = null;
