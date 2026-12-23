@@ -1,0 +1,270 @@
+import { getStore } from "@netlify/blobs"
+import type { Config, Context } from "@netlify/functions"
+
+// Pasar comentarios compartidos a Notion: varios comentarios van a una base de datos
+// (una fila por comentario, con su captura y sus respuestas adentro) y uno solo, a una página.
+//  GET /api/notion/status    dice si la conexión está configurada (para mostrar o no el botón)
+//  GET /api/notion/start     manda a Notion para que la persona autorice (?k=c|p&id=…&lang=es|en)
+//  GET /api/notion/callback  vuelve de Notion, crea la base o la página y la abre
+//
+// Necesita las variables NOTION_CLIENT_ID y NOTION_CLIENT_SECRET en Netlify.
+// No se guarda nada de Notion: el permiso se usa una vez y se descarta.
+
+const API = "https://api.notion.com/v1"
+const VERSION = "2026-03-11"
+const COOKIE = "comentalo_notion"
+const ID_RE = /^[a-z0-9]{6,20}$/
+const MEDIA_RE = /^\/api\/media\/[a-z0-9]{12}\.(webp|jpg|png|gif|webm|mp4|mov)$/
+const VIDEO_RE = /\.(webm|mp4|mov)$/
+
+const creds = () => ({ id: process.env.NOTION_CLIENT_ID || "", secret: process.env.NOTION_CLIENT_SECRET || "" })
+const redirect = (url: string, cookie: string) =>
+  new Response(null, { status: 302, headers: { location: url, "set-cookie": cookie, "cache-control": "no-store", "referrer-policy": "no-referrer" } })
+const cookieFor = (value: string, age: number) => `${COOKIE}=${value}; Path=/api/notion; Max-Age=${age}; HttpOnly; Secure; SameSite=Lax`
+
+const TEXTS = {
+  es: { one: "Comentario en", many: "comentarios en", on: "Sobre", see: "Ver en la página", shared: "Ver el link compartido", video: "Ver el video", shot: "Ver la captura", someone: "Alguien", comment: "Comentario", col: { title: "Comentario", n: "N°", status: "Estado", type: "Tipo", author: "Autor", date: "Fecha", target: "Sobre", shots: "Capturas", link: "Ver en la página" },
+    status: { open: "Abierto", progress: "En curso", wontfix: "No se hace", resolved: "Resuelto" }, type: { bug: "Error", change: "Cambio", copy: "Texto", idea: "Idea" } },
+  en: { one: "Comment on", many: "comments on", on: "On", see: "View on the page", shared: "View the shared link", video: "View the video", shot: "View the screenshot", someone: "Someone", comment: "Comment", col: { title: "Comment", n: "No.", status: "Status", type: "Type", author: "Author", date: "Date", target: "On", shots: "Screenshots", link: "View on the page" },
+    status: { open: "Open", progress: "In progress", wontfix: "Won’t do", resolved: "Resolved" }, type: { bug: "Bug", change: "Change", copy: "Copy", idea: "Idea" } },
+} as const
+type Lang = keyof typeof TEXTS
+
+// Notion acepta hasta 2000 caracteres por fragmento de texto
+function rich(text: string, opts: { link?: string; gray?: boolean; bold?: boolean } = {}) {
+  const out: any[] = []
+  const chars = Array.from(String(text))
+  for (let i = 0; i < chars.length; i += 1000) {
+    out.push({
+      type: "text",
+      text: { content: chars.slice(i, i + 1000).join(""), ...(opts.link ? { link: { url: opts.link } } : {}) },
+      annotations: { bold: !!opts.bold, ...(opts.gray ? { color: "gray" } : {}) },
+    })
+  }
+  return out
+}
+const block = (type: string, value: any) => ({ object: "block", type, [type]: value })
+const para = (...parts: any[]) => block("paragraph", { rich_text: parts.flat() })
+
+function mediaBlocks(c: any, origin: string, back: string, T: any) {
+  return (c.images || []).map((src: string) => {
+    if (typeof src === "string" && MEDIA_RE.test(src)) {
+      const url = origin + src
+      return VIDEO_RE.test(src) ? para(rich(T.video, { link: url })) : block("image", { type: "external", external: { url } })
+    }
+    return para(rich(T.shot, { link: back }))
+  })
+}
+
+const COLORS: Record<string, string> = { open: "blue", progress: "yellow", wontfix: "gray", resolved: "green", bug: "red", change: "blue", copy: "purple", idea: "orange" }
+const hostOf = (u: string) => new URL(u).host.replace(/^www\./, "")
+const statusOf = (th: any) => (th.resolved ? "resolved" : ["progress", "wontfix", "resolved"].includes(th.status) ? th.status : "open")
+const targetOf = (th: any) => th.quote?.text || String(th.target || "").split(" · ")[0]
+const dateText = (ts: number, lang: Lang) =>
+  new Date(ts || Date.now()).toLocaleDateString(lang === "es" ? "es-AR" : "en-US", { day: "numeric", month: "short", year: "numeric" })
+const linkOf = (th: any, id: string) => `${String(th.url).split("#")[0]}#comentalo=${id}`
+const images = (c: any, origin: string) => (c.images || []).filter((x: string) => MEDIA_RE.test(x) && !VIDEO_RE.test(x)).map((x: string) => origin + x)
+
+// Contenido de un comentario: cita, texto entero si no entró en el título, capturas y respuestas
+function threadBlocks(th: any, whole: boolean, origin: string, back: string, lang: Lang) {
+  const T: any = TEXTS[lang]
+  const [c, ...replies] = th.comments
+  const out: any[] = []
+  if (th.quote?.text) out.push(block("quote", { rich_text: rich(th.quote.text) }))
+  if (whole && c.text) out.push(para(rich(c.text)))
+  out.push(...mediaBlocks(c, origin, back, T))
+  for (const x of replies) {
+    out.push(para(rich(`${x.author || T.someone}: `, { bold: true }), rich(x.text || ""), rich(` · ${dateText(x.createdAt, lang)}`, { gray: true })))
+    out.push(...mediaBlocks(x, origin, back, T))
+  }
+  return out
+}
+const titleOf = (th: any, T: any) => {
+  const text = String(th.comments[0].text || "").trim().replace(/\s+/g, " ")
+  const chars = Array.from(text)
+  return { text: chars.length > 200 ? chars.slice(0, 199).join("") + "…" : text || T.comment, cut: chars.length > 200 || /\n/.test(String(th.comments[0].text || "").trim()) }
+}
+
+// Un solo comentario: una página
+export function buildPage(id: string, th: any, origin: string, lang: Lang) {
+  const T: any = TEXTS[lang]
+  const back = `${origin}/c/${id}`
+  const c = th.comments[0]
+  const st = statusOf(th)
+  const meta = [c.author || T.someone, dateText(c.createdAt, lang), T.type[th.type], st !== "open" && T.status[st], !th.quote?.text && th.target ? `${T.on} ${targetOf(th)}` : ""]
+  const t = titleOf(th, T)
+  return {
+    title: t.text,
+    blocks: [
+      para(rich(meta.filter(Boolean).join(" · "), { gray: true })),
+      para(rich(th.title || th.url, { link: th.url }), rich(" · ", { gray: true }), rich(T.shared, { link: back })),
+      ...threadBlocks(th, t.cut, origin, back, lang),
+      para(rich(T.see, { link: linkOf(th, id) })),
+    ],
+  }
+}
+
+// Varios: una base de datos, con una fila por comentario
+export function buildDatabase(id: string, data: any, origin: string, lang: Lang) {
+  const T: any = TEXTS[lang]
+  const options = (names: any) => Object.entries(names).map(([k, name]) => ({ name, color: COLORS[k] }))
+  return {
+    title: rich(`${data.threads.length} ${T.many} ${hostOf(data.url)}`),
+    description: [...rich(data.title || data.url, { link: data.url }), ...rich(" · "), ...rich(T.shared, { link: `${origin}/p/${id}` })],
+    icon: { type: "emoji", emoji: "💬" },
+    initial_data_source: {
+      properties: {
+        [T.col.title]: { title: {} },
+        [T.col.n]: { number: { format: "number" } },
+        [T.col.status]: { select: { options: options(T.status) } },
+        [T.col.type]: { select: { options: options(T.type) } },
+        [T.col.author]: { rich_text: {} },
+        [T.col.date]: { date: {} },
+        [T.col.target]: { rich_text: {} },
+        [T.col.shots]: { files: {} },
+        [T.col.link]: { url: {} },
+      },
+    },
+  }
+}
+export function buildRow(th: any, origin: string, lang: Lang) {
+  const T: any = TEXTS[lang]
+  const c = th.comments[0]
+  const t = titleOf(th, T)
+  const shots = images(c, origin)
+  return {
+    // La primera captura va de portada: así se ve en la vista de galería
+    ...(shots.length ? { cover: { type: "external", external: { url: shots[0] } } } : {}),
+    properties: {
+      [T.col.title]: { title: rich(t.text) },
+      [T.col.n]: { number: Number(th.n) || null },
+      [T.col.status]: { select: { name: T.status[statusOf(th)] } },
+      [T.col.type]: { select: T.type[th.type] ? { name: T.type[th.type] } : null },
+      [T.col.author]: { rich_text: rich(c.author || T.someone) },
+      [T.col.date]: { date: { start: new Date(c.createdAt || Date.now()).toISOString() } },
+      [T.col.target]: { rich_text: rich(targetOf(th)) },
+      [T.col.shots]: { files: shots.map((url: string, i: number) => ({ type: "external", name: `${i + 1}.${url.split(".").pop()}`, external: { url } })) },
+      [T.col.link]: { url: linkOf(th, th.id) },
+    },
+    blocks: threadBlocks(th, t.cut, origin, `${origin}/c/${th.id}`, lang),
+  }
+}
+
+async function loadShared(kind: string, id: string) {
+  const s = getStore({ name: "shared-comments", consistency: "strong" })
+  const data: any = await s.get(`${kind}/${id}`, { type: "json" })
+  if (!data || kind === "c") return data
+  const threads = (await Promise.all((data.items || []).map((cid: string) => s.get(`c/${cid}`, { type: "json" }).then((x: any) => x && { ...x, id: cid }).catch(() => null))))
+    .filter(Boolean)
+    .sort((a: any, b: any) => a.n - b.n)
+  return threads.length ? { ...data, threads } : null
+}
+
+async function notion(path: string, method: string, auth: string, body: any) {
+  for (let i = 0; ; i++) {
+    const res = await fetch(API + path, {
+      method,
+      headers: { authorization: auth, "content-type": "application/json", accept: "application/json", "notion-version": VERSION },
+      body: JSON.stringify(body),
+    })
+    const out: any = await res.json().catch(() => ({}))
+    if (res.ok) return out
+    // Notion limita los pedidos por segundo: esperar lo que pide y reintentar
+    if (res.status === 429 && i < 4) {
+      await new Promise((ok) => setTimeout(ok, Math.min(5, Number(res.headers.get("retry-after")) || 1) * 1000))
+      continue
+    }
+    throw new Error(`Notion ${path.split("/")[1]} ${res.status} ${out.code || out.error || ""}`)
+  }
+}
+const WORKSPACE = { type: "workspace", workspace: true }
+
+// Notion acepta de a 100 bloques
+async function createPage(auth: string, body: any, blocks: any[]) {
+  const page = await notion("/pages", "POST", auth, { ...body, children: blocks.slice(0, 100) })
+  for (let i = 100; i < blocks.length; i += 100) await notion(`/blocks/${page.id}/children`, "PATCH", auth, { children: blocks.slice(i, i + 100) })
+  return page
+}
+
+async function createDatabase(auth: string, id: string, data: any, origin: string, lang: Lang) {
+  const spec = buildDatabase(id, data, origin, lang)
+  let open = ""
+  let db: any
+  try {
+    db = await notion("/databases", "POST", auth, { ...spec, parent: WORKSPACE })
+  } catch (e) {
+    // Si el espacio no deja crear la base suelta, va adentro de una página privada
+    if (!/ (400|403) /.test((e as Error).message)) throw e
+    const page = await createPage(auth, { parent: WORKSPACE, icon: spec.icon, properties: { title: { title: spec.title } } }, [])
+    open = page.url
+    db = await notion("/databases", "POST", auth, { ...spec, is_inline: true, parent: { type: "page_id", page_id: page.id } })
+  }
+  const source = db.data_sources[0].id
+  const rows = data.threads.map((th: any) => buildRow(th, origin, lang))
+  for (let i = 0; i < rows.length; i += 3) {
+    await Promise.all(
+      rows.slice(i, i + 3).map(({ blocks, ...row }: any) => createPage(auth, { parent: { type: "data_source_id", data_source_id: source }, ...row }, blocks)),
+    )
+  }
+  return open || db.url
+}
+
+function start(url: URL) {
+  const { id: client } = creds()
+  const kind = url.searchParams.get("k") || ""
+  const id = url.searchParams.get("id") || ""
+  const lang = url.searchParams.get("lang") === "es" ? "es" : "en"
+  if (!/^[cp]$/.test(kind) || !ID_RE.test(id)) return new Response("Link inválido", { status: 400 })
+  // El state viaja también en una cookie: al volver tienen que coincidir
+  const state = crypto.randomUUID().replace(/-/g, "")
+  const to = new URL(API + "/oauth/authorize")
+  to.search = new URLSearchParams({ client_id: client, response_type: "code", owner: "user", redirect_uri: `${url.origin}/api/notion/callback`, state }).toString()
+  return redirect(to.href, cookieFor([state, kind, id, lang].join("."), 600))
+}
+
+async function callback(req: Request, url: URL) {
+  const raw = (req.headers.get("cookie") || "").split(/;\s*/).find((x) => x.startsWith(COOKIE + "=")) || ""
+  const [state, kind, id, lang] = raw.slice(COOKIE.length + 1).split(".")
+  const clear = cookieFor("", 0)
+  if (!state || state !== url.searchParams.get("state") || !/^[cp]$/.test(kind) || !ID_RE.test(id)) return redirect(`${url.origin}/`, clear)
+  const back = `${url.origin}/${kind}/${id}`
+  const code = url.searchParams.get("code")
+  // La persona canceló en Notion: vuelve sin aviso
+  if (!code) return redirect(url.searchParams.get("error") === "access_denied" ? back : `${back}?notion=error`, clear)
+  const { id: client, secret } = creds()
+  const basic = `Basic ${Buffer.from(`${client}:${secret}`).toString("base64")}`
+  let token = ""
+  try {
+    const data = await loadShared(kind, id)
+    if (!data) return redirect(back, clear)
+    token = (await notion("/oauth/token", "POST", basic, { grant_type: "authorization_code", code, redirect_uri: `${url.origin}/api/notion/callback` })).access_token
+    const auth = `Bearer ${token}`
+    const l: Lang = lang === "es" ? "es" : "en"
+    // Queda en la sección Privado de quien autorizó
+    if (kind === "p" && data.threads.length > 1) return redirect(await createDatabase(auth, id, data, url.origin, l), clear)
+    const th = kind === "p" ? data.threads[0] : data
+    const { title, blocks } = buildPage(kind === "p" ? th.id : id, th, url.origin, l)
+    const page = await createPage(auth, { parent: WORKSPACE, icon: { type: "emoji", emoji: "💬" }, properties: { title: { title: rich(title) } } }, blocks)
+    return redirect(page.url, clear)
+  } catch (e) {
+    console.error("notion:", (e as Error).message)
+    return redirect(`${back}?notion=error`, clear)
+  } finally {
+    if (token) await notion("/oauth/revoke", "POST", basic, { token }).catch(() => {})
+  }
+}
+
+export default async (req: Request, _context: Context) => {
+  const url = new URL(req.url)
+  const { id, secret } = creds()
+  const on = !!(id && secret)
+  if (url.pathname.endsWith("/status")) return Response.json({ on }, { headers: { "cache-control": "no-store" } })
+  if (!on) return new Response("No disponible", { status: 404 })
+  if (url.pathname.endsWith("/start")) return start(url)
+  return callback(req, url)
+}
+
+export const config: Config = {
+  path: ["/api/notion/status", "/api/notion/start", "/api/notion/callback"],
+  method: ["GET"],
+}

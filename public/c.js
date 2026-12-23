@@ -77,6 +77,21 @@
     }
     data = d;
     render();
+    fetch('/api/notion/status')
+      .then((x) => (x.ok ? x.json() : null))
+      .then((x) => {
+        if (!x || !x.on) return;
+        notionOn = true;
+        const m = $('sh-dlm');
+        if (!m) return;
+        const tmp = document.createElement('div');
+        tmp.innerHTML = downloadHtml();
+        const a = tmp.querySelector('.sh-dlm a');
+        a.addEventListener('click', () => toggleDownload(false));
+        m.append(a);
+        card.querySelector('.sh-dlt').textContent = t('c.export');
+      })
+      .catch(() => {});
   }
 
   const STATUS = ['open', 'progress', 'wontfix', 'resolved'];
@@ -256,11 +271,17 @@
       })
       .join('')}</div>`;
   }
-  // PDF y CSV en un solo botón
+  // PDF, CSV y Notion en un solo botón. Notion aparece solo si la conexión está configurada
+  let notionOn = false;
+  const notionFailed = new URLSearchParams(location.search).get('notion') === 'error';
   function downloadHtml() {
     const item = (k, attr) => `<button type="button" ${attr}><strong>${esc(t(`c.dl.${k}`))}</strong><span>${esc(t(`c.dl.${k}D`))}</span></button>`;
-    return `<div class="sh-dlw"><button type="button" class="sh-btn" data-dl aria-expanded="false" aria-controls="sh-dlm">${ICON.dl}<span class="sh-dlt">${esc(t('c.download'))}</span>${ICON.down}</button>
-      <div class="sh-dlm" id="sh-dlm" hidden>${item('pdf', 'data-pdf')}${item('csv', 'data-csv')}</div></div>`;
+    return `<div class="sh-dlw"><button type="button" class="sh-btn" data-dl aria-expanded="false" aria-controls="sh-dlm">${ICON.dl}<span class="sh-dlt">${esc(t(notionOn ? 'c.export' : 'c.download'))}</span>${ICON.down}</button>
+      <div class="sh-dlm" id="sh-dlm" hidden>${item('pdf', 'data-pdf')}${item('csv', 'data-csv')}${
+        notionOn
+          ? `<a href="/api/notion/start?k=${isPage ? 'p' : 'c'}&amp;id=${encodeURIComponent(id)}&amp;lang=${window.i18n && window.i18n.lang === 'en' ? 'en' : 'es'}" target="_blank" rel="noopener"><strong>${esc(t('c.dl.notion'))}</strong><span>${esc(t(isPage && data.threads.length > 1 ? 'c.dl.notionDb' : 'c.dl.notionD'))}</span></a>`
+          : ''
+      }</div></div>`;
   }
   function toggleDownload(on) {
     const m = $('sh-dlm');
@@ -335,6 +356,7 @@
         </div>
         ${many ? `<a class="sh-btn primary" href="${esc(openUrl)}">${esc(t('c.openAll'))}</a>` : downloadHtml()}
       </header>
+      ${notionFailed ? `<p class="sh-note" role="alert">${esc(t('c.dl.notionErr'))}</p>` : ''}
       ${many ? `<div class="sh-tools">${filtersHtml(threads)}${downloadHtml()}</div>` : ''}
       ${threads.map((th, ti) => threadCard(th, ti)).join('')}
       <aside class="sh-promo">
