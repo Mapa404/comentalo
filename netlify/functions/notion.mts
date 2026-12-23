@@ -176,7 +176,9 @@ const WORKSPACE = { type: "workspace", workspace: true }
 
 // Notion obliga a elegir páginas al autorizar: si se eligió una sola, el contenido va adentro.
 // Si se eligieron varias (o la búsqueda todavía no la encuentra), queda suelto en Privado
-async function chooseParent(auth: string) {
+async function chooseParent(auth: string, template: string | null) {
+  // Eligió la plantilla de Coméntalo: Notion ya le creó una página nueva y la base va ahí
+  if (template) return { type: "page_id", page_id: template }
   try {
     const found = (await notion("/search", "POST", auth, { filter: { property: "object", value: "page" }, page_size: 100 })).results || []
     const ids = new Set(found.map((x: any) => x.id))
@@ -199,7 +201,15 @@ async function createDatabase(auth: string, parent: any, kind: string, id: strin
   let open = ""
   let db: any
   try {
-    db = await notion("/databases", "POST", auth, { ...spec, parent })
+    for (let i = 0; !db; i++) {
+      try {
+        db = await notion("/databases", "POST", auth, { ...spec, parent })
+      } catch (e) {
+        // La copia de la plantilla puede tardar un instante en quedar disponible
+        if (i >= 3 || !/ 404 /.test((e as Error).message)) throw e
+        await new Promise((ok) => setTimeout(ok, 1000))
+      }
+    }
   } catch (e) {
     // Si el espacio no deja crear la base suelta, va adentro de una página privada
     if (parent !== WORKSPACE || !/ (400|403) /.test((e as Error).message)) throw e
@@ -248,10 +258,11 @@ async function callback(req: Request, url: URL) {
   try {
     const data = await loadShared(kind, id)
     if (!data) return redirect(`${back}?notion=no`, clear)
-    token = (await notion("/oauth/token", "POST", basic, { grant_type: "authorization_code", code, redirect_uri: `${url.origin}/api/notion/callback` })).access_token
+    const granted = await notion("/oauth/token", "POST", basic, { grant_type: "authorization_code", code, redirect_uri: `${url.origin}/api/notion/callback` })
+    token = granted.access_token
     const auth = `Bearer ${token}`
     const l: Lang = lang === "es" ? "es" : "en"
-    const parent = await chooseParent(auth)
+    const parent = await chooseParent(auth, granted.duplicated_template_id || null)
     return redirect(await createDatabase(auth, parent, kind, id, data, url.origin, l), clear)
   } catch (e) {
     console.error("notion:", (e as Error).message)
