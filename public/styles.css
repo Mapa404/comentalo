@@ -312,6 +312,7 @@ button.sh-th:hover { background: #FBFAF8; }
   .sh-head { flex-wrap: wrap; }
   .sh-head-t { flex-basis: 220px; }
   .sh-head h1 { font-size: 20px; line-height: 27px; }
+  .sh-head h1 svg { display: none; }
   .sh-head .sh-ptitle { white-space: normal; }
   .sh-head > .sh-btn { flex: 1 0 100%; justify-content: center; }
   /* En el celular, Descargar queda solo con el ícono para entrar al lado de los filtros */
