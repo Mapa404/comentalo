@@ -12,6 +12,15 @@ Publicado en https://comentalo.app
 
 Diseñado por Mapa Bianchi
 
+## Coméntalo xTeams (prueba cerrada)
+
+Menciones con @, respuestas y aviso rojo en el ícono. Sale de la misma carpeta `extension/`, con `XTEAMS` encendido.
+
+- `node scripts/build-xteams.mjs` — arma `dist/comentalo-xteams.zip`. En Coméntalo gratis (`scripts/build.sh`) queda apagado y no pide permisos nuevos.
+- `netlify/functions/teams.mts` — API en `/api/teams/*`; guarda en Netlify Blobs (store `teams`).
+- La entrada la habilita la variable `TEAMS_BETA_CODE` de Netlify. Si se borra, nadie nuevo puede entrar.
+- `node --test tests/teams.test.mjs` — pruebas del servidor.
+
 ## Extensión
 
 El código de la extensión de Chrome está en `extension/`. Para instalarla: `chrome://extensions` → Modo de desarrollador → **Cargar descomprimida** → elegir la carpeta `extension`.

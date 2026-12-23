@@ -309,7 +309,22 @@
     "No se pudo generar el link. Probá de nuevo.": "Couldn't create the link. Try again.",
     "Link inválido.": "Invalid link.",
     "No autorizado.": "Not authorized.",
-    "Método no permitido.": "Method not allowed."
+    "Método no permitido.": "Method not allowed.",
+    'Vos y {n}': 'You and {n}',
+    'Mencionar a alguien': 'Mention someone',
+    'Invitar a {e}': 'Mention {e}',
+    'Nadie con ese nombre. Escribí su mail completo.': 'No one by that name. Type their full email.',
+    'Escribí el mail de la persona.': 'Type the person’s email.',
+    'Para mencionar personas, entrá desde el ícono de Coméntalo.': 'To mention people, sign in from the Coméntalo icon.',
+    'Enviado a {n}': 'Sent to {n}',
+    'Sin enviar': 'Not sent',
+    'Reintentar': 'Try again',
+    'Salir de esta conversación': 'Leave this conversation',
+    '¿Borrar este comentario para todos?': 'Delete this comment for everyone?',
+    '¿Salir de esta conversación? No vas a recibir más avisos.': 'Leave this conversation? You won’t get any more notifications.',
+    '¿Borrar esta respuesta para todos?': 'Delete this reply for everyone?',
+    'Este comentario ya no está disponible.': 'This comment is no longer available.',
+    'No se pudo guardar el cambio para los demás. Probá de nuevo.': 'Couldn’t save the change for everyone. Try again.'
   };
   function L(str, vars) {
     let out = LANG === 'en' && typeof str === 'string' && EN[str] != null ? EN[str] : str;
@@ -329,6 +344,8 @@
   // Versión B: modo inspector (seleccionar texto o elementos). El build de Comentalo B cambia esta línea.
   const VARIANT = 'B';
   const IS_B = VARIANT === 'B';
+  // Coméntalo xTeams (menciones y avisos). La enciende scripts/build-xteams.mjs; en Coméntalo gratis queda apagada.
+  const XTEAMS = false;
   // Demo en la landing (comentalo.app): sin capturas de pantalla
   const DEMO = !!window.__comentaloDemo;
 
@@ -355,6 +372,7 @@
     menu: null,
     lightbox: null,
     remote: [],
+    team: null, // { user, contacts } si entraste a Coméntalo for Teams
     panelCollapsed: true, // el panel arranca plegado; se abre desde la pastilla
     panelLeft: false,
     tool: 'comment', // solo versión B: 'pointer' (navegar y citar texto) | 'comment' (inspeccionar y comentar)
@@ -362,6 +380,7 @@
   };
   let pageKey = keyFor(location);
   let lastSavedAt = 0;
+  let loadedKey = null; // página cuyos comentarios ya están en memoria
 
   function keyFor(l) {
     return 'page:' + l.origin + l.pathname;
@@ -923,6 +942,17 @@
     .menu label { display: flex; align-items: center; justify-content: space-between; min-height: 34px; padding: 0 4px 0 10px; font-size: 14px; }
     .menu select { height: 28px; padding: 0 2px; border: 0; border-radius: 6px; background: transparent; font-size: 14px; color: #5A606B; cursor: pointer; }
     .toast { top: auto; bottom: 24px; }
+    .pop .menu.who-list { width: auto; left: 10px; right: 10px; max-height: 208px; overflow: auto; }
+    .pop .menu.who-list button { display: flex; align-items: baseline; gap: 6px; }
+    .pop .menu.who-list button[aria-selected="true"] { background: #EEF1F4; }
+    .who-list b { flex: none; max-width: 60%; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .who-list b:only-child { max-width: 100%; }
+    .who-list span { min-width: 0; font-size: 13px; color: #5A606B; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .who-list p { margin: 0; padding: 7px 10px; font-size: 13px; line-height: 1.5; color: #5A606B; }
+    .with { flex: none; margin: -6px 16px 8px; font-size: 13px; line-height: 1.5; color: #5A606B; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .at { color: #0A6FC0; font-weight: 600; }
+    .unsent { display: flex; align-items: center; gap: 4px; font-size: 13px; color: #B42318; }
+    .unsent .tbtn { height: 28px; padding: 0 8px; font-size: 13px; color: #0A6FC0; }
     .toast button { all: unset; margin: -4px -6px -4px 12px; padding: 5px 10px; border-radius: 999px; background: #3A3E47; font-weight: 600; cursor: pointer; }
     .toast button:focus-visible { outline: 2px solid #fff; }
     .toast.show.undo { pointer-events: auto; }
@@ -1149,9 +1179,12 @@
     } catch (_) {
       state.threads = [];
     }
+    loadedKey = pageKey;
     render();
     checkPendingFocus();
     checkSharedHash();
+    checkPendingTeam();
+    refreshTeam();
   }
 
   async function save() {
@@ -1176,6 +1209,9 @@
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
+    if (changes.team) setTeam(changes.team.newValue);
+    if (changes.teamInbox) refreshTeam();
+    if (changes.pendingTeam && changes.pendingTeam.newValue) checkPendingTeam();
     if (changes[pageKey]) {
       const nv = changes[pageKey].newValue;
       if (nv && nv.updatedAt === lastSavedAt) return; // cambio propio
@@ -1640,6 +1676,8 @@
     const oldPop = popwrap.querySelector('.pop.thread');
     const oldTa = oldPop && oldPop.querySelector('.composer textarea');
     const keepReply = oldTa && oldPop.dataset.id === state.openId ? oldTa.value : '';
+    // Si se redibuja porque llegó una respuesta, no se lleva el foco de lo que estés haciendo en la página
+    const grabFocus = !quiet || (oldTa && root.activeElement === oldTa);
     popwrap.innerHTML = '';
     if (!state.visible) return;
 
@@ -1659,7 +1697,7 @@
           if (e.key === 'Enter') { e.preventDefault(); const ta = pop.querySelector('textarea'); if (ta) ta.focus(); }
         });
       }
-      wireCompose(pop, (text, images) => {
+      wireCompose(pop, (text, images, mentions) => {
         const typed = signIn && signIn.value.trim();
         if (typed) { state.name = typed.slice(0, 60); state.hasName = true; }
         const n = state.threads.reduce((m, t) => Math.max(m, t.n), 0) + 1;
@@ -1672,14 +1710,14 @@
           url: location.href.split('#')[0],
           resolved: false,
           createdAt: Date.now(),
-          comments: [{ id: uid(), author: state.name, text, ...(images.length ? { images } : {}), createdAt: Date.now(), env: envNow() }],
+          comments: [{ id: uid(), author: state.name, text, ...(images.length ? { images } : {}), createdAt: Date.now(), env: envNow(), ...(mentions.length ? { unsent: mentions } : {}) }],
         });
         state.draft = null;
         state.openId = null;
         const fresh = state.threads[state.threads.length - 1];
         tell('comment', { kind: fresh.quote ? 'quote' : fresh.targetLabel ? 'element' : 'point' });
         // La primera vez: se queda abierto y señala el botón Compartir
-        if (!state.shareTipSeen && !DEMO) {
+        if (!state.shareTipSeen && !DEMO && !mentions.length) {
           state.shareTipSeen = true;
           saveSetting({ shareTipSeen: true });
           state.openId = fresh.id;
@@ -1688,12 +1726,14 @@
         }
         if (typed) setName(typed); else save();
         render();
-        if (wantShot && !hasAuto) attachShot(fresh);
+        const shot = wantShot && !hasAuto ? attachShot(fresh) : null;
+        if (mentions.length) Promise.resolve(shot).catch(() => {}).then(() => pushTeam(fresh.id));
       }, closeAll);
       return;
     }
 
     const t = findThread(state.openId);
+    openedTeam(t);
     if (!t) return;
 
     const pop = document.createElement('div');
@@ -1715,6 +1755,7 @@
         ${env.sw ? `<dt>${L('Pantalla')}</dt><dd>${esc(env.sw)} × ${esc(env.sh)}${env.dpr && env.dpr !== 1 ? ` @${esc(env.dpr)}x` : ''}</dd>` : ''}
       </dl></div>`;
     };
+    const mine = (c) => !t.team || !c.authorId || c.authorId === t.team.me;
     const commentHTML = (c, ci) => {
       const imgs = (c.images || []).map((src, i) => [src, i]).filter(([, i]) => !(ci === 0 && i === 0 && autoShot));
       const chips = ci === 0 && (t.type || st !== 'open')
@@ -1724,9 +1765,10 @@
         ${ci ? `<div class="who"><span class="name">${esc(c.author || state.name)}</span><span class="time">${timeAgo(c.createdAt)}</span>${t.remote ? '' : dots(`data-menu="comment" data-cid="${esc(c.id)}"`)}</div>` : ''}
         ${state.editing === c.id
           ? `<textarea class="edit-box" rows="2" aria-label="${L('Editar comentario')}">${esc(c.text)}</textarea>`
-          : c.text ? `<div class="text">${esc(c.text)}${c.editedAt ? ` <span class="edited">${L('(editado)')}</span>` : ''}</div>` : ''}
+          : c.text ? `<div class="text">${atHTML(c.text, t)}${c.editedAt ? ` <span class="edited">${L('(editado)')}</span>` : ''}</div>` : ''}
         ${imgs.length ? `<div class="imgs${imgs.length > 1 ? ' many' : ''}">${imgs.map(([src, i]) => `<button type="button" data-img="${esc(c.id)}:${i}" aria-label="${L('Ver en grande')}">${mediaHTML(src, '', L(isVideo(src) ? 'Video {n} del comentario' : 'Imagen {n} del comentario', { n: i + 1 }))}${isVideo(src) ? '<span class="play">▶</span>' : ''}</button>`).join('')}</div>` : ''}
         ${chips}${envHTML(c)}
+        ${c.unsent && c.failed ? `<div class="unsent"><span>${L('Sin enviar')}</span><button type="button" class="tbtn" data-act="resend">${L('Reintentar')}</button></div>` : ''}
       </div>`;
     };
     const quoteLost = t.quote && !quoteRange(t.id, t.quote);
@@ -1738,6 +1780,7 @@
           : `<span class="sh-split${t.share ? ' on' : ''}${Date.now() < shareTipUntil && !t.share ? ' tip-on' : ''}" data-tip="${L('Copiá el link y mandáselo a quien quieras')}"><button type="button" class="sh-main" data-act="share" title="${t.share ? L('Ya está compartido. Tocá para copiar el link otra vez') : L('Copiar link para compartir')}">${t.share ? CHECK_SM_SVG : LINK_SVG}<span>${t.share ? L('Compartido') : L('Compartir')}</span></button><button type="button" class="sh-more" data-menu="thread" title="${L('Más opciones')}" aria-label="${L('Más opciones')}" aria-haspopup="true" aria-expanded="false">${DOWN_SVG}</button></span>`}
         ${t.remote ? '' : `<button class="icon res${t.resolved ? ' on' : ''}" data-act="resolve" title="${t.resolved ? L('Reabrir') : L('Resolver')}" aria-label="${t.resolved ? L('Reabrir') : L('Resolver')}">${CHECK_SM_SVG}</button>`}
       </div>
+      ${t.team ? `<div class="with" title="${esc(t.team.members.map((m) => m.email).join(', '))}">${esc(L('Vos y {n}', { n: othersOf(t) }))}</div>` : ''}
       <div class="list">
         ${quoteLost ? `<blockquote class="cita">“${esc(t.quote.text)}”</blockquote>` : ''}
         ${t.comments.map(commentHTML).join('')}
@@ -1760,6 +1803,7 @@
     }));
     const shBtn = pop.querySelector('[data-act="share"]');
     if (shBtn) shBtn.addEventListener('click', (e) => { e.stopPropagation(); shareThread(t); });
+    pop.querySelectorAll('[data-act="resend"]').forEach((b) => b.addEventListener('click', () => pushTeam(t.id)));
     const keepBtn = pop.querySelector('[data-act="keep"]');
     if (keepBtn) keepBtn.addEventListener('click', () => keepRemote(t));
     pop.querySelectorAll('[data-img]').forEach((b) =>
@@ -1790,7 +1834,7 @@
         const edit = (id) => [L('Editar'), () => { state.editing = id; render(); }];
         const c = t.comments.find((x) => x.id === btn.dataset.cid);
         const items = btn.dataset.menu === 'comment'
-          ? [edit(c.id), [L('Copiar texto'), () => copyText(c.text || '')], ...detailsItem(c), 'sep', [L('Borrar'), () => deleteComment(t, c.id), 'danger']]
+          ? [...(mine(c) ? [edit(c.id)] : []), [L('Copiar texto'), () => copyText(c.text || '')], ...detailsItem(c), ...(mine(c) ? ['sep', [L('Borrar'), () => deleteComment(t, c.id), 'danger']] : [])]
           : t.remote
           ? [[L('Copiar link'), () => copyText(`${SHARE_BASE}/c/${t.remoteId}`, L('Link copiado'))], ...shot, ...detailsItem(first), address]
           : [
@@ -1803,9 +1847,9 @@
               [L('Compartir todos los de esta página'), () => sharePage()],
               ...(t.share ? [[L('Dejar de compartir'), () => unshareThread(t)]] : []),
               'sep',
-              edit(first.id),
+              ...(mine(first) ? [edit(first.id)] : []),
               [L('Copiar texto'), () => copyText(first.text || '')],
-              [L('Borrar'), () => deleteThread(t), 'danger'],
+              [t.team && t.team.owner !== t.team.me ? L('Salir de esta conversación') : L('Borrar'), () => deleteThread(t), 'danger'],
             ];
         openMenu(pop, btn, items);
       })
@@ -1823,6 +1867,7 @@
           c.editedAt = Date.now();
           save();
           syncShare(t);
+          if (t.team && !c.unsent) teamChange(t.id, 'PATCH', `/comments/${c.id}`, { text: v });
         }
         stopEdit();
       };
@@ -1851,19 +1896,361 @@
       }, 0);
     }
 
-    wireCompose(pop, (text, images) => {
+    wireCompose(pop, (text, images, mentions) => {
       const sent = pop.querySelector('.composer textarea');
       if (sent) sent.value = '';
-      t.comments.push({ id: uid(), author: state.name, text, ...(images.length ? { images } : {}), createdAt: Date.now(), env: envNow() });
+      t.comments.push({ id: uid(), author: state.name, text, ...(images.length ? { images } : {}), createdAt: Date.now(), env: envNow(), ...(t.team || mentions.length ? { unsent: mentions } : {}) });
       save();
       syncShare(t);
       render();
-    }, closeAll, !state.editing);
+      if (t.team || mentions.length) pushTeam(t.id);
+    }, closeAll, !state.editing && grabFocus);
     if (keepReply && pop.__setText) pop.__setText(keepReply);
 
     const list = pop.querySelector('.list');
     const target = state.editing && list.querySelector(`[data-cid="${state.editing}"]`);
     list.scrollTop = target ? target.offsetTop - list.offsetTop : list.scrollHeight;
+  }
+
+  // ---------- Equipos: menciones, respuestas y avisos ----------
+  // Un hilo con t.team vive también en el servidor. Lo que se escribe se guarda primero acá
+  // (marcado con unsent) y después se manda: si falla la conexión, no se pierde.
+  const pulling = {};
+  const pushing = {};
+  const teamReady = (t) => state.team && (!t.team || t.team.me === state.team.user.id);
+  const othersOf = (t) => t.team.members.filter((m) => m.id !== t.team.me).map((m) => m.name).join(', ');
+
+  function setTeam(v) {
+    const was = state.team && state.team.user.id;
+    state.team = XTEAMS && v && v.user ? v : null;
+    if (state.team && state.team.user.id !== was) refreshTeam();
+  }
+
+  async function teamApi(method, path, body) {
+    const res = await chrome.runtime.sendMessage({ type: 'team', method, path, body });
+    if (!res || (res.error && !res.status)) throw new Error((res && res.error) || L('No se pudo conectar. Revisá tu internet.'));
+    if (res.status >= 400) {
+      const err = new Error((res.data && res.data.error) || L('No se pudo conectar. Revisá tu internet.'));
+      err.status = res.status;
+      throw err;
+    }
+    return res.data;
+  }
+
+  // Cambia un hilo guardado, aunque mientras tanto se haya pasado a otra página
+  async function editThread(key, id, fn) {
+    if (key === pageKey && key === loadedKey) {
+      const t = state.threads.find((x) => x.id === id);
+      if (!t) return;
+      if (fn(t) === null) state.threads = state.threads.filter((x) => x.id !== id);
+      return save();
+    }
+    const page = (await chrome.storage.local.get(key))[key];
+    const t = page && page.threads.find((x) => x.id === id);
+    if (!t) return;
+    if (fn(t) === null) page.threads = page.threads.filter((x) => x.id !== id);
+    await chrome.storage.local.set({ [key]: { ...page, updatedAt: Date.now() } });
+  }
+
+  function applyTeam(t, d) {
+    const had = new Set(d.comments.map((c) => c.id));
+    t.comments = d.comments
+      .map((c) => ({ ...c, images: c.images.map((src) => SHARE_BASE + src) }))
+      .concat(t.comments.filter((c) => c.unsent && !had.has(c.id)));
+    t.status = d.status;
+    t.resolved = d.status === 'resolved';
+    if (d.type) t.type = d.type; else delete t.type;
+    t.team = { id: d.id, owner: d.ownerId, me: state.team.user.id, members: d.members, at: d.updatedAt };
+  }
+
+  // Redibuja sin interrumpir lo que se está escribiendo
+  let quiet = false;
+  function renderQuiet() {
+    if (state.draft || state.editing || state.menu || popwrap.querySelector('.pop.thread .att, .pop.thread .who-list')) return;
+    quiet = true;
+    render();
+    quiet = false;
+  }
+
+  function pushTeam(id) {
+    pushing[id] = (pushing[id] || Promise.resolve()).then(() => pushTeamNow(id)).catch(() => {});
+    return pushing[id];
+  }
+  async function pushTeamNow(id) {
+    const key = pageKey;
+    const t = state.threads.find((x) => x.id === id);
+    if (!t || !t.comments.some((c) => c.unsent)) return;
+    let sent = null;
+    try {
+      if (!teamReady(t)) throw new Error(L('Para mencionar personas, entrá desde el ícono de Coméntalo.'));
+      const pack = async (c) => {
+        const images = [];
+        for (const src of c.images || []) {
+          const path = await uploadMedia(t, src);
+          if (path) images.push(path);
+        }
+        // En un comentario ajeno que guardaste, se aclara quién lo escribió
+        const text = t.kept && c.author && c.author !== state.name ? `${c.author}: ${c.text || ''}` : c.text || '';
+        return { id: c.id, text, images, createdAt: c.createdAt, env: c.env };
+      };
+      if (!t.team) {
+        const mentions = [...new Set(t.comments.flatMap((c) => c.unsent || []))];
+        const comments = [];
+        for (const c of t.comments) comments.push(await pack(c));
+        const { thread } = placeOf(t);
+        sent = await teamApi('POST', '/threads', { thread: { ...thread, comments }, mentions });
+      } else {
+        for (const c of t.comments.filter((x) => x.unsent)) {
+          sent = await teamApi('POST', `/threads/${t.team.id}/comments`, { comment: await pack(c), mentions: c.unsent });
+        }
+      }
+      await editThread(key, id, (x) => applyTeam(x, sent));
+      showToast(esc(L('Enviado a {n}', { n: sent.members.filter((m) => m.id !== state.team.user.id).map((m) => m.name).join(', ') })), 2200);
+    } catch (err) {
+      await editThread(key, id, (x) => { for (const c of x.comments) if (c.unsent) c.failed = true; });
+      showToast(esc(err.message), 5000);
+    }
+    renderQuiet();
+  }
+  function placeOf(t) {
+    return {
+      thread: {
+        url: threadUrl(t), title: document.title, selector: t.selector, xPct: t.xPct, yPct: t.yPct, pageX: t.pageX, pageY: t.pageY,
+        status: statusOf(t), ...(t.type ? { type: t.type } : {}), ...(t.shot ? { shot: true } : {}),
+        ...(t.quote && t.quote.text ? { quote: { text: t.quote.text, selector: t.quote.selector || '' } } : {}),
+        ...(t.targetLabel ? { target: t.targetLabel } : {}),
+      },
+    };
+  }
+
+  // Editar, borrar una respuesta o cambiar el estado de un hilo compartido
+  async function teamChange(id, method, path, body) {
+    const key = pageKey;
+    const t = state.threads.find((x) => x.id === id);
+    if (!t || !teamReady(t)) return showToast(L('Para mencionar personas, entrá desde el ícono de Coméntalo.'), 4000);
+    try {
+      const d = await teamApi(method, `/threads/${t.team.id}${path}`, body);
+      await editThread(key, id, (x) => applyTeam(x, d));
+    } catch (_) {
+      showToast(L('No se pudo guardar el cambio para los demás. Probá de nuevo.'), 4000);
+      await pullTeam(t.team.id); // vuelve a mostrar lo que ven los demás
+    }
+    renderQuiet();
+  }
+
+  async function leaveTeam(t) {
+    if (!teamReady(t)) return showToast(L('Para mencionar personas, entrá desde el ícono de Coméntalo.'), 4000);
+    const owner = t.team.owner === t.team.me;
+    if (!confirm(L(owner ? '¿Borrar este comentario para todos?' : '¿Salir de esta conversación? No vas a recibir más avisos.'))) return;
+    const key = pageKey;
+    try {
+      await teamApi('DELETE', `/threads/${t.team.id}`);
+    } catch (err) {
+      if (err.status !== 404) return showToast(esc(err.message), 4000);
+    }
+    if (t.share) api('DELETE', `/api/c/${t.share.id}`, null, { 'x-comentalo-token': t.share.token }).catch(() => {});
+    if (state.openId === t.id) state.openId = null;
+    await editThread(key, t.id, () => null);
+    render();
+  }
+
+  // Trae un hilo del servidor y lo deja guardado en esta página
+  // (de a una lectura por hilo: dos a la vez lo agregarían repetido)
+  function pullTeam(tid, read) {
+    pulling[tid] = (pulling[tid] || Promise.resolve()).then(() => pullTeamNow(tid, read));
+    return pulling[tid];
+  }
+  async function pullTeamNow(tid, read) {
+    if (!state.team) return null;
+    const key = pageKey;
+    const find = () => state.threads.find((x) => x.team && x.team.id === tid);
+    try {
+      const d = await teamApi('GET', `/threads/${tid}${read ? '?read=1' : ''}`);
+      if (key !== pageKey || key !== loadedKey) return null;
+      let t = find();
+      if (!t) {
+        t = {
+          id: uid(), n: state.threads.reduce((m, x) => Math.max(m, x.n), 0) + 1,
+          ...d.pin, url: d.url, shot: !!d.shot, createdAt: d.createdAt, comments: [],
+          ...(d.quote ? { quote: d.quote } : {}), ...(d.target ? { targetLabel: d.target } : {}),
+        };
+        state.threads.push(t);
+      }
+      applyTeam(t, d);
+      await save();
+      return t;
+    } catch (err) {
+      const t = find();
+      if (err.status === 404 && t && t.team.me === state.team?.user.id && key === pageKey) {
+        // Lo borró quien lo creó (o ya no participás)
+        if (state.openId === t.id) state.openId = null;
+        state.threads = state.threads.filter((x) => x !== t);
+        await save();
+      }
+      if (read === 'show') showToast(esc(err.status === 404 ? L('Este comentario ya no está disponible.') : err.message), 4000);
+      return null;
+    }
+  }
+
+  // Al abrir un hilo compartido: se actualiza y se marca como leído
+  let openedId = null;
+  function openedTeam(t) {
+    const id = t && t.team && teamReady(t) ? t.id : null;
+    if (id === openedId) return;
+    openedId = id;
+    if (id) pullTeam(t.team.id, true).then(renderQuiet);
+  }
+
+  // Novedades de esta página: comentarios nuevos para vos y respuestas a los que ya tenés
+  async function refreshTeam() {
+    if (!state.team || loadedKey !== pageKey || document.visibilityState !== 'visible') return;
+    let items = [];
+    try { items = ((await chrome.storage.local.get('teamInbox')).teamInbox || {}).items || []; } catch (_) {}
+    let changed = false;
+    for (const it of items) {
+      let here = false;
+      try { here = keyFor(new URL(it.url)) === pageKey; } catch (_) {}
+      if (!here) continue;
+      const t = state.threads.find((x) => x.team && x.team.id === it.tid);
+      if (t && t.team.at >= it.at) continue;
+      const open = !!t && state.openId === t.id && state.visible;
+      if (await pullTeam(it.tid, open)) changed = true;
+    }
+    if (changed) renderQuiet();
+  }
+  document.addEventListener('visibilitychange', refreshTeam);
+
+  // Desde un aviso del popup: abrir ese hilo en esta página
+  async function checkPendingTeam() {
+    try {
+      const { pendingTeam: p } = await chrome.storage.local.get('pendingTeam');
+      if (!p || loadedKey !== pageKey || document.visibilityState !== 'visible') return;
+      if (keyFor(new URL(p.url)) !== pageKey) return;
+      await chrome.storage.local.remove('pendingTeam');
+      if (Date.now() - p.at > 120000) return;
+      if (!state.team) setTeam((await chrome.storage.local.get('team')).team);
+      const t = await pullTeam(p.id, 'show');
+      if (!t) return;
+      openedId = t.id; // ya quedó leído
+      focusThread(t.id);
+    } catch (_) {}
+  }
+
+  // ---------- Menciones en el texto ----------
+  const reEsc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const AT_MAIL = /@([^\s@<>"'(),;:]+@[^\s@<>"'(),;:]+\.[a-z]{2,})/gi;
+  const hasName = (text, name) => new RegExp(`(^|[^\\p{L}\\p{N}])@${reEsc(name)}(?![\\p{L}\\p{N}@])`, 'iu').test(text);
+
+  function mentionsIn(text, picked) {
+    if (!state.team) return [];
+    const out = new Set();
+    for (const m of text.matchAll(AT_MAIL)) out.add(m[1].toLowerCase());
+    for (const [name, email] of picked) if (hasName(text, name)) out.add(email);
+    const contacts = state.team.contacts || [];
+    for (const c of contacts) {
+      // Escrito a mano: vale si no hay dos personas con ese nombre
+      if (!picked.has(c.name) && contacts.filter((x) => x.name.toLowerCase() === c.name.toLowerCase()).length === 1 && hasName(text, c.name)) out.add(c.email);
+    }
+    out.delete(state.team.user.email);
+    return [...out];
+  }
+
+  function atHTML(text, t) {
+    if (!t.team && !state.team) return esc(text);
+    const names = [...((t.team && t.team.members) || []), ...((state.team && state.team.contacts) || [])].map((m) => m.name).sort((a, b) => b.length - a.length);
+    const re = new RegExp(`@(?:[^\\s@]+@[^\\s@]+\\.[a-z]{2,}${names.length ? '|(?:' + names.map(reEsc).join('|') + ')(?![\\p{L}\\p{N}])' : ''})`, 'giu');
+    let out = '';
+    let i = 0;
+    for (const m of text.matchAll(re)) {
+      out += esc(text.slice(i, m.index)) + `<span class="at">${esc(m[0])}</span>`;
+      i = m.index + m[0].length;
+    }
+    return out + esc(text.slice(i));
+  }
+
+  // Lista de personas al escribir @
+  function wireMentions(pop, ta, picked) {
+    let box = null;
+    let opts = [];
+    let sel = 0;
+    let from = 0;
+    const listId = 'who-' + uid();
+    ta.setAttribute('aria-autocomplete', 'list');
+    const close = () => {
+      if (!box) return;
+      box.remove();
+      box = null;
+      ta.removeAttribute('aria-controls');
+      ta.removeAttribute('aria-activedescendant');
+    };
+    const mark = () => {
+      box.querySelectorAll('button').forEach((b, i) => {
+        b.setAttribute('aria-selected', String(i === sel));
+        if (i === sel) { ta.setAttribute('aria-activedescendant', b.id); b.scrollIntoView({ block: 'nearest' }); }
+      });
+    };
+    const pick = (o) => {
+      const end = ta.selectionEnd;
+      const word = '@' + (o.invite ? o.email : o.name) + ' ';
+      if (!o.invite) picked.set(o.name, o.email);
+      ta.value = ta.value.slice(0, from) + word + ta.value.slice(end).replace(/^ /, '');
+      ta.setSelectionRange(from + word.length, from + word.length);
+      close();
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    const open = () => {
+      const m = ta.value.slice(0, ta.selectionEnd).match(/(?:^|[\s(])@([^\s@]*(?:@[^\s@]*)?)$/);
+      if (!m || !XTEAMS || ta.selectionStart !== ta.selectionEnd) return close();
+      const q = m[1].toLowerCase();
+      from = ta.selectionEnd - m[1].length - 1;
+      opts = [];
+      let hint = '';
+      if (!state.team) hint = 'Para mencionar personas, entrá desde el ícono de Coméntalo.';
+      else {
+        opts = (state.team.contacts || []).filter((c) => c.name.toLowerCase().split(/\s+/).some((w) => w.startsWith(q)) || c.name.toLowerCase().startsWith(q) || c.email.startsWith(q)).slice(0, 6);
+        if (/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(q) && q !== state.team.user.email && !opts.some((c) => c.email === q)) opts.push({ invite: true, name: L('Invitar a {e}', { e: q }), email: q });
+        if (!opts.length) hint = q && !q.includes('@') ? 'Nadie con ese nombre. Escribí su mail completo.' : 'Escribí el mail de la persona.';
+      }
+      close();
+      sel = 0;
+      box = document.createElement('div');
+      box.className = 'menu who-list';
+      if (opts.length) {
+        box.id = listId;
+        box.setAttribute('role', 'listbox');
+        box.setAttribute('aria-label', L('Mencionar a alguien'));
+        ta.setAttribute('aria-controls', listId);
+        box.innerHTML = opts.map((o, i) => `<button type="button" role="option" tabindex="-1" id="${listId}-${i}"><b>${esc(o.name)}</b>${o.invite ? '' : `<span>${esc(o.email)}</span>`}</button>`).join('');
+        box.querySelectorAll('button').forEach((b, i) => {
+          b.addEventListener('mousedown', (e) => e.preventDefault());
+          b.addEventListener('click', (e) => { e.stopPropagation(); pick(opts[i]); });
+        });
+      } else box.innerHTML = `<p role="status">${esc(L(hint))}</p>`;
+      pop.appendChild(box);
+      const pr = pop.getBoundingClientRect();
+      const tr = ta.getBoundingClientRect();
+      const h = box.offsetHeight;
+      box.style.top = (tr.bottom + h + 6 < window.innerHeight ? tr.bottom + 4 : tr.top - h - 4) - pr.top + 'px';
+      if (opts.length) mark();
+    };
+    ta.addEventListener('input', open);
+    ta.addEventListener('click', open);
+    ta.addEventListener('blur', close);
+    return {
+      key(e) {
+        if (!box) return false;
+        if (e.key === 'Escape') { e.preventDefault(); close(); return true; }
+        if (!opts.length || e.isComposing) return false;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length;
+          mark();
+          return true;
+        }
+        if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); pick(opts[sel]); return true; }
+        return false;
+      },
+    };
   }
 
   // ---------- Compartir ----------
@@ -2086,6 +2473,7 @@
     t.status = st;
     save();
     syncShare(t);
+    if (t.team) teamChange(t.id, 'POST', '/status', { status: st });
     render();
   }
   function changeStatus(t, st) {
@@ -2098,6 +2486,7 @@
     if (ty) t.type = ty; else delete t.type;
     save();
     syncShare(t);
+    if (t.team) teamChange(t.id, 'POST', '/status', { type: ty || '' });
     render();
   }
 
@@ -2340,6 +2729,7 @@
       url: t.url,
       resolved: false,
       createdAt: Date.now(),
+      kept: true, // los comentarios los escribió otra persona
       comments: t.comments.map((c) => ({ ...c, id: uid() })),
     };
     state.threads.push(copy);
@@ -2351,6 +2741,7 @@
   }
 
   function deleteThread(t) {
+    if (t.team) return leaveTeam(t);
     // Si está compartido, el link se da de baja en el momento: eso no se puede deshacer y se confirma antes
     if (t.share && !confirm(L('¿Borrar el comentario #{n} y sus respuestas?', { n: t.n }) + L(' El link compartido también va a dejar de funcionar.'))) return;
     if (t.share) api('DELETE', `/api/c/${t.share.id}`, null, { 'x-comentalo-token': t.share.token }).catch(() => {});
@@ -2368,7 +2759,12 @@
   }
 
   function deleteComment(t, cid) {
-    if (t.comments.length === 1) return deleteThread(t);
+    if (t.comments.length === 1 || (t.team && t.comments[0].id === cid)) return deleteThread(t);
+    const c0 = t.comments.find((c) => c.id === cid);
+    if (t.team && !c0.unsent) {
+      if (confirm(L('¿Borrar esta respuesta para todos?'))) teamChange(t.id, 'DELETE', `/comments/${cid}`);
+      return;
+    }
     const i = t.comments.findIndex((c) => c.id === cid);
     const [gone] = t.comments.splice(i, 1);
     save();
@@ -2491,8 +2887,10 @@
     const submit = () => {
       if (pending) return;
       const v = ta.value.trim();
-      if (v || images.length > auto()) onSubmit(v, images.slice());
+      if (v || images.length > auto()) onSubmit(v, images.slice(), mentionsIn(v, picked));
     };
+    const picked = new Map(); // nombre elegido de la lista → mail
+    const who = wireMentions(pop, ta, picked);
 
     function drawAtts() {
       attsEl.innerHTML = '';
@@ -2565,6 +2963,7 @@
     ta.addEventListener('input', update);
     ta.addEventListener('keydown', (e) => {
       e.stopPropagation(); // que la web no reciba las teclas
+      if (who.key(e)) return;
       if (shortcutOf(e)) return; // Option+C sigue funcionando
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
         e.preventDefault();
@@ -4082,5 +4481,5 @@
     if (msg.type === 'ping') reply({ ok: true, key: pageKey });
   });
 
-  load();
+  chrome.storage.local.get('team').then((r) => setTeam(r.team)).catch(() => {}).then(load);
 })();

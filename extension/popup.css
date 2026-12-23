@@ -86,3 +86,18 @@ footer a { color: inherit; }
 .me-edit { border: 0; background: none; padding: 2px 4px; color: #0A6FC0; font-weight: 600; font-size: 12px; border-radius: 4px; }
 .me-edit:hover { text-decoration: underline; }
 .me [hidden] { display: none !important; }
+
+/* Coméntalo xTeams: entrar y mensajes */
+.team[hidden] { display: none; }
+.team .me-edit { padding: 2px 0; }
+.team .me-save { width: 100%; margin-top: 12px; padding: 9px 12px; }
+.team .me-save:disabled { background: #cfd6dd; cursor: default; }
+.team .field input { border-color: #cfd8e3; }
+.team .field input:focus-visible { outline: 2px solid #0A6FC0; outline-offset: 0; border-color: #0A6FC0; }
+.err { margin: 10px 0 0; font-size: 12px; color: #B42318; }
+.unread { flex: none; align-self: center; display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: #E5241B; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+.unread[hidden], .tabs button[hidden], .check[hidden], .me-show[hidden] { display: none; }
+.item.msg .num { border-radius: 50%; background: #E8F3FF; color: #0A6FC0; font-size: 10px; font-weight: 700; }
+.item.msg.new { background: #F2F8FF; }
+.item.msg.new .snippet { font-weight: 600; }
+.settings .me-show { margin: 12px 0 0; }

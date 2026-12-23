@@ -1,4 +1,6 @@
 const $ = (id) => document.getElementById(id);
+// La enciende scripts/build-xteams.mjs; en Coméntalo gratis queda apagada.
+const XTEAMS = false;
 const STR = {
   es: {},
   en: {
@@ -43,6 +45,14 @@ const STR = {
     imported1: 'Done: imported comments from 1 page.',
     importedN: 'Done: imported comments from {n} pages.',
     importFail: 'That file isn’t a Coméntalo backup.',
+    teamOpen: 'Sign in to mention people',
+    teamT: 'Mention your team',
+    teamD: 'When you mention someone, that comment (text, screenshots, your name, the page address and your device details) is uploaded to comentalo.app so they can see it. The rest stay in this browser.',
+    teamName: 'Your name', teamEmail: 'Your email', teamCode: 'Access code',
+    teamIn: 'Sign in', teamAs: 'Signed in as', teamOut: 'Sign out',
+    inbox: 'Messages',
+    emptyInbox: 'No messages yet. To send one, type @ in a comment and pick someone or enter their email.',
+    msgMention: '{n} mentioned you', msgReply: '{n} replied',
     langNote: 'Reload open pages to see the change there.',
   },
 };
@@ -55,6 +65,8 @@ const ES = {
   exporting: 'Exportando…', exported1: 'Listo: 1 comentario guardado en Descargas como {f}.',
   exportedN: 'Listo: {n} comentarios guardados en Descargas como {f}.', exportFail: 'No se pudo exportar. Probá de nuevo.',
   imported1: 'Listo: se importaron comentarios de 1 página.', importedN: 'Listo: se importaron comentarios de {n} páginas.',
+  emptyInbox: 'Todavía no hay mensajes. Para mandar uno, escribí @ en un comentario y elegí a alguien o poné su mail.',
+  msgMention: '{n} te mencionó', msgReply: '{n} respondió',
   importFail: 'Ese archivo no es una copia de Comentalo.', langNote: 'Recargá las páginas abiertas para ver el cambio ahí.',
 };
 let LANG = 'en';
@@ -89,6 +101,8 @@ let tab = null;
 let pageKey = null;
 let view = 'page';
 let settings = {};
+let team = null;
+let inbox = { unread: 0, items: [] };
 
 function timeAgo(ts) {
   const s = Math.round((Date.now() - ts) / 1000);
@@ -126,14 +140,22 @@ async function init() {
   applyLang();
   $('lang').value = settings.lang === 'es' ? 'es' : 'en';
   $('resolved').checked = !!settings.showResolved;
+  if (XTEAMS) {
+    ({ team = null, teamInbox: inbox = inbox } = await chrome.storage.local.get(['team', 'teamInbox']));
+    if (team && inbox.unread) view = 'inbox';
+    renderTeam();
+  }
   renderMe();
   render();
+  if (team) askTeam('GET', '/inbox').catch(() => {}); // lo último; al llegar se redibuja solo
 }
 
 async function render() {
   $('tab-page').setAttribute('aria-selected', view === 'page');
   $('tab-all').setAttribute('aria-selected', view === 'all');
+  $('tab-inbox').setAttribute('aria-selected', view === 'inbox');
   $('tab-page').disabled = !pageKey;
+  $('resolved-row').hidden = view === 'inbox';
 
   const all = await chrome.storage.local.get(null);
   const pages = Object.entries(all)
@@ -148,6 +170,7 @@ async function render() {
   $('count-all').textContent = pages.reduce((n, p) => n + countOpen(p), 0) || '';
 
   const list = $('list');
+  if (view === 'inbox') return renderInbox(list);
   const groups = view === 'page' ? (pageData ? [pageData] : []) : pages;
   let html = '';
   for (const p of groups) {
@@ -208,6 +231,7 @@ $('toggle').addEventListener('click', async () => {
 });
 
 $('tab-page').addEventListener('click', () => { view = 'page'; render(); });
+$('tab-inbox').addEventListener('click', () => { view = 'inbox'; render(); });
 $('tab-all').addEventListener('click', () => { view = 'all'; render(); });
 
 async function saveSettings(patch) {
@@ -226,7 +250,7 @@ function initialsOf(n) {
 function renderMe(editing) {
   const name = (settings.name || '').trim();
   const ask = editing || !name;
-  $('me-ask').hidden = !ask;
+  $('me-ask').hidden = !ask || !$('team-form').hidden; // al entrar ya se pide el nombre
   $('me-show').hidden = ask;
   if (name) {
     $('me-who').textContent = name;
@@ -244,6 +268,7 @@ $('me-ask').addEventListener('submit', async (e) => {
   const name = $('me-name').value.trim().slice(0, 40);
   if (!name) return $('me-name').focus();
   await saveSettings({ name });
+  if (team) askTeam('POST', '/me', { name }).catch(() => {});
   // Los comentarios que decían "Vos"/"You" pasan a decir el nombre, en todas las páginas
   const all = await chrome.storage.local.get(null);
   const defaults = new Set(['Vos', 'You', '']);
@@ -259,6 +284,74 @@ $('me-ask').addEventListener('submit', async (e) => {
   showNote(T('meSaved', { n: name }));
   render();
 });
+// ---------- Coméntalo xTeams ----------
+async function askTeam(method, path, body) {
+  const res = await chrome.runtime.sendMessage({ type: 'team', method, path, body });
+  if (!res || res.error || res.status >= 400) throw new Error((res && (res.error || (res.data && res.data.error))) || 'Error');
+  return res.data;
+}
+function renderTeam(asking) {
+  $('team').hidden = !!team;
+  $('team-open').hidden = !!asking;
+  $('team-form').hidden = !asking;
+  renderMe();
+  $('tab-inbox').hidden = !team;
+  $('team-me').hidden = !team;
+  if (team) $('team-who').textContent = team.user.email;
+  const n = team ? inbox.unread : 0;
+  $('count-inbox').hidden = !n;
+  $('count-inbox').textContent = n > 99 ? '99+' : n;
+  if (!team && view === 'inbox') view = pageKey ? 'page' : 'all';
+}
+function renderInbox(list) {
+  list.innerHTML = inbox.items.map((m, i) => `<button class="item msg${m.unread ? ' new' : ''}" data-i="${i}" title="${esc(T('openIn', { u: m.url }))}">
+      <span class="num" aria-hidden="true">${esc(initialsOf(m.from))}</span>
+      <span class="body">
+        <span class="snippet">${esc(m.text)}</span>
+        <span class="sub">${esc(T(m.mention ? 'msgMention' : 'msgReply', { n: m.from }))} · ${timeAgo(m.at)} · ${esc(m.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</span>
+      </span>
+      ${m.unread ? `<span class="unread">${m.unread}</span>` : ''}
+    </button>`).join('') || `<div class="empty">${T('emptyInbox')}</div>`;
+  list.querySelectorAll('.item').forEach((b) => b.addEventListener('click', () => openMessage(inbox.items[b.dataset.i])));
+}
+async function openMessage(m) {
+  let key = null;
+  try { const u = new URL(m.url); key = 'page:' + u.origin + u.pathname; } catch (_) { return; }
+  await chrome.storage.local.set({ pendingTeam: { id: m.tid, url: m.url, at: Date.now() } });
+  // Si ya estás en esa página, se abre ahí mismo
+  if (key !== pageKey || !$('reload').hidden) await chrome.tabs.create({ url: m.url });
+  window.close();
+}
+$('team-open').addEventListener('click', () => {
+  renderTeam(true);
+  $('team-name').value = settings.name || '';
+  $(settings.name ? 'team-email' : 'team-name').focus();
+});
+$('team-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = e.target.querySelector('[type="submit"]');
+  const name = $('team-name').value.trim();
+  $('team-err').hidden = true;
+  btn.disabled = true;
+  try {
+    await askTeam('POST', '/login', { name, email: $('team-email').value.trim(), code: $('team-code').value.trim() });
+    await saveSettings({ name });
+    renderMe();
+  } catch (err) {
+    $('team-err').textContent = err.message;
+    $('team-err').hidden = false;
+  }
+  btn.disabled = false;
+});
+$('team-out').addEventListener('click', () => askTeam('POST', '/logout').catch((err) => showNote(err.message)));
+if (XTEAMS) chrome.storage.onChanged.addListener((ch, area) => {
+  if (area !== 'local' || (!ch.team && !ch.teamInbox)) return;
+  if (ch.team) team = ch.team.newValue || null;
+  if (ch.teamInbox) inbox = ch.teamInbox.newValue || { unread: 0, items: [] };
+  renderTeam(!team && !$('team-form').hidden);
+  render();
+});
+
 $('lang').addEventListener('change', async (e) => {
   await saveSettings({ lang: e.target.value });
   LANG = resolveLang(e.target.value);

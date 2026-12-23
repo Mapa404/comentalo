@@ -27,6 +27,19 @@
     </div>
   </section>
 
+  <section class="me team" id="team" aria-labelledby="team-t" hidden>
+    <button type="button" id="team-open" class="me-edit" data-i18n="teamOpen" aria-expanded="false">Entrar para mencionar personas</button>
+    <form id="team-form" class="me-ask" hidden>
+      <h2 id="team-t" class="me-t" data-i18n="teamT">Mencioná a tu equipo</h2>
+      <p class="me-d" data-i18n="teamD">Cuando mencionás a alguien, ese comentario (texto, capturas, tu nombre, la dirección de la página y los datos de tu dispositivo) se sube a comentalo.app para que lo vea. Los demás siguen solo en este navegador.</p>
+      <label class="field"><span data-i18n="teamName">Tu nombre</span><input type="text" id="team-name" maxlength="60" autocomplete="name" required></label>
+      <label class="field"><span data-i18n="teamEmail">Tu mail</span><input type="email" id="team-email" maxlength="254" autocomplete="email" required></label>
+      <label class="field"><span data-i18n="teamCode">Código de acceso</span><input type="text" id="team-code" maxlength="200" autocomplete="off" spellcheck="false" required></label>
+      <p id="team-err" class="err" role="alert" hidden></p>
+      <button type="submit" class="me-save" data-i18n="teamIn">Entrar</button>
+    </form>
+  </section>
+
   <section class="actions">
     <button id="toggle" class="primary"><span data-i18n="toggle">Comentar en esta página</span> <kbd class="k-c">⌥ C</kbd></button>
     <p id="blocked" class="note" data-i18n="blocked" hidden>Chrome no deja comentar en esta página (páginas internas o la Web Store).</p>
@@ -36,9 +49,10 @@
   <nav class="tabs" role="tablist">
     <button role="tab" id="tab-page" aria-selected="true"><span data-i18n="thisPage">Esta página</span> <span id="count-page" class="count"></span></button>
     <button role="tab" id="tab-all" aria-selected="false"><span data-i18n="all">Todas</span> <span id="count-all" class="count"></span></button>
+    <button role="tab" id="tab-inbox" aria-selected="false" hidden><span data-i18n="inbox">Mensajes</span> <span id="count-inbox" class="unread" hidden></span></button>
   </nav>
 
-  <label class="check"><input type="checkbox" id="resolved"> <span data-i18n="showResolved">Mostrar resueltos</span></label>
+  <label class="check" id="resolved-row"><input type="checkbox" id="resolved"> <span data-i18n="showResolved">Mostrar resueltos</span></label>
 
   <div id="list" class="list" role="tabpanel"></div>
 
@@ -50,6 +64,7 @@
         <option value="es">Español</option>
       </select>
     </label>
+    <div id="team-me" class="me-show" hidden><span class="me-who"><span data-i18n="teamAs">Entraste como</span> <b id="team-who"></b></span><button type="button" id="team-out" class="me-edit" data-i18n="teamOut">Cerrar sesión</button></div>
     <div class="row-btns">
       <button id="export" data-i18n="export">Exportar copia</button>
       <button id="import" data-i18n="import">Importar copia</button>
