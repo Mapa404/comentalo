@@ -238,14 +238,17 @@
     </article>`;
   }
 
-  // Filtros: solo si hay pendientes y cerrados para separar
+  // Filtros: siempre que haya más de un comentario; los que no tienen ninguno quedan apagados
   let filter = null;
   let openTi = -1;
   const FILTERS = { pending: (d) => !isClosed(d), closed: isClosed, all: () => true };
   function filtersHtml(threads) {
     if (!filter) return '';
     return `<div class="sh-filters" role="group" aria-label="${esc(t('c.filter'))}">${Object.keys(FILTERS)
-      .map((k) => `<button type="button" data-filter="${k}" aria-pressed="${k === filter}">${esc(t('c.f.' + k))} <span>${threads.filter(FILTERS[k]).length}</span></button>`)
+      .map((k) => {
+        const n = threads.filter(FILTERS[k]).length;
+        return `<button type="button" data-filter="${k}" aria-pressed="${k === filter}"${n ? '' : ' disabled'}>${esc(t('c.f.' + k))} <span>${n}</span></button>`;
+      })
       .join('')}</div>`;
   }
   function applyFilter(threads) {
@@ -282,8 +285,8 @@
     const threads = isPage ? d.threads : [d];
     const openUrl = `${d.url.split('#')[0]}#comentalo-p=${d.id}`;
     if (isPage && openTi === -1) {
-      if (threads.some(isClosed) && !threads.every(isClosed)) filter = 'pending';
-      openTi = threads.findIndex((x) => !filter || !isClosed(x));
+      if (threads.length > 1) filter = threads.every(isClosed) ? 'all' : 'pending';
+      openTi = threads.findIndex(filter ? FILTERS[filter] : FILTERS.all);
     }
     if (isPage) {
       document.title = t('c.titleAll', { n: threads.length, where: pretty(d.url) });

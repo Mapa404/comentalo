@@ -281,6 +281,7 @@ button.sh-th:hover { background: #FBFAF8; }
 .sh-filters { display: flex; flex-wrap: wrap; gap: 6px; }
 .sh-filters button { height: 40px; padding: 0 14px; border: 1px solid var(--sh-line); border-radius: 8px; background: #fff; color: var(--sh-ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .sh-filters button span { margin-left: 2px; font-weight: 500; }
+.sh-filters button:disabled { background: transparent; color: var(--sh-sub); cursor: default; }
 .sh-filters button[aria-pressed="true"] { background: var(--sh-ink); border-color: var(--sh-ink); color: #fff; }
 .sh-thread + .sh-thread { margin-top: -6px; }
 .sh-quote { margin: 16px 20px; padding: 8px 12px; border-left: 3px solid var(--sh-blue); background: #EBF5FF; border-radius: 0 8px 8px 0; font-size: 14px; }
