@@ -78,7 +78,7 @@
     data = d;
     render();
     // Notion lleva todos los comentarios de la página: no va en el link de uno solo
-    if (notionTest && isPage) fetch('/api/notion/status')
+    if (isPage) fetch('/api/notion/status')
       .then((x) => (x.ok ? x.json() : null))
       .then((x) => {
         if (!x || !x.on) return;
@@ -275,18 +275,6 @@
   }
   // PDF, CSV y Notion en un solo botón. Notion aparece solo si la conexión está configurada
   let notionOn = false;
-  // En prueba: solo lo ve quien entró una vez con ?prueba=notion (se apaga con ?prueba=no).
-  // Al lanzarlo, borrar notionTest y volver a poner la sección «h-notion» en privacidad.html
-  const notionTest = (() => {
-    const q = new URLSearchParams(location.search).get('prueba');
-    try {
-      if (q === 'notion') localStorage.setItem('comentalo-prueba-notion', '1');
-      if (q === 'no') localStorage.removeItem('comentalo-prueba-notion');
-      return localStorage.getItem('comentalo-prueba-notion') === '1';
-    } catch (_) {
-      return q === 'notion';
-    }
-  })();
   let notionFailed = new URLSearchParams(location.search).get('notion') === 'error';
   // El aviso se muestra una vez: se limpia la dirección para que no vuelva al recargar o compartir
   if (new URLSearchParams(location.search).has('notion')) {
