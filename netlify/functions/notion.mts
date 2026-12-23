@@ -2,7 +2,8 @@ import { getStore } from "@netlify/blobs"
 import type { Config, Context } from "@netlify/functions"
 
 // Pasar comentarios compartidos a Notion: crea una base de datos con las columnas del CSV,
-// una fila por comentario, con su captura y sus respuestas adentro.
+// una fila por comentario, con su captura y sus respuestas adentro. Si en la página elegida
+// ya hay una base de Coméntalo, suma ahí los que falten.
 //  GET /api/notion/status    dice si la conexión está configurada (para mostrar o no el botón)
 //  GET /api/notion/start     manda a Notion para que la persona autorice (?k=c|p&id=…&lang=es|en)
 //  GET /api/notion/callback  vuelve de Notion, crea la base y la abre
@@ -24,9 +25,9 @@ const redirect = (url: string, cookie: string) =>
 const cookieFor = (state: string, value: string, age: number) => `${COOKIE}_${state}=${value}; Path=/api/notion; Max-Age=${age}; HttpOnly; Secure; SameSite=Lax`
 
 const TEXTS = {
-  es: { one: "Comentario en", many: "comentarios en", shared: "Ver el link compartido", video: "Ver el video", shot: "Ver la captura", someone: "Alguien", comment: "Comentario", col: { title: "Comentario", n: "N°", status: "Estado", type: "Tipo", author: "Autor", date: "Fecha", target: "Sobre", shots: "Capturas", replies: "Respuestas", page: "Página", link: "Ver en la página", os: "Sistema", browser: "Navegador", window: "Ventana", screen: "Pantalla" },
+  es: { db: "Comentarios de Coméntalo", video: "Ver el video", shot: "Ver la captura", someone: "Alguien", comment: "Comentario", col: { title: "Comentario", n: "N°", status: "Estado", type: "Tipo", author: "Autor", date: "Fecha", target: "Sobre", shots: "Capturas", replies: "Respuestas", page: "Página", link: "Ver en la página", os: "Sistema", browser: "Navegador", window: "Ventana", screen: "Pantalla" },
     status: { open: "Abierto", progress: "En curso", wontfix: "No se hace", resolved: "Resuelto" }, type: { bug: "Error", change: "Cambio", copy: "Texto", idea: "Idea" } },
-  en: { one: "Comment on", many: "comments on", shared: "View the shared link", video: "View the video", shot: "View the screenshot", someone: "Someone", comment: "Comment", col: { title: "Comment", n: "No.", status: "Status", type: "Type", author: "Author", date: "Date", target: "On", shots: "Screenshots", replies: "Replies", page: "Page", link: "View on the page", os: "System", browser: "Browser", window: "Window", screen: "Screen" },
+  en: { db: "Coméntalo comments", video: "View the video", shot: "View the screenshot", someone: "Someone", comment: "Comment", col: { title: "Comment", n: "No.", status: "Status", type: "Type", author: "Author", date: "Date", target: "On", shots: "Screenshots", replies: "Replies", page: "Page", link: "View on the page", os: "System", browser: "Browser", window: "Window", screen: "Screen" },
     status: { open: "Open", progress: "In progress", wontfix: "Won’t do", resolved: "Resolved" }, type: { bug: "Bug", change: "Change", copy: "Copy", idea: "Idea" } },
 } as const
 type Lang = keyof typeof TEXTS
@@ -58,7 +59,6 @@ function mediaBlocks(c: any, origin: string, back: string, T: any) {
 }
 
 const COLORS: Record<string, string> = { open: "blue", progress: "yellow", wontfix: "gray", resolved: "green", bug: "red", change: "blue", copy: "purple", idea: "orange" }
-const hostOf = (u: string) => new URL(u).host.replace(/^www\./, "")
 const statusOf = (th: any) => (th.resolved ? "resolved" : ["progress", "wontfix", "resolved"].includes(th.status) ? th.status : "open")
 const targetOf = (th: any) => th.quote?.text || String(th.target || "").split(" · ")[0]
 const dateText = (ts: number, lang: Lang) =>
@@ -86,12 +86,11 @@ const titleOf = (th: any, T: any) => {
   return { text: chars.length > 200 ? chars.slice(0, 199).join("") + "…" : text || T.comment, cut: chars.length > 200 || /\n/.test(String(th.comments[0].text || "").trim()) }
 }
 
-export function buildDatabase(kind: string, id: string, data: any, origin: string, lang: Lang) {
+export function buildDatabase(lang: Lang) {
   const T: any = TEXTS[lang]
   const options = (names: any) => Object.entries(names).map(([k, name]) => ({ name, color: COLORS[k] }))
   return {
-    title: rich(`${data.threads.length > 1 ? `${data.threads.length} ${T.many}` : T.one} ${hostOf(data.url)}`),
-    description: [...rich(data.title || data.url, { link: data.url }), ...rich(" · "), ...rich(T.shared, { link: `${origin}/${kind}/${id}` })],
+    title: rich(T.db),
     icon: { type: "emoji", emoji: "💬" },
     initial_data_source: {
       properties: {
@@ -155,12 +154,12 @@ async function loadShared(kind: string, id: string) {
   return threads.length ? { ...data, threads } : null
 }
 
-async function notion(path: string, method: string, auth: string, body: any) {
+async function notion(path: string, method: string, auth: string, body?: any) {
   for (let i = 0; ; i++) {
     const res = await fetch(API + path, {
       method,
       headers: { authorization: auth, "content-type": "application/json", accept: "application/json", "notion-version": VERSION },
-      body: JSON.stringify(body),
+      ...(body ? { body: JSON.stringify(body) } : {}),
     })
     const out: any = await res.json().catch(() => ({}))
     if (res.ok) return out
@@ -196,35 +195,84 @@ async function createPage(auth: string, body: any, blocks: any[]) {
   return page
 }
 
-async function createDatabase(auth: string, parent: any, kind: string, id: string, data: any, origin: string, lang: Lang) {
-  const spec = buildDatabase(kind, id, data, origin, lang)
-  let open = ""
-  let db: any
+// En qué idioma están las columnas, si es una base de Coméntalo
+function langOf(source: any): Lang | null {
+  const props = source?.properties || {}
+  return (Object.keys(TEXTS) as Lang[]).find((l) => Object.entries(buildDatabase(l).initial_data_source.properties).every(([name, def]) => props[name] && Object.keys(def as any)[0] === props[name].type)) || null
+}
+
+// Busca una base de Coméntalo en la página elegida, o la base misma si fue lo que se eligió
+async function findDatabase(auth: string, parent: any) {
   try {
+    let ids: string[]
+    if (parent.page_id) {
+      const blocks = (await notion(`/blocks/${parent.page_id}/children?page_size=100`, "GET", auth)).results || []
+      ids = blocks.filter((b: any) => b.type === "child_database").map((b: any) => b.id)
+    } else {
+      const found = (await notion("/search", "POST", auth, { filter: { property: "object", value: "data_source" }, page_size: 100 })).results || []
+      const ours = found.filter(langOf)
+      // Con más de una no se puede saber cuál es: se crea una nueva
+      ids = ours.length === 1 && ours[0].parent?.database_id ? [ours[0].parent.database_id] : []
+    }
+    for (const id of ids.slice(0, 10)) {
+      const db = await notion(`/databases/${id}`, "GET", auth)
+      const source = db.data_sources?.[0]?.id && (await notion(`/data_sources/${db.data_sources[0].id}`, "GET", auth))
+      const lang = langOf(source)
+      if (lang) return { url: db.url, source: source.id, lang }
+    }
+  } catch {}
+  return null
+}
+
+// Los comentarios que ya están en la base no se repiten
+async function missing(auth: string, source: string, lang: Lang, threads: any[]) {
+  const name = TEXTS[lang].col.link
+  const have = new Set<string>()
+  for (let i = 0; i < threads.length; i += 50) {
+    const or = threads.slice(i, i + 50).map((th) => ({ property: name, url: { equals: linkOf(th, th.id) } }))
+    const res = await notion(`/data_sources/${source}/query`, "POST", auth, { filter: { or }, page_size: 100 })
+    for (const row of res.results || []) have.add(row.properties?.[name]?.url)
+  }
+  return threads.filter((th) => !have.has(linkOf(th, th.id)))
+}
+
+async function saveDatabase(auth: string, parent: any, data: any, origin: string, lang: Lang) {
+  let url = ""
+  let source = ""
+  let threads: any[] = data.threads
+  const found = await findDatabase(auth, parent)
+  if (found) {
+    ;({ url, source, lang } = found)
+    threads = await missing(auth, source, lang, threads)
+  } else {
+    const spec = buildDatabase(lang)
+    let db: any
     for (let i = 0; !db; i++) {
       try {
         db = await notion("/databases", "POST", auth, { ...spec, parent })
       } catch (e) {
-        // La copia de la plantilla puede tardar un instante en quedar disponible
-        if (i >= 3 || !/ 404 /.test((e as Error).message)) throw e
-        await new Promise((ok) => setTimeout(ok, 1000))
+        const msg = (e as Error).message
+        if (parent.page_id && / 404 /.test(msg) && i < 3) {
+          // La copia de la plantilla puede tardar un instante en quedar disponible
+          await new Promise((ok) => setTimeout(ok, 1000))
+        } else if (parent === WORKSPACE && / (400|403) /.test(msg)) {
+          // Si el espacio no deja crear la base suelta, va adentro de una página privada
+          const page = await createPage(auth, { parent: WORKSPACE, icon: spec.icon, properties: { title: { title: spec.title } } }, [])
+          url = page.url
+          parent = { type: "page_id", page_id: page.id }
+        } else throw e
       }
     }
-  } catch (e) {
-    // Si el espacio no deja crear la base suelta, va adentro de una página privada
-    if (parent !== WORKSPACE || !/ (400|403) /.test((e as Error).message)) throw e
-    const page = await createPage(auth, { parent: WORKSPACE, icon: spec.icon, properties: { title: { title: spec.title } } }, [])
-    open = page.url
-    db = await notion("/databases", "POST", auth, { ...spec, is_inline: true, parent: { type: "page_id", page_id: page.id } })
+    url ||= db.url
+    source = db.data_sources[0].id
   }
-  const source = db.data_sources[0].id
-  const rows = data.threads.map((th: any) => buildRow(th, origin, lang))
+  const rows = threads.map((th: any) => buildRow(th, origin, lang))
   for (let i = 0; i < rows.length; i += 3) {
     await Promise.all(
       rows.slice(i, i + 3).map(({ blocks, ...row }: any) => createPage(auth, { parent: { type: "data_source_id", data_source_id: source }, ...row }, blocks)),
     )
   }
-  return open || db.url
+  return url
 }
 
 function start(url: URL) {
@@ -263,7 +311,7 @@ async function callback(req: Request, url: URL) {
     const auth = `Bearer ${token}`
     const l: Lang = lang === "es" ? "es" : "en"
     const parent = await chooseParent(auth, granted.duplicated_template_id || null)
-    return redirect(await createDatabase(auth, parent, kind, id, data, url.origin, l), clear)
+    return redirect(await saveDatabase(auth, parent, data, url.origin, l), clear)
   } catch (e) {
     console.error("notion:", (e as Error).message)
     return redirect(`${back}?notion=error`, clear)
