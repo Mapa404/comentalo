@@ -1,11 +1,11 @@
 import { getStore } from "@netlify/blobs"
 import type { Config, Context } from "@netlify/functions"
 
-// Pasar comentarios compartidos a Notion: varios comentarios van a una base de datos
-// (una fila por comentario, con su captura y sus respuestas adentro) y uno solo, a una página.
+// Pasar comentarios compartidos a Notion: crea una base de datos con las columnas del CSV,
+// una fila por comentario, con su captura y sus respuestas adentro.
 //  GET /api/notion/status    dice si la conexión está configurada (para mostrar o no el botón)
 //  GET /api/notion/start     manda a Notion para que la persona autorice (?k=c|p&id=…&lang=es|en)
-//  GET /api/notion/callback  vuelve de Notion, crea la base o la página y la abre
+//  GET /api/notion/callback  vuelve de Notion, crea la base y la abre
 //
 // Necesita las variables NOTION_CLIENT_ID y NOTION_CLIENT_SECRET en Netlify.
 // No se guarda nada de Notion: el permiso se usa una vez y se descarta.
@@ -23,9 +23,9 @@ const redirect = (url: string, cookie: string) =>
 const cookieFor = (value: string, age: number) => `${COOKIE}=${value}; Path=/api/notion; Max-Age=${age}; HttpOnly; Secure; SameSite=Lax`
 
 const TEXTS = {
-  es: { one: "Comentario en", many: "comentarios en", on: "Sobre", see: "Ver en la página", shared: "Ver el link compartido", video: "Ver el video", shot: "Ver la captura", someone: "Alguien", comment: "Comentario", col: { title: "Comentario", n: "N°", status: "Estado", type: "Tipo", author: "Autor", date: "Fecha", target: "Sobre", shots: "Capturas", link: "Ver en la página" },
+  es: { one: "Comentario en", many: "comentarios en", shared: "Ver el link compartido", video: "Ver el video", shot: "Ver la captura", someone: "Alguien", comment: "Comentario", col: { title: "Comentario", n: "N°", status: "Estado", type: "Tipo", author: "Autor", date: "Fecha", target: "Sobre", shots: "Capturas", replies: "Respuestas", page: "Página", link: "Ver en la página", os: "Sistema", browser: "Navegador", window: "Ventana", screen: "Pantalla" },
     status: { open: "Abierto", progress: "En curso", wontfix: "No se hace", resolved: "Resuelto" }, type: { bug: "Error", change: "Cambio", copy: "Texto", idea: "Idea" } },
-  en: { one: "Comment on", many: "comments on", on: "On", see: "View on the page", shared: "View the shared link", video: "View the video", shot: "View the screenshot", someone: "Someone", comment: "Comment", col: { title: "Comment", n: "No.", status: "Status", type: "Type", author: "Author", date: "Date", target: "On", shots: "Screenshots", link: "View on the page" },
+  en: { one: "Comment on", many: "comments on", shared: "View the shared link", video: "View the video", shot: "View the screenshot", someone: "Someone", comment: "Comment", col: { title: "Comment", n: "No.", status: "Status", type: "Type", author: "Author", date: "Date", target: "On", shots: "Screenshots", replies: "Replies", page: "Page", link: "View on the page", os: "System", browser: "Browser", window: "Window", screen: "Screen" },
     status: { open: "Open", progress: "In progress", wontfix: "Won’t do", resolved: "Resolved" }, type: { bug: "Bug", change: "Change", copy: "Copy", idea: "Idea" } },
 } as const
 type Lang = keyof typeof TEXTS
@@ -85,32 +85,12 @@ const titleOf = (th: any, T: any) => {
   return { text: chars.length > 200 ? chars.slice(0, 199).join("") + "…" : text || T.comment, cut: chars.length > 200 || /\n/.test(String(th.comments[0].text || "").trim()) }
 }
 
-// Un solo comentario: una página
-export function buildPage(id: string, th: any, origin: string, lang: Lang) {
-  const T: any = TEXTS[lang]
-  const back = `${origin}/c/${id}`
-  const c = th.comments[0]
-  const st = statusOf(th)
-  const meta = [c.author || T.someone, dateText(c.createdAt, lang), T.type[th.type], st !== "open" && T.status[st], !th.quote?.text && th.target ? `${T.on} ${targetOf(th)}` : ""]
-  const t = titleOf(th, T)
-  return {
-    title: t.text,
-    blocks: [
-      para(rich(meta.filter(Boolean).join(" · "), { gray: true })),
-      para(rich(th.title || th.url, { link: th.url }), rich(" · ", { gray: true }), rich(T.shared, { link: back })),
-      ...threadBlocks(th, t.cut, origin, back, lang),
-      para(rich(T.see, { link: linkOf(th, id) })),
-    ],
-  }
-}
-
-// Varios: una base de datos, con una fila por comentario
-export function buildDatabase(id: string, data: any, origin: string, lang: Lang) {
+export function buildDatabase(kind: string, id: string, data: any, origin: string, lang: Lang) {
   const T: any = TEXTS[lang]
   const options = (names: any) => Object.entries(names).map(([k, name]) => ({ name, color: COLORS[k] }))
   return {
-    title: rich(`${data.threads.length} ${T.many} ${hostOf(data.url)}`),
-    description: [...rich(data.title || data.url, { link: data.url }), ...rich(" · "), ...rich(T.shared, { link: `${origin}/p/${id}` })],
+    title: rich(`${data.threads.length > 1 ? `${data.threads.length} ${T.many}` : T.one} ${hostOf(data.url)}`),
+    description: [...rich(data.title || data.url, { link: data.url }), ...rich(" · "), ...rich(T.shared, { link: `${origin}/${kind}/${id}` })],
     icon: { type: "emoji", emoji: "💬" },
     initial_data_source: {
       properties: {
@@ -122,7 +102,13 @@ export function buildDatabase(id: string, data: any, origin: string, lang: Lang)
         [T.col.date]: { date: {} },
         [T.col.target]: { rich_text: {} },
         [T.col.shots]: { files: {} },
+        [T.col.replies]: { number: { format: "number" } },
+        [T.col.page]: { url: {} },
         [T.col.link]: { url: {} },
+        [T.col.os]: { rich_text: {} },
+        [T.col.browser]: { rich_text: {} },
+        [T.col.window]: { rich_text: {} },
+        [T.col.screen]: { rich_text: {} },
       },
     },
   }
@@ -132,6 +118,7 @@ export function buildRow(th: any, origin: string, lang: Lang) {
   const c = th.comments[0]
   const t = titleOf(th, T)
   const shots = images(c, origin)
+  const e = c.env || {}
   return {
     // La primera captura va de portada: así se ve en la vista de galería
     ...(shots.length ? { cover: { type: "external", external: { url: shots[0] } } } : {}),
@@ -144,7 +131,13 @@ export function buildRow(th: any, origin: string, lang: Lang) {
       [T.col.date]: { date: { start: new Date(c.createdAt || Date.now()).toISOString() } },
       [T.col.target]: { rich_text: rich(targetOf(th)) },
       [T.col.shots]: { files: shots.map((url: string, i: number) => ({ type: "external", name: `${i + 1}.${url.split(".").pop()}`, external: { url } })) },
+      [T.col.replies]: { number: th.comments.length - 1 },
+      [T.col.page]: { url: String(th.url) },
       [T.col.link]: { url: linkOf(th, th.id) },
+      [T.col.os]: { rich_text: rich(e.os || "") },
+      [T.col.browser]: { rich_text: rich(e.browser || "") },
+      [T.col.window]: { rich_text: rich(e.vw && e.vh ? `${e.vw} × ${e.vh}` : "") },
+      [T.col.screen]: { rich_text: rich(e.sw && e.sh ? `${e.sw} × ${e.sh}${e.dpr && e.dpr !== 1 ? ` @${e.dpr}x` : ""}` : "") },
     },
     blocks: threadBlocks(th, t.cut, origin, `${origin}/c/${th.id}`, lang),
   }
@@ -153,7 +146,8 @@ export function buildRow(th: any, origin: string, lang: Lang) {
 async function loadShared(kind: string, id: string) {
   const s = getStore({ name: "shared-comments", consistency: "strong" })
   const data: any = await s.get(`${kind}/${id}`, { type: "json" })
-  if (!data || kind === "c") return data
+  if (!data) return null
+  if (kind === "c") return { ...data, threads: [{ ...data, id }] }
   const threads = (await Promise.all((data.items || []).map((cid: string) => s.get(`c/${cid}`, { type: "json" }).then((x: any) => x && { ...x, id: cid }).catch(() => null))))
     .filter(Boolean)
     .sort((a: any, b: any) => a.n - b.n)
@@ -199,8 +193,8 @@ async function createPage(auth: string, body: any, blocks: any[]) {
   return page
 }
 
-async function createDatabase(auth: string, parent: any, id: string, data: any, origin: string, lang: Lang) {
-  const spec = buildDatabase(id, data, origin, lang)
+async function createDatabase(auth: string, parent: any, kind: string, id: string, data: any, origin: string, lang: Lang) {
+  const spec = buildDatabase(kind, id, data, origin, lang)
   let open = ""
   let db: any
   try {
@@ -254,11 +248,7 @@ async function callback(req: Request, url: URL) {
     const auth = `Bearer ${token}`
     const l: Lang = lang === "es" ? "es" : "en"
     const parent = await chooseParent(auth)
-    if (kind === "p" && data.threads.length > 1) return redirect(await createDatabase(auth, parent, id, data, url.origin, l), clear)
-    const th = kind === "p" ? data.threads[0] : data
-    const { title, blocks } = buildPage(kind === "p" ? th.id : id, th, url.origin, l)
-    const page = await createPage(auth, { parent, icon: { type: "emoji", emoji: "💬" }, properties: { title: { title: rich(title) } } }, blocks)
-    return redirect(page.url, clear)
+    return redirect(await createDatabase(auth, parent, kind, id, data, url.origin, l), clear)
   } catch (e) {
     console.error("notion:", (e as Error).message)
     return redirect(`${back}?notion=error`, clear)

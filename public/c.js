@@ -303,7 +303,7 @@
     return `<div class="sh-dlw"><button type="button" class="sh-btn" data-dl aria-expanded="false" aria-controls="sh-dlm">${ICON.dl}<span class="sh-dlt">${esc(t(notionOn ? 'c.export' : 'c.download'))}</span>${ICON.down}</button>
       <div class="sh-dlm" id="sh-dlm" hidden>${item('pdf', 'data-pdf')}${item('csv', 'data-csv')}${
         notionOn
-          ? `<a href="/api/notion/start?k=${isPage ? 'p' : 'c'}&amp;id=${encodeURIComponent(id)}&amp;lang=${window.i18n && window.i18n.lang === 'en' ? 'en' : 'es'}" target="_blank" rel="noopener"><strong>${esc(t('c.dl.notion'))}</strong><span>${esc(t(isPage && data.threads.length > 1 ? 'c.dl.notionDb' : 'c.dl.notionD'))}</span></a>`
+          ? `<a href="/api/notion/start?k=${isPage ? 'p' : 'c'}&amp;id=${encodeURIComponent(id)}&amp;lang=${window.i18n && window.i18n.lang === 'en' ? 'en' : 'es'}" target="_blank" rel="noopener"><strong>${esc(t('c.dl.notion'))}</strong><span>${esc(t('c.dl.notionD'))}</span></a>`
           : ''
       }</div></div>`;
   }
