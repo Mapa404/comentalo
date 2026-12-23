@@ -77,7 +77,7 @@
     }
     data = d;
     render();
-    fetch('/api/notion/status')
+    if (notionTest) fetch('/api/notion/status')
       .then((x) => (x.ok ? x.json() : null))
       .then((x) => {
         if (!x || !x.on) return;
@@ -273,6 +273,18 @@
   }
   // PDF, CSV y Notion en un solo botón. Notion aparece solo si la conexión está configurada
   let notionOn = false;
+  // En prueba: solo lo ve quien entró una vez con ?prueba=notion (se apaga con ?prueba=no).
+  // Al lanzarlo, borrar notionTest y volver a poner la sección «h-notion» en privacidad.html
+  const notionTest = (() => {
+    const q = new URLSearchParams(location.search).get('prueba');
+    try {
+      if (q === 'notion') localStorage.setItem('comentalo-prueba-notion', '1');
+      if (q === 'no') localStorage.removeItem('comentalo-prueba-notion');
+      return localStorage.getItem('comentalo-prueba-notion') === '1';
+    } catch (_) {
+      return q === 'notion';
+    }
+  })();
   const notionFailed = new URLSearchParams(location.search).get('notion') === 'error';
   function downloadHtml() {
     const item = (k, attr) => `<button type="button" ${attr}><strong>${esc(t(`c.dl.${k}`))}</strong><span>${esc(t(`c.dl.${k}D`))}</span></button>`;
