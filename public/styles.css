@@ -207,7 +207,7 @@ button.btn-ghost { font: inherit; cursor: pointer; }
 @media print { .chip { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 
 /* ---- Página del link compartido (1.1) ---- */
-body[data-page="c"] { --sh-ink: #16181D; --sh-sub: #5B6069; --sh-line: #E4E3DF; --sh-soft: #F7F6F3; --sh-blue: #0A6FC0; background-color: var(--sh-soft); background-image: linear-gradient(rgba(22,23,26,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(22,23,26,.045) 1px, transparent 1px); background-size: 88px 88px; background-position: center top; color: var(--sh-ink); }
+body[data-page="c"] { --sh-ink: #16181D; --sh-sub: #5B6069; --sh-line: #E4E3DF; --sh-soft: #F7F6F3; --sh-blue: #0A6FC0; background-color: var(--sh-soft); color: var(--sh-ink); }
 body[data-page="c"] .top { background: var(--sh-soft); border-bottom: 1px solid var(--sh-line); padding: 14px 32px; }
 .top-acts { display: inline-flex; align-items: center; gap: 10px; }
 .cafe { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid #16181d; border-radius: 999px; background: #16181d; color: #fff; font-size: 13px; font-weight: 600; line-height: 20px; text-decoration: none; white-space: nowrap; transition: background-color .2s ease, border-color .2s ease, box-shadow .2s ease; }
