@@ -39,6 +39,20 @@
   } catch (_) {}
   const EN = {
     'Con captura': 'With screenshot',
+    'Tamaño y color del resaltador': 'Highlighter size and color',
+    'Tamaño': 'Size',
+    'Color': 'Color',
+    'Fino, para texto chico (1)': 'Thin, for small text (1)',
+    'Medio, para texto común (2)': 'Medium, for body text (2)',
+    'Grueso, para títulos (3)': 'Thick, for headings (3)',
+    'Amarillo': 'Yellow',
+    'Naranja': 'Orange',
+    'Rojo': 'Red',
+    'Verde': 'Green',
+    'Azul': 'Blue',
+    'Violeta': 'Violet',
+    'Resaltador (con Shift, línea derecha)': 'Highlighter (hold Shift for a straight line)',
+    'Lápiz (con Shift, línea derecha)': 'Pen (hold Shift for a straight line)',
     'Ver la captura del elemento que va con el comentario': 'See the element screenshot that goes with the comment',
     'Ver captura del elemento': 'View element screenshot',
     'Deshacer': 'Undo',
@@ -318,7 +332,13 @@
   // Demo en la landing (comentalo.app): sin capturas de pantalla
   const DEMO = !!window.__comentaloDemo;
 
+  // Resaltador: alto del trazo en píxeles de la web, pensado para texto
+  // chico (12-14 px), texto común (15-20 px) y títulos
+  const HL_SIZES = { s: 16, m: 24, l: 40 };
+  const HL_COLORS = { yellow: '#FFD43B', orange: '#FF9F43', red: '#FF6B6B', green: '#5FD068', blue: '#4DA3FF', violet: '#B388FF' };
+
   const state = {
+    hl: { size: 'm', color: 'yellow' },
     threads: [],
     mode: false,
     visible: true,
@@ -396,7 +416,7 @@
     .pin:hover { box-shadow: 0 2px 10px rgba(0,0,0,.28); }
     .pin.active { box-shadow: 0 0 0 3px rgba(10,111,192,.35), 0 2px 10px rgba(0,0,0,.25); }
     .pin.resolved { background: #6B7280; }
-    .pin.draft { color: transparent; }
+    .pin.draft { color: transparent; pointer-events: none; }
     .pin.draft.plus { font-size: 0; color: transparent; background-image: linear-gradient(#fff, #fff), linear-gradient(#fff, #fff); background-size: 12px 2px, 2px 12px; background-position: center; background-repeat: no-repeat; }
     .pin.remote { background: #6D4FE0; }
     .chip { display: inline-block; font-size: 11px; font-weight: 600; color: #0A6FC0; background: #E8F3FF; border-radius: 999px; padding: 1px 8px; margin-left: 4px; vertical-align: 1px; }
@@ -515,6 +535,18 @@
     .marker-bar button[disabled] { opacity: .4; cursor: default; background: none; }
     .marker-bar .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
     .marker-bar .sep { width: 1px; height: 20px; background: rgba(255,255,255,.18); margin: 0 2px; }
+    .hl-pop { position: fixed; z-index: 3; display: flex; align-items: center; gap: 2px; padding: 6px; border-radius: 10px; background: #fff; box-shadow: 0 8px 28px rgba(0,0,0,.24), 0 0 0 1px rgba(0,0,0,.06); }
+    .hl-pop[hidden] { display: none; }
+    .hl-pop [role="group"] { display: flex; gap: 2px; }
+    .hl-pop [role="group"] + [role="group"] { margin-left: 14px; }
+    .hl-pop button { all: unset; box-sizing: border-box; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; color: #16243D; cursor: pointer; }
+    .hl-pop button:hover { background: #F1F3F5; }
+    .hl-pop button[aria-pressed="true"] { background: #DCE2EC; }
+    .hl-pop button:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: -2px; }
+    .hl-pop i { display: block; width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+    .hl-pop::after { content: ""; position: absolute; left: calc(var(--tip) - 6px); width: 12px; height: 12px; background: #fff; transform: rotate(45deg); }
+    .hl-pop.up::after { bottom: -5px; }
+    .hl-pop.down::after { top: -5px; }
     .marker-bar .done { background: ${ACCENT}; }
     .marker-bar .done:hover { background: ${ACCENT}; filter: brightness(1.08); }
     .imgs.many img, .imgs.many video { width: 120px; height: 80px; object-fit: cover; }
@@ -1151,7 +1183,13 @@
       if (state.openId && !state.threads.some((t) => t.id === state.openId)) state.openId = null;
       render();
     }
-    if (changes.settings) applySettings(changes.settings.newValue);
+    if (changes.settings) {
+      const { hl: oldHl, ...was } = changes.settings.oldValue || {};
+      const { hl, ...now } = changes.settings.newValue || {};
+      // Elegir tamaño o color del resaltador no redibuja nada: no se pierde lo que se está escribiendo
+      if (hl && JSON.stringify(was) === JSON.stringify(now)) state.hl = hl;
+      else applySettings(changes.settings.newValue);
+    }
     if (state.mode && Object.keys(changes).some((k) => k.startsWith('page:') && k !== pageKey)) loadAllPages();
   });
 
@@ -1161,6 +1199,7 @@
     state.hasName = !!(s && s.name && s.name.trim());
     state.modeTipSeen = !!(s && s.modeTipSeen);
     state.shareTipSeen = !!(s && s.shareTipSeen);
+    if (s && s.hl) state.hl = { size: HL_SIZES[s.hl.size] ? s.hl.size : 'm', color: HL_COLORS[s.hl.color] ? s.hl.color : 'yellow' };
     state.panelLeft = !!(s && s.panelLeft);
     state.scope = s && s.scope === 'page' ? 'page' : 'all';
     state.sort = s && s.sort === 'oldest' ? 'oldest' : 'recent';
@@ -1624,7 +1663,7 @@
         const typed = signIn && signIn.value.trim();
         if (typed) { state.name = typed.slice(0, 60); state.hasName = true; }
         const n = state.threads.reduce((m, t) => Math.max(m, t.n), 0) + 1;
-        const { preImages, hasAuto, ...draftData } = state.draft;
+        const { preImages, hasAuto, wantShot, ...draftData } = state.draft;
         state.threads.push({
           id: uid(),
           n,
@@ -1649,6 +1688,7 @@
         }
         if (typed) setName(typed); else save();
         render();
+        if (wantShot && !hasAuto) attachShot(fresh);
       }, closeAll);
       return;
     }
@@ -2414,7 +2454,20 @@
     const note = box.querySelector('[data-act="auto"]');
     let showAuto = false;
     const auto = () => (draft && draft.hasAuto ? 1 : 0);
-    note.addEventListener('click', () => {
+    note.addEventListener('click', async () => {
+      if (draft.wantShot && !draft.hasAuto) {
+        note.disabled = true;
+        try {
+          const src = await captureTarget(draft.target);
+          if (state.draft !== draft) return;
+          if (src) { images.unshift(src); draft.hasAuto = true; }
+        } catch (err) {
+          showToast(esc((err && err.message) || L('No se pudo capturar la pantalla')), 3500);
+        } finally {
+          note.disabled = false;
+        }
+        if (!draft.hasAuto) return;
+      }
       showAuto = !showAuto;
       note.setAttribute('aria-pressed', String(showAuto));
       drawAtts();
@@ -2425,7 +2478,7 @@
     const update = () => {
       const own = images.length - auto();
       const has = !!ta.value.trim() || own > 0;
-      note.hidden = !auto();
+      note.hidden = !auto() && !(draft && draft.wantShot);
       box.classList.toggle('filled', has || pending > 0 || !!box.querySelector('.emojis'));
       sends.forEach((b) => (b.disabled = !has || pending > 0));
       attsEl.hidden = !own && !pending && !(showAuto && auto());
@@ -2452,7 +2505,7 @@
         const editable = !kind;
         d.innerHTML = `${mediaHTML(src, '', L('Adjunto {n}', { n: i + 1 }))}${kind ? `<span class="kind">${kind}</span>` : ''}${editable ? `<button type="button" class="mark" title="${L('Marcar la imagen')}" aria-label="${L('Marcar adjunto {n}', { n: i + 1 })}">✎</button>` : ''}<button type="button" class="rm" aria-label="${L('Quitar adjunto {n}', { n: i + 1 })}">✕</button>`;
         d.querySelector('.rm').addEventListener('click', () => {
-          if (i === 0 && auto()) draft.hasAuto = false;
+          if (i === 0 && auto()) draft.hasAuto = draft.wantShot = false;
           images.splice(i, 1);
           drawAtts();
           update();
@@ -2633,6 +2686,96 @@
     }
   }
 
+  // ---------- Resaltador: tamaños, colores y línea derecha ----------
+  const penSVG = '<path d="M14.6 3.600l5.800 5.800-6.300 6.300-5.800-5.800z" fill="currentColor"/><path d="M7.300 11l5.700 5.700-2.200 1.800H7.500L5.500 16.500v-3.300z" fill="currentColor"/><path class="tip" d="M4.700 17.700l1.700 1.700L3.200 20.800z" fill="currentColor"/>';
+
+  // Muestra el selector pegado al botón del resaltador y devuelve sus controles
+  function hlPicker(ov, bar, btn, onChange) {
+    const SQ = 'M6 5c-2 4-4 9-1.500 9.500C8 15 11 9 12.500 10.500c1.500 2 .5 7 7 8';
+    const el = document.createElement('div');
+    el.className = 'hl-pop';
+    el.setAttribute('role', 'toolbar');
+    el.setAttribute('aria-label', L('Tamaño y color del resaltador'));
+    const sizes = [['s', 1.8, L('Fino, para texto chico (1)')], ['m', 3.4, L('Medio, para texto común (2)')], ['l', 5.4, L('Grueso, para títulos (3)')]];
+    const names = { yellow: L('Amarillo'), orange: L('Naranja'), red: L('Rojo'), green: L('Verde'), blue: L('Azul'), violet: L('Violeta') };
+    el.innerHTML = `
+      <div role="group" aria-label="${L('Tamaño')}">${sizes.map(([k, w, l]) => `<button type="button" data-hs="${k}" title="${l}" aria-label="${l}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${SQ}"/></svg></button>`).join('')}</div>
+      <div role="group" aria-label="${L('Color')}">${Object.keys(HL_COLORS).map((k) => `<button type="button" data-hc="${k}" title="${names[k]}" aria-label="${names[k]}"><i style="background:${HL_COLORS[k]}"></i></button>`).join('')}</div>`;
+    ov.appendChild(el);
+    const sync = () => {
+      el.querySelectorAll('[data-hs]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.hs === state.hl.size)));
+      el.querySelectorAll('[data-hc]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.hc === state.hl.color)));
+      const tip = btn.querySelector('.tip');
+      if (tip) tip.setAttribute('fill', HL_COLORS[state.hl.color]);
+      onChange();
+    };
+    const set = (patch) => {
+      state.hl = { ...state.hl, ...patch };
+      saveSetting({ hl: state.hl });
+      sync();
+    };
+    el.querySelectorAll('[data-hs]').forEach((b) => b.addEventListener('click', () => set({ size: b.dataset.hs })));
+    el.querySelectorAll('[data-hc]').forEach((b) => b.addEventListener('click', () => set({ color: b.dataset.hc })));
+    const place = () => {
+      const b = bar.getBoundingClientRect(), t = btn.getBoundingClientRect();
+      const w = el.offsetWidth, h = el.offsetHeight, mid = t.left + t.width / 2;
+      const left = Math.max(8, Math.min(mid - w / 2, innerWidth - w - 8));
+      const up = b.top - h - 10 >= 8;
+      el.classList.toggle('up', up);
+      el.classList.toggle('down', !up);
+      el.style.left = left + 'px';
+      el.style.top = (up ? b.top - h - 10 : b.bottom + 10) + 'px';
+      el.style.setProperty('--tip', mid - left + 'px');
+    };
+    return {
+      set,
+      sync,
+      show(on) {
+        el.hidden = !on;
+        if (on) place();
+      },
+      toggle() { this.show(el.hidden); },
+      // Si tapa la zona donde se dibuja, se corre del medio al empezar el trazo
+      clear(cv) {
+        const a = el.getBoundingClientRect(), c = cv.getBoundingClientRect();
+        if (!el.hidden && a.left < c.right && a.right > c.left && a.top < c.bottom && a.bottom > c.top) el.hidden = true;
+      },
+    };
+  }
+
+  // El puntero muestra el alto real del trazo, para compararlo con el texto
+  function hlCursor(px) {
+    const h = Math.max(6, Math.min(100, Math.round(px)));
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="${h + 4}"><rect x="1.5" y="1.5" width="7" height="${h + 1}" rx="3" fill="${HL_COLORS[state.hl.color]}" fill-opacity=".85" stroke="#16243D"/></svg>`;
+    return `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}") 5 ${Math.round(h / 2) + 2}, crosshair`;
+  }
+
+  // Trazo libre; con Shift, línea derecha (y horizontal si va casi horizontal, como un renglón)
+  function strokePts(raw, straight) {
+    if (!straight || raw.length < 2) return raw;
+    const a = raw[0], b = raw[raw.length - 1];
+    return [a, { x: b.x, y: Math.abs(b.y - a.y) <= Math.abs(b.x - a.x) * 0.36 ? a.y : b.y }];
+  }
+
+  // Sobre fondo claro se multiplica (el texto queda nítido); sobre fondo oscuro se superpone
+  function hlBlend(g, m, s, onImage) {
+    if (!onImage) return 'source-over'; // vista previa sobre la página
+    let sum = 0, n = 0;
+    try {
+      const step = Math.max(1, Math.floor(m.pts.length / 12));
+      const at = m.pts.length > 2
+        ? m.pts.filter((_, i) => i % step === 0)
+        : Array.from({ length: 12 }, (_, i) => ({ x: m.pts[0].x + ((m.pts[1] || m.pts[0]).x - m.pts[0].x) * (i / 11), y: m.pts[0].y + ((m.pts[1] || m.pts[0]).y - m.pts[0].y) * (i / 11) }));
+      for (const p of at) for (const dy of [-0.4, 0, 0.4]) {
+        const d = g.getImageData(Math.round(p.x * s), Math.round((p.y + dy * m.w) * s), 1, 1).data;
+        if (!d[3]) continue;
+        sum += 0.3 * d[0] + 0.59 * d[1] + 0.11 * d[2];
+        n++;
+      }
+    } catch (_) {}
+    return n && sum / n > 110 ? 'multiply' : 'source-over';
+  }
+
   // ---------- Marcar una imagen (recuadro y resaltador) ----------
   // Devuelve la imagen con las marcas, o null si se cancela.
   function markImage(src, opts = {}) {
@@ -2653,7 +2796,7 @@
         <div class="marker-stage"><img alt="${L('Imagen a marcar')}"><canvas aria-label="${L('Arrastrá sobre la imagen para marcar')}"></canvas></div>
         <div class="marker-bar" role="toolbar" aria-label="${L('Herramientas para marcar')}">
           <button type="button" data-tool="box" aria-pressed="true"><span class="sw" style="border:2px solid #E5484D;box-sizing:border-box"></span>${L('Recuadro')}</button>
-          <button type="button" data-tool="hl" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14.5 4.5l5 5-8.2 8.2-5-5z" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/><path d="M6.3 12.7l5 5-2 2H5.8l-1.5-1.5v-3.5z" fill="#FFD43B" stroke="#FFD43B" stroke-width="1.2" stroke-linejoin="round"/><path d="M3 21h7" stroke="#FFD43B" stroke-width="2" stroke-linecap="round"/></svg>${L('Resaltador')}</button>
+          <button type="button" data-tool="hl" aria-pressed="false" title="${L('Resaltador (con Shift, línea derecha)')}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">${penSVG}</svg>${L('Resaltador')}</button>
           <span class="sep" aria-hidden="true"></span>
           <button type="button" data-m="undo" disabled>${L('Deshacer')}</button>
           <button type="button" data-m="cancel">${opts.afterCapture ? L('Sin marcar') : L('Cancelar')}</button>
@@ -2667,29 +2810,24 @@
       const undoBtn = ov.querySelector('[data-m="undo"]');
       const marks = [];
       let tool = 'box', cur = null;
+      // Píxeles de la imagen por cada píxel de la web, para que los tamaños coincidan con el texto
+      const S = Math.max(W, H) >= MAX_SIDE ? Math.max(1, W / innerWidth) : window.devicePixelRatio || 1;
 
       const lw = Math.max(3, Math.round(Math.max(W, H) / 320));
-      function paint(ctx, m) {
+      function paint(ctx, m, onImage) {
+        if (m.tool === 'hl') return drawMark(ctx, m, 1, onImage);
         const x = Math.min(m.x1, m.x2), y = Math.min(m.y1, m.y2);
         const w = Math.abs(m.x2 - m.x1), h = Math.abs(m.y2 - m.y1);
-        if (m.tool === 'hl') {
-          ctx.save();
-          ctx.globalCompositeOperation = 'multiply';
-          ctx.fillStyle = 'rgba(255, 212, 59, .55)';
-          ctx.fillRect(x, y, w, h);
-          ctx.restore();
-        } else {
-          ctx.save();
-          ctx.strokeStyle = '#E5484D';
-          ctx.lineWidth = lw;
-          ctx.lineJoin = 'round';
-          const r = Math.min(lw * 2, w / 2, h / 2);
-          ctx.beginPath();
-          if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
-          else ctx.rect(x, y, w, h);
-          ctx.stroke();
-          ctx.restore();
-        }
+        ctx.save();
+        ctx.strokeStyle = '#E5484D';
+        ctx.lineWidth = lw;
+        ctx.lineJoin = 'round';
+        const r = Math.min(lw * 2, w / 2, h / 2);
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
+        else ctx.rect(x, y, w, h);
+        ctx.stroke();
+        ctx.restore();
       }
       function redraw() {
         g.clearRect(0, 0, W, H);
@@ -2705,27 +2843,49 @@
         e.preventDefault();
         cv.setPointerCapture(e.pointerId);
         const p = pt(e);
-        cur = { tool, x1: p.x, y1: p.y, x2: p.x, y2: p.y };
+        picker.clear(cv);
+        cur = tool === 'hl' ? { tool, raw: [p], pts: [p], color: state.hl.color, w: HL_SIZES[state.hl.size] * S } : { tool, x1: p.x, y1: p.y, x2: p.x, y2: p.y };
       });
       cv.addEventListener('pointermove', (e) => {
         if (!cur) return;
         const p = pt(e);
-        cur.x2 = p.x;
-        cur.y2 = p.y;
+        if (cur.pts) {
+          cur.raw.push(p);
+          cur.pts = strokePts(cur.raw, e.shiftKey);
+        } else {
+          cur.x2 = p.x;
+          cur.y2 = p.y;
+        }
         redraw();
       });
       const end = () => {
         if (!cur) return;
-        if (Math.abs(cur.x2 - cur.x1) > 4 && Math.abs(cur.y2 - cur.y1) > 4) marks.push(cur);
+        if (cur.pts ? cur.pts.length > 1 : Math.abs(cur.x2 - cur.x1) > 4 && Math.abs(cur.y2 - cur.y1) > 4) marks.push(cur);
         cur = null;
         redraw();
       };
       cv.addEventListener('pointerup', end);
       cv.addEventListener('pointercancel', end);
 
+      root.appendChild(ov);
+      const picker = hlPicker(ov, ov.querySelector('.marker-bar'), ov.querySelector('[data-tool="hl"]'), () => {
+        const k = cv.getBoundingClientRect().width / W || 1;
+        cv.style.cursor = tool === 'hl' ? hlCursor(HL_SIZES[state.hl.size] * S * k) : '';
+      });
+      picker.show(false);
+      picker.sync();
+      const onShift = (e) => {
+        if (e.key !== 'Shift' || !cur || !cur.pts) return;
+        cur.pts = strokePts(cur.raw, e.type === 'keydown');
+        redraw();
+      };
+      window.addEventListener('keyup', onShift, true);
       ov.querySelectorAll('[data-tool]').forEach((b) =>
         b.addEventListener('click', () => {
+          if (b.dataset.tool === 'hl' && tool === 'hl') picker.toggle();
+          else picker.show(b.dataset.tool === 'hl');
           tool = b.dataset.tool;
+          picker.sync();
           ov.querySelectorAll('[data-tool]').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
         })
       );
@@ -2735,6 +2895,7 @@
       };
       const close = (val) => {
         window.removeEventListener('keydown', onKey, true);
+        window.removeEventListener('keyup', onShift, true);
         ov.remove();
         setTimeout(() => (state.selecting = false), 0);
         resolve(val);
@@ -2748,7 +2909,7 @@
         o.fillStyle = '#fff';
         o.fillRect(0, 0, W, H);
         o.drawImage(img, 0, 0);
-        marks.forEach((m) => paint(o, m));
+        marks.forEach((m) => paint(o, m, true));
         close(toDataURL(out));
       };
       undoBtn.addEventListener('click', undo);
@@ -2756,6 +2917,8 @@
       ov.querySelector('[data-m="done"]').addEventListener('click', finish);
       function onKey(e) {
         e.stopPropagation();
+        onShift(e);
+        if (tool === 'hl' && { 1: 1, 2: 1, 3: 1 }[e.key]) return picker.set({ size: ['s', 'm', 'l'][e.key - 1] });
         if (e.key === 'Escape') {
           e.preventDefault();
           close(null);
@@ -2773,21 +2936,24 @@
       }
       window.addEventListener('keydown', onKey, true);
       state.selecting = true;
-      root.appendChild(ov);
       ov.querySelector('[data-m="done"]').focus();
     });
   }
 
   // ---------- Marcar sobre la zona antes de capturar ----------
   const MARK_RED = '#E5484D';
-  function drawMark(g, m, s) {
+  function drawMark(g, m, s, onImage) {
     g.save();
     g.lineCap = 'round';
     g.lineJoin = 'round';
     if (m.tool === 'hl' || m.tool === 'pen') {
-      g.globalCompositeOperation = m.tool === 'hl' ? 'multiply' : 'source-over';
-      g.strokeStyle = m.tool === 'hl' ? 'rgba(255, 212, 59, .6)' : MARK_RED;
-      g.lineWidth = (m.tool === 'hl' ? 18 : 3) * s;
+      if (m.tool === 'hl') {
+        g.globalCompositeOperation = hlBlend(g, m, s, onImage);
+        g.globalAlpha = g.globalCompositeOperation === 'multiply' ? 0.65 : 0.45;
+        if (m.pts.length === 2) g.lineCap = 'butt'; // línea derecha: termina justo donde termina el texto
+      }
+      g.strokeStyle = m.tool === 'hl' ? HL_COLORS[m.color] : MARK_RED;
+      g.lineWidth = (m.tool === 'hl' ? m.w : 3) * s;
       g.beginPath();
       m.pts.forEach((p, i) => (i ? g.lineTo(p.x * s, p.y * s) : g.moveTo(p.x * s, p.y * s)));
       if (m.pts.length === 1) g.lineTo(m.pts[0].x * s + 0.1, m.pts[0].y * s);
@@ -2818,7 +2984,7 @@
 
   const ANNOT_ICONS = {
     go: '<path d="M4 12l15-7-4 15-3-6z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
-    hl: '<path d="M14.5 4.5l5 5-8.2 8.2-5-5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M6.3 12.7l5 5-2 2H5.8l-1.5-1.5v-3.5z" fill="#FFD43B" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+    hl: penSVG,
     pen: '<path d="M4 20l1-4L16 5l3 3L8 19z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 7l3 3" stroke="currentColor" stroke-width="1.7"/>',
     arrow: '<path d="M6 6l12 12M18 9v9H9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
     box: '<rect x="5" y="5" width="14" height="14" rx="2" stroke="currentColor" stroke-width="1.8"/>',
@@ -2835,8 +3001,8 @@
       const ov = document.createElement('div');
       ov.className = 'annot';
       const tools = [
-        ['hl', L('Resaltador')],
-        ['pen', L('Lápiz')],
+        ['hl', L('Resaltador (con Shift, línea derecha)')],
+        ['pen', L('Lápiz (con Shift, línea derecha)')],
         ['arrow', L('Flecha')],
         ['box', L('Recuadro')],
         ['circle', L('Círculo')],
@@ -2862,7 +3028,7 @@
       cv.height = Math.round(r.h * dpr);
       const g = cv.getContext('2d');
       const marks = [];
-      let tool = 'hl', cur = null;
+      let tool = 'hl', cur = null, shift = false;
 
       const redraw = () => {
         g.clearRect(0, 0, cv.width, cv.height);
@@ -2879,13 +3045,19 @@
         e.preventDefault();
         cv.setPointerCapture(e.pointerId);
         const p = pt(e);
-        cur = tool === 'hl' || tool === 'pen' ? { tool, pts: [p] } : { tool, x1: p.x, y1: p.y, x2: p.x, y2: p.y };
+        picker.clear(cv);
+        shift = e.shiftKey;
+        cur = tool === 'hl' ? { tool, raw: [p], pts: [p], color: state.hl.color, w: HL_SIZES[state.hl.size] }
+          : tool === 'pen' ? { tool, raw: [p], pts: [p] } : { tool, x1: p.x, y1: p.y, x2: p.x, y2: p.y };
       });
       cv.addEventListener('pointermove', (e) => {
         if (!cur) return;
         const p = pt(e);
-        if (cur.pts) cur.pts.push(p);
-        else {
+        if (cur.pts) {
+          shift = e.shiftKey;
+          cur.raw.push(p);
+          cur.pts = strokePts(cur.raw, shift);
+        } else {
           cur.x2 = p.x;
           cur.y2 = p.y;
         }
@@ -2893,7 +3065,7 @@
       });
       const end = () => {
         if (!cur) return;
-        const big = cur.pts ? true : Math.hypot(cur.x2 - cur.x1, cur.y2 - cur.y1) > 6;
+        const big = cur.pts ? cur.tool === 'pen' || cur.pts.length > 1 : Math.hypot(cur.x2 - cur.x1, cur.y2 - cur.y1) > 6;
         if (big) marks.push(cur);
         cur = null;
         redraw();
@@ -2912,9 +3084,23 @@
       const bx = Math.max(8, Math.min(r.x + r.w - bw, innerWidth - bw - 8));
       Object.assign(bar.style, { left: bx + 'px', top: by + 'px' });
 
+      const picker = hlPicker(ov, bar, ov.querySelector('[data-tool="hl"]'), () => {
+        cv.style.cursor = tool === 'hl' ? hlCursor(HL_SIZES[state.hl.size]) : '';
+      });
+      picker.sync();
+      picker.show(true);
+      const onShift = (e) => {
+        if (e.key !== 'Shift' || !cur || !cur.pts) return;
+        cur.pts = strokePts(cur.raw, e.type === 'keydown');
+        redraw();
+      };
+      window.addEventListener('keyup', onShift, true);
       ov.querySelectorAll('[data-tool]').forEach((b) =>
         b.addEventListener('click', () => {
+          if (b.dataset.tool === 'hl' && tool === 'hl') picker.toggle();
+          else picker.show(b.dataset.tool === 'hl');
           tool = b.dataset.tool;
+          picker.sync();
           ov.querySelectorAll('[data-tool]').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
         })
       );
@@ -2924,6 +3110,7 @@
       };
       const finish = (cancel) => {
         window.removeEventListener('keydown', onKey, true);
+        window.removeEventListener('keyup', onShift, true);
         ov.remove();
         setTimeout(() => (state.annotating = false), 0);
         if (cancel) reject(Object.assign(new Error('Cancelado'), { name: 'NotAllowedError' }));
@@ -2934,6 +3121,8 @@
       ov.querySelector('[data-a="cancel"]').addEventListener('click', () => finish(true));
       function onKey(e) {
         e.stopPropagation();
+        onShift(e);
+        if (tool === 'hl' && { 1: 1, 2: 1, 3: 1 }[e.key]) return picker.set({ size: ['s', 'm', 'l'][e.key - 1] });
         if (e.key === 'Escape') {
           e.preventDefault();
           finish(true);
@@ -3077,7 +3266,7 @@
     c.height = Math.round(srcH * k);
     const g = c.getContext('2d');
     g.drawImage(img, r.x * sx, r.y * sy, srcW, srcH, 0, 0, c.width, c.height);
-    marks.forEach((m) => drawMark(g, m, sx * k));
+    marks.forEach((m) => drawMark(g, m, sx * k, true));
 
     // Pin dibujado en la captura, si cae dentro de la zona
     if (target && target.x >= r.x && target.x <= r.x + r.w && target.y >= r.y && target.y <= r.y + r.h) {
@@ -3355,7 +3544,6 @@
   const qCache = new Map();
   let hovEl = null;
   let downAt = null;
-  let clickTimer = 0;
 
   function bActive() {
     return IS_B && state.mode && state.visible && state.tool === 'comment';
@@ -3513,19 +3701,55 @@
     hovEl = null;
     render();
     const draft = state.draft;
-    if (DEMO && typeof window.__comentaloDemoCapture !== 'function') return;
+    if (!DEMO) {
+      // La caja aparece ya; la captura se toma al enviar (o al tocar "Con captura")
+      draft.wantShot = true;
+      const pop = popwrap.querySelector('.pop.new');
+      if (pop && pop.__refresh) pop.__refresh();
+      return;
+    }
+    if (typeof window.__comentaloDemoCapture !== 'function') return;
     try {
-      const src = DEMO ? await window.__comentaloDemoCapture(el) : await captureRect(r);
+      const src = await window.__comentaloDemoCapture(el);
       if (state.draft !== draft || !src) return;
       draft.preImages.unshift(src);
       draft.hasAuto = true;
       const pop = popwrap.querySelector('.pop.new');
       if (pop && pop.__refresh) pop.__refresh();
-    } catch (err) {
-      showToast((err && err.message) || L('No se pudo capturar la pantalla'), 3500);
+    } catch (_) {}
+  }
+
+  // Captura el elemento comentado. Si quedó fuera de la pantalla, va y vuelve.
+  async function captureTarget(selector) {
+    let el = null;
+    try { el = document.querySelector(selector); } catch (_) {}
+    if (!el) return null;
+    const x = window.scrollX, y = window.scrollY;
+    let r = el.getBoundingClientRect();
+    const away = r.bottom < 40 || r.top > window.innerHeight - 40;
+    if (away) {
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      r = el.getBoundingClientRect();
+    }
+    try {
+      return await captureRect(r);
     } finally {
-      const ta = state.draft === draft && popwrap.querySelector('.pop.new textarea');
-      if (ta) ta.focus();
+      if (away) window.scrollTo({ left: x, top: y, behavior: 'instant' });
+    }
+  }
+
+  // El comentario ya está guardado: se le suma la captura apenas está lista
+  async function attachShot(t) {
+    try {
+      const src = await captureTarget(t.target);
+      if (!src || !state.threads.includes(t) || !t.comments[0]) return;
+      t.comments[0].images = [src, ...(t.comments[0].images || [])];
+      t.shot = true;
+      await save();
+      syncShare(t);
+      render();
+    } catch (err) {
+      showToast(esc((err && err.message) || L('No se pudo capturar la pantalla')), 3500);
     }
   }
 
@@ -3722,36 +3946,25 @@
         setTimeout(() => {
           const s = getSelection();
           if (s && !s.isCollapsed && s.rangeCount && s.toString().trim()) {
-            clearTimeout(clickTimer);
-            state.pendingQuote = { range: s.getRangeAt(0).cloneRange() };
+              state.pendingQuote = { range: s.getRangeAt(0).cloneRange() };
             startQuoteDraft(); // como en Tonen: al soltar se abre el comentario
             return;
           }
           if (moved) return;
-          clearTimeout(clickTimer);
-          clickTimer = setTimeout(() => {
-            const s2 = getSelection();
-            if (s2 && !s2.isCollapsed && s2.toString().trim()) {
-              // doble o triple clic sobre una palabra
-              state.pendingQuote = { range: s2.getRangeAt(0).cloneRange() };
-              startQuoteDraft();
-              return;
-            }
-            if (target === document.body || target === document.documentElement) {
-              if (!canStartDraft()) return;
-              const br = document.body.getBoundingClientRect();
-              state.draft = {
-                selector: 'body',
-                xPct: br.width ? (pt.x - br.left) / br.width : 0,
-                yPct: br.height ? (pt.y - br.top) / br.height : 0,
-                pageX: pt.x + window.scrollX,
-                pageY: pt.y + window.scrollY,
-              };
-              render();
-              return;
-            }
-            startElementDraft(target, pt.x, pt.y);
-          }, 240);
+          if (target === document.body || target === document.documentElement) {
+            if (!canStartDraft()) return;
+            const br = document.body.getBoundingClientRect();
+            state.draft = {
+              selector: 'body',
+              xPct: br.width ? (pt.x - br.left) / br.width : 0,
+              yPct: br.height ? (pt.y - br.top) / br.height : 0,
+              pageX: pt.x + window.scrollX,
+              pageY: pt.y + window.scrollY,
+            };
+            render();
+            return;
+          }
+          startElementDraft(target, pt.x, pt.y);
         }, 0);
       },
       true
