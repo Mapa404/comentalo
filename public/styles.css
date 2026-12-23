@@ -235,7 +235,8 @@ body[data-page="c"] .foot { color: var(--sh-sub); padding: 24px 16px 40px; }
 .sh-btn.primary { background: var(--sh-blue); border-color: var(--sh-blue); color: #fff; }
 .sh-btn.primary:hover { background: #085E9F; border-color: #085E9F; color: #fff; }
 .sh-btn.link { color: var(--sh-blue); padding: 5px 10px; font-size: 12px; flex: none; }
-.sh-th { display: flex; align-items: center; gap: 10px; padding: 16px 24px; background: var(--sh-soft); border-bottom: 1px solid var(--sh-line); }
+.sh-th { display: flex; align-items: center; gap: 10px; padding: 16px 24px; background: #E8F4FF; border-bottom: 1px solid #B7D9FA; }
+.sh-th .chip.t-change { background: #fff; }
 .sh-pin { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50% 50% 50% 0; background: var(--sh-blue); color: #fff; font-size: 11px; font-weight: 600; }
 .sh-pin.done { background: var(--sh-sub); }
 .sh-tt { flex: 1; min-width: 0; }
