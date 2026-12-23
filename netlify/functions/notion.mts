@@ -20,7 +20,8 @@ const VIDEO_RE = /\.(webm|mp4|mov)$/
 const creds = () => ({ id: (process.env.NOTION_CLIENT_ID || "").trim(), secret: (process.env.NOTION_CLIENT_SECRET || "").trim() })
 const redirect = (url: string, cookie: string) =>
   new Response(null, { status: 302, headers: { location: url, "set-cookie": cookie, "cache-control": "no-store", "referrer-policy": "no-referrer" } })
-const cookieFor = (value: string, age: number) => `${COOKIE}=${value}; Path=/api/notion; Max-Age=${age}; HttpOnly; Secure; SameSite=Lax`
+// Una cookie por intento: así se puede tener más de una autorización abierta a la vez
+const cookieFor = (state: string, value: string, age: number) => `${COOKIE}_${state}=${value}; Path=/api/notion; Max-Age=${age}; HttpOnly; Secure; SameSite=Lax`
 
 const TEXTS = {
   es: { one: "Comentario en", many: "comentarios en", shared: "Ver el link compartido", video: "Ver el video", shot: "Ver la captura", someone: "Alguien", comment: "Comentario", col: { title: "Comentario", n: "N°", status: "Estado", type: "Tipo", author: "Autor", date: "Fecha", target: "Sobre", shots: "Capturas", replies: "Respuestas", page: "Página", link: "Ver en la página", os: "Sistema", browser: "Navegador", window: "Ventana", screen: "Pantalla" },
@@ -226,24 +227,27 @@ function start(url: URL) {
   const state = crypto.randomUUID().replace(/-/g, "")
   const to = new URL(API + "/oauth/authorize")
   to.search = new URLSearchParams({ client_id: client, response_type: "code", owner: "user", redirect_uri: `${url.origin}/api/notion/callback`, state }).toString()
-  return redirect(to.href, cookieFor([state, kind, id, lang].join("."), 600))
+  return redirect(to.href, cookieFor(state, [kind, id, lang].join("."), 600))
 }
 
 async function callback(req: Request, url: URL) {
-  const raw = (req.headers.get("cookie") || "").split(/;\s*/).find((x) => x.startsWith(COOKIE + "=")) || ""
-  const [state, kind, id, lang] = raw.slice(COOKIE.length + 1).split(".")
-  const clear = cookieFor("", 0)
-  if (!state || state !== url.searchParams.get("state") || !/^[cp]$/.test(kind) || !ID_RE.test(id)) return redirect(`${url.origin}/`, clear)
+  const state = url.searchParams.get("state") || ""
+  const name = `${COOKIE}_${state}=`
+  const raw = /^[a-f0-9]{32}$/.test(state) ? (req.headers.get("cookie") || "").split(/;\s*/).find((x) => x.startsWith(name)) || "" : ""
+  const [kind, id, lang] = raw.slice(name.length).split(".")
+  // Las vueltas llevan siempre un parámetro propio: si no, Netlify arrastra el code y el state a la dirección
+  if (!raw || !/^[cp]$/.test(kind) || !ID_RE.test(id)) return new Response(null, { status: 302, headers: { location: `${url.origin}/?notion=vencido`, "cache-control": "no-store" } })
+  const clear = cookieFor(state, "", 0)
   const back = `${url.origin}/${kind}/${id}`
   const code = url.searchParams.get("code")
   // La persona canceló en Notion: vuelve sin aviso
-  if (!code) return redirect(url.searchParams.get("error") === "access_denied" ? back : `${back}?notion=error`, clear)
+  if (!code) return redirect(url.searchParams.get("error") === "access_denied" ? `${back}?notion=no` : `${back}?notion=error`, clear)
   const { id: client, secret } = creds()
   const basic = `Basic ${Buffer.from(`${client}:${secret}`).toString("base64")}`
   let token = ""
   try {
     const data = await loadShared(kind, id)
-    if (!data) return redirect(back, clear)
+    if (!data) return redirect(`${back}?notion=no`, clear)
     token = (await notion("/oauth/token", "POST", basic, { grant_type: "authorization_code", code, redirect_uri: `${url.origin}/api/notion/callback` })).access_token
     const auth = `Bearer ${token}`
     const l: Lang = lang === "es" ? "es" : "en"

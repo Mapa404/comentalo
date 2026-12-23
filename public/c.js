@@ -77,7 +77,8 @@
     }
     data = d;
     render();
-    if (notionTest) fetch('/api/notion/status')
+    // Notion lleva todos los comentarios de la página: no va en el link de uno solo
+    if (notionTest && isPage) fetch('/api/notion/status')
       .then((x) => (x.ok ? x.json() : null))
       .then((x) => {
         if (!x || !x.on) return;
@@ -288,7 +289,7 @@
   })();
   let notionFailed = new URLSearchParams(location.search).get('notion') === 'error';
   // El aviso se muestra una vez: se limpia la dirección para que no vuelva al recargar o compartir
-  if (notionFailed) {
+  if (new URLSearchParams(location.search).has('notion')) {
     const u = new URL(location.href);
     u.searchParams.delete('notion');
     history.replaceState(null, '', u);
