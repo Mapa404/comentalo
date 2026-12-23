@@ -7,6 +7,7 @@ import type { Config, Context } from "@netlify/functions"
 //  GET /api/notion/status    dice si la conexión está configurada (para mostrar o no el botón)
 //  GET /api/notion/start     manda a Notion para que la persona autorice (?k=c|p&id=…&lang=es|en)
 //  GET /api/notion/callback  vuelve de Notion, crea la base y la abre
+//  POST /api/notion/rows     carga las filas por tandas, ya con la base abierta (la llama este mismo archivo)
 //
 // Necesita las variables NOTION_CLIENT_ID y NOTION_CLIENT_SECRET en Netlify.
 // No se guarda nada de Notion: el permiso se usa una vez y se descarta.
@@ -236,7 +237,7 @@ async function missing(auth: string, source: string, lang: Lang, threads: any[])
   return threads.filter((th) => !have.has(linkOf(th, th.id)))
 }
 
-async function saveDatabase(auth: string, parent: any, data: any, origin: string, lang: Lang) {
+async function prepareDatabase(auth: string, parent: any, data: any, lang: Lang) {
   let url = ""
   let source = ""
   let threads: any[] = data.threads
@@ -266,13 +267,48 @@ async function saveDatabase(auth: string, parent: any, data: any, origin: string
     url ||= db.url
     source = db.data_sources[0].id
   }
-  const rows = threads.map((th: any) => buildRow(th, origin, lang))
-  for (let i = 0; i < rows.length; i += 3) {
-    await Promise.all(
-      rows.slice(i, i + 3).map(({ blocks, ...row }: any) => createPage(auth, { parent: { type: "data_source_id", data_source_id: source }, ...row }, blocks)),
-    )
+  return { url, source, lang, ids: threads.map((th: any) => th.id as string) }
+}
+
+// Netlify corta las funciones a los 10 segundos y Notion es lento: las filas se cargan en
+// llamadas aparte, cada una sigue donde quedó la anterior. No se espera la respuesta
+async function continueRows(origin: string, job: any) {
+  const call = fetch(`${origin}/api/notion/rows`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(job) }).catch((e) => console.error("notion rows:", e.message))
+  await Promise.race([call, new Promise((ok) => setTimeout(ok, 800))])
+}
+const revoke = (token: string) => {
+  const { id, secret } = creds()
+  return notion("/oauth/revoke", "POST", `Basic ${Buffer.from(`${id}:${secret}`).toString("base64")}`, { token }).catch(() => {})
+}
+
+async function rows(req: Request, origin: string) {
+  const started = Date.now()
+  const { token, kind, id, lang, source, ids } = await req.json().catch(() => ({}))
+  if (typeof token !== "string" || !/^[cp]$/.test(kind) || !ID_RE.test(id) || !(lang in TEXTS) || !/^[a-z0-9-]{2,40}$/i.test(source) || !Array.isArray(ids)) return new Response("Pedido inválido", { status: 400 })
+  let left: string[] = ids
+  try {
+    const data = await loadShared(kind, id)
+    if (!data) left = []
+    while (left.length && Date.now() - started < 5000) {
+      const batch = left.slice(0, 3)
+      await Promise.all(
+        batch.map((tid) => {
+          const th = data.threads.find((x: any) => x.id === tid)
+          if (!th) return
+          const { blocks, ...row } = buildRow(th, origin, lang)
+          return createPage(`Bearer ${token}`, { parent: { type: "data_source_id", data_source_id: source }, ...row }, blocks)
+        }),
+      )
+      left = left.slice(3)
+    }
+  } catch (e) {
+    // Lo que falte se completa volviendo a exportar: no repite los que ya están
+    console.error("notion rows:", (e as Error).message, `faltaron ${left.length}`)
+    left = []
   }
-  return url
+  if (left.length) await continueRows(origin, { token, kind, id, lang, source, ids: left })
+  else await revoke(token)
+  return new Response(null, { status: 204 })
 }
 
 function start(url: URL) {
@@ -311,12 +347,17 @@ async function callback(req: Request, url: URL) {
     const auth = `Bearer ${token}`
     const l: Lang = lang === "es" ? "es" : "en"
     const parent = await chooseParent(auth, granted.duplicated_template_id || null)
-    return redirect(await saveDatabase(auth, parent, data, url.origin, l), clear)
+    const { url: open, ids, ...job } = await prepareDatabase(auth, parent, data, l)
+    if (ids.length) {
+      await continueRows(url.origin, { token, kind, id, ids, ...job })
+      token = "" // lo descarta la última tanda
+    }
+    return redirect(open, clear)
   } catch (e) {
     console.error("notion:", (e as Error).message)
     return redirect(`${back}?notion=error`, clear)
   } finally {
-    if (token) await notion("/oauth/revoke", "POST", basic, { token }).catch(() => {})
+    if (token) await revoke(token)
   }
 }
 
@@ -326,11 +367,12 @@ export default async (req: Request, _context: Context) => {
   const on = !!(id && secret)
   if (url.pathname.endsWith("/status")) return Response.json({ on }, { headers: { "cache-control": "no-store" } })
   if (!on) return new Response("No disponible", { status: 404 })
+  if (url.pathname.endsWith("/rows")) return req.method === "POST" ? rows(req, url.origin) : new Response("No permitido", { status: 405 })
   if (url.pathname.endsWith("/start")) return start(url)
   return callback(req, url)
 }
 
 export const config: Config = {
-  path: ["/api/notion/status", "/api/notion/start", "/api/notion/callback"],
-  method: ["GET"],
+  path: ["/api/notion/status", "/api/notion/start", "/api/notion/callback", "/api/notion/rows"],
+  method: ["GET", "POST"],
 }
