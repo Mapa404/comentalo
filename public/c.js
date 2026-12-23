@@ -30,6 +30,13 @@
       return u;
     }
   }
+  function host(u) {
+    try {
+      return new URL(u).host.replace(/^www\./, '');
+    } catch (_) {
+      return u;
+    }
+  }
   function when(ts) {
     const s = Math.round((Date.now() - ts) / 1000);
     if (s < 60) return t('c.now');
@@ -117,10 +124,8 @@
 
   const STORE = 'https://chromewebstore.google.com/detail/com%C3%A9ntalo/lmiadokbjehjccfiiojedlibgjmjkica?utm_source=comentalo&utm_medium=web&utm_campaign=comentario_compartido';
   const ICON = {
-    globe: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35"><circle cx="8" cy="8" r="5.6"/><path d="M2.4 8h11.2M8 2.4c1.6 1.6 2.3 3.5 2.3 5.6S9.6 12 8 13.6C6.4 12 5.7 10.1 5.7 8S6.4 4 8 2.4z"/></svg>',
     ext: '<svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M13.5 2.5L7.5 8.5M12 9.5v3a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3"/></svg>',
     dl: '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v7.5M4.8 7L8 10.2 11.2 7M3.5 13h9"/></svg>',
-    expand: '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M13.5 2.5L9 7M6.5 13.5h-4v-4M2.5 13.5L7 9"/></svg>',
     down: '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg>',
   };
 
@@ -251,6 +256,27 @@
       })
       .join('')}</div>`;
   }
+  // PDF y CSV en un solo botón
+  function downloadHtml() {
+    const item = (k, attr) => `<button type="button" ${attr}><strong>${esc(t(`c.dl.${k}`))}</strong><span>${esc(t(`c.dl.${k}D`))}</span></button>`;
+    return `<div class="sh-dlw"><button type="button" class="sh-btn" data-dl aria-expanded="false" aria-controls="sh-dlm">${ICON.dl}<span class="sh-dlt">${esc(t('c.download'))}</span>${ICON.down}</button>
+      <div class="sh-dlm" id="sh-dlm" hidden>${item('pdf', 'data-pdf')}${item('csv', 'data-csv')}</div></div>`;
+  }
+  function toggleDownload(on) {
+    const m = $('sh-dlm');
+    if (!m) return;
+    m.hidden = !on;
+    card.querySelector('[data-dl]').setAttribute('aria-expanded', String(on));
+  }
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.sh-dlw') || e.target.closest('.sh-dlm')) toggleDownload(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    const m = $('sh-dlm');
+    if (e.key !== 'Escape' || !m || m.hidden) return;
+    toggleDownload(false);
+    card.querySelector('[data-dl]').focus();
+  });
   function applyFilter(threads) {
     card.querySelectorAll('.sh-thread').forEach((x) => (x.hidden = !!filter && !FILTERS[filter](threads[+x.dataset.ti])));
     card.querySelectorAll('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === filter)));
@@ -283,6 +309,7 @@
     if (!data) return;
     const d = data;
     const threads = isPage ? d.threads : [d];
+    const many = isPage && threads.length > 1;
     const openUrl = `${d.url.split('#')[0]}#comentalo-p=${d.id}`;
     if (isPage && openTi === -1) {
       if (threads.length > 1) filter = threads.every(isClosed) ? 'all' : 'pending';
@@ -296,30 +323,19 @@
     }
     const lang = window.i18n && window.i18n.lang === 'en' ? 'en-US' : 'es-AR';
     const date = d.sharedAt ? new Date(d.sharedAt).toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-    const meta = [date ? t('c.sharedOn', { date }) : '', t(isPage ? 'c.anyoneAll' : 'c.anyoneOne')].filter(Boolean).join(' · ');
+    const meta = [date ? t('c.sharedOn', { date }) : '', t(many ? 'c.anyoneAll' : 'c.anyoneOne')].filter(Boolean).join(' · ');
 
     card.className = 'sh';
     card.innerHTML = `
-      <section class="sh-card sh-sum" aria-labelledby="sh-h1">
-        <div class="sh-sum-t">
-          <h1 id="sh-h1">${esc(t(isPage ? 'c.sharedAll' : 'c.sharedOne'))}${isPage ? ` <span class="sh-count">${threads.length}</span>` : ''}</h1>
-          <p>${esc(meta)}</p>
+      <header class="sh-head">
+        <div class="sh-head-t">
+          <h1>${esc(many ? t('c.h1All', { n: threads.length }) : t('c.h1One'))} <a href="${esc(d.url)}" title="${esc(pretty(d.url))}" target="_blank" rel="noopener">${esc(host(d.url))}&nbsp;${ICON.ext}<span class="vh"> (${esc(t('c.newTab'))})</span></a></h1>
+          <p class="sh-ptitle">${esc(d.title || pretty(d.url))}</p>
+          <p class="sh-when">${esc(meta)}</p>
         </div>
-        <div class="sh-page">
-          <span class="sh-ic">${ICON.globe}</span>
-          <div class="sh-page-t">
-            <p class="sh-url">${esc(pretty(d.url))}</p>
-            ${d.title ? `<p class="sh-ptitle">${esc(d.title)}</p>` : ''}
-          </div>
-          <a class="sh-btn link" href="${esc(d.url)}" target="_blank" rel="noopener">${esc(t('c.openPage'))}${ICON.ext}<span class="vh"> (${esc(t('c.newTab'))})</span></a>
-        </div>
-        <div class="sh-acts">
-          ${isPage ? `<a class="sh-btn primary" href="${esc(openUrl)}">${esc(t('c.openAll'))}</a>` : ''}
-          <button class="sh-btn" type="button" data-pdf>${ICON.dl}${esc(t('c.pdf'))}</button>
-          <button class="sh-btn" type="button" data-csv>${ICON.dl}${esc(t('c.csv'))}</button>
-        </div>
-      </section>
-      ${filtersHtml(threads)}
+        ${many ? `<a class="sh-btn primary" href="${esc(openUrl)}">${esc(t('c.openAll'))}</a>` : downloadHtml()}
+      </header>
+      ${many ? `<div class="sh-tools">${filtersHtml(threads)}${downloadHtml()}</div>` : ''}
       ${threads.map((th, ti) => threadCard(th, ti)).join('')}
       <aside class="sh-promo">
         <div><p class="sh-promo-t">${esc(t(isPage ? 'c.promoAll' : 'c.promoOne'))}</p><p>${esc(t('c.promoD'))}</p></div>
@@ -327,6 +343,7 @@
       </aside>
       <p class="print-only exported">${esc(t('c.exported', { date: new Date().toLocaleString(document.documentElement.lang || 'en'), url: location.href }))}</p>`;
 
+    card.querySelector('[data-dl]').addEventListener('click', () => toggleDownload($('sh-dlm').hidden));
     const pdfBtn = card.querySelector('[data-pdf]');
     if (pdfBtn) pdfBtn.addEventListener('click', async () => {
       await Promise.all([...card.querySelectorAll('.sh-shot img')].map((x) => x.decode().catch(() => {})));

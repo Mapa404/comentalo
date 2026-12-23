@@ -220,21 +220,29 @@ body[data-page="c"] .foot { color: var(--sh-sub); padding: 24px 16px 40px; }
 .sh { display: flex; flex-direction: column; gap: 16px; }
 .sh p { margin: 0; }
 .sh-card { background: #fff; border: 1px solid var(--sh-line); border-radius: 12px; overflow: hidden; }
-.sh-sum-t { padding: 24px 28px 20px; }
-.sh-sum-t h1 { margin: 0 0 6px; font-size: 24px; line-height: 1.25; font-weight: 700; display: flex; align-items: center; gap: 10px; }
-.sh-count { font-size: 13px; font-weight: 600; color: var(--sh-sub); background: var(--sh-soft); border-radius: 6px; padding: 2px 8px; }
-.sh-sum-t p { font-size: 13px; color: var(--sh-sub); }
-.sh-page { display: flex; align-items: center; gap: 10px; padding: 14px 28px; background: var(--sh-soft); border-top: 1px solid var(--sh-line); border-bottom: 1px solid var(--sh-line); }
-.sh-ic { display: grid; color: var(--sh-sub); flex: none; }
-.sh-page-t { flex: 1; min-width: 0; }
-.sh-url { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sh-ptitle { font-size: 12px; font-weight: 500; color: var(--sh-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sh-acts { display: flex; flex-wrap: wrap; gap: 8px; padding: 16px 28px 18px; }
+.sh-head { display: flex; align-items: flex-start; gap: 16px 24px; }
+.sh-head-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.sh-head h1 { margin: 0; font-size: 24px; line-height: 32px; font-weight: 700; letter-spacing: -.3px; overflow-wrap: anywhere; }
+.sh-head h1 a { color: var(--sh-blue); text-decoration: none; }
+.sh-head h1 a:hover { text-decoration: underline; }
+.sh-head h1 svg { width: 15px; height: 15px; vertical-align: 1px; }
+.sh-head .sh-ptitle { font-size: 14px; line-height: 20px; color: var(--sh-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sh-head .sh-when { font-size: 13px; line-height: 20px; color: var(--sh-sub); }
+.sh-head > .sh-btn { flex: none; padding: 9px 16px; font-size: 14px; }
+.sh-tools { display: flex; align-items: flex-start; gap: 8px; }
+.sh-dlw { position: relative; flex: none; margin-left: auto; }
+.sh-dlw > .sh-btn { height: 40px; padding: 0 12px; font-size: 14px; }
+.sh-dlm { position: absolute; z-index: 5; top: 46px; right: 0; width: 232px; padding: 4px; border: 1px solid var(--sh-line); border-radius: 10px; background: #fff; box-shadow: 0 8px 24px rgba(22,24,29,.14); }
+.sh-dlm button { display: flex; flex-direction: column; width: 100%; padding: 8px 12px; border: 0; border-radius: 6px; background: none; color: var(--sh-ink); font: inherit; text-align: left; cursor: pointer; }
+.sh-dlm button:hover { background: var(--sh-soft); }
+.sh-dlm strong { font-size: 14px; line-height: 20px; font-weight: 600; }
+.sh-dlm button span { font-size: 12px; line-height: 18px; color: var(--sh-sub); }
+.sh-btn:focus-visible, .sh-dlm button:focus-visible, .sh-head h1 a:focus-visible { outline: 2px solid var(--sh-blue); outline-offset: 2px; border-radius: 6px; }
+.sh-dlm[hidden] { display: none; }
 .sh-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--sh-line); background: #fff; color: var(--sh-ink); font: inherit; font-size: 13px; font-weight: 600; line-height: 20px; text-decoration: none; cursor: pointer; white-space: nowrap; }
 .sh-btn:hover { background: var(--sh-soft); color: var(--sh-ink); }
 .sh-btn.primary { background: var(--sh-blue); border-color: var(--sh-blue); color: #fff; }
 .sh-btn.primary:hover { background: #085E9F; border-color: #085E9F; color: #fff; }
-.sh-btn.link { color: var(--sh-blue); padding: 5px 10px; font-size: 12px; flex: none; }
 .sh-thread.open { border-color: #B7D9FA; }
 .sh-h { margin: 0; font: inherit; }
 .sh-th { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 20px; border: 0; background: #fff; color: var(--sh-ink); font: inherit; text-align: left; }
@@ -301,7 +309,15 @@ button.sh-th:hover { background: #FBFAF8; }
   body[data-page="c"] .top { padding: 12px 16px; }
   body[data-page="c"] .top .sh-btn { display: none; }
   body[data-page="c"] .wrap { padding-top: 20px; }
-  .sh-sum-t, .sh-page, .sh-acts { padding-left: 18px; padding-right: 18px; }
+  .sh-head { flex-wrap: wrap; }
+  .sh-head-t { flex-basis: 220px; }
+  .sh-head h1 { font-size: 20px; line-height: 27px; }
+  .sh-head .sh-ptitle { white-space: normal; }
+  .sh-head > .sh-btn { flex: 1 0 100%; justify-content: center; }
+  /* En el celular, Descargar queda solo con el ícono para entrar al lado de los filtros */
+  .sh-dlt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .sh-filters { flex-wrap: nowrap; gap: 4px; }
+  .sh-filters button { padding: 0 10px; font-size: 13px; }
   .sh-th, .sh-msg, .sh-bar, .sh-dl { padding-left: 14px; padding-right: 14px; }
   .sh-quote { margin-left: 14px; margin-right: 14px; }
   .sh-th { flex-wrap: wrap; gap: 6px 10px; }
@@ -312,12 +328,11 @@ button.sh-th:hover { background: #FBFAF8; }
   .sh-shot.small { padding: 14px; }
   .sh-bar .sh-picks { margin-left: 0; }
   .sh-promo { flex-direction: column; align-items: flex-start; }
-  .sh-page { flex-wrap: wrap; }
 }
 @media print {
   body[data-page="c"], body[data-page="c"] .top { background: #fff; }
   .cafe { display: none !important; }
-  body[data-page="c"] .top .sh-btn, .sh-acts, .sh-btn.link, .sh-promo, .sh-bar, .sh-picks, .sh-filters, .sh-thumb, .sh-chev { display: none !important; }
+  body[data-page="c"] .top .sh-btn, .sh-head > .sh-btn, .sh-tools, .sh-dlw, .sh-promo, .sh-bar, .sh-picks, .sh-thumb, .sh-chev { display: none !important; }
   .sh-card { break-inside: auto; }
   /* En el PDF van todos los comentarios abiertos, con todas sus capturas y detalles */
   .sh-thread[hidden], .sh-b[hidden], .sh-shot[hidden] { display: block !important; }
@@ -327,7 +342,7 @@ button.sh-th:hover { background: #FBFAF8; }
   .sh-shot + .sh-shot { border-top: 1px solid var(--sh-line); }
   .sh-th { background: #E8F4FF !important; break-after: avoid; }
   .sh-th, .sh-msg, .sh-shot, .sh-dl { break-inside: avoid; }
-  .sh-th, .sh-page, .sh-stage, .sh-dl, .chip, .sh-pin, .sh-av, .sh-quote { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .sh-th, .sh-stage, .sh-dl, .chip, .sh-pin, .sh-av, .sh-quote { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .sh-shot img, .sh-shot video { max-height: 150mm; }
 }
 
