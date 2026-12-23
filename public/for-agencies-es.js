@@ -2,7 +2,6 @@
 window.LANDING_ES = {
   "for-agencies_mk_tag": "Botón · BUTTON",
   "for-agencies_mk_role": "Diseño",
-  "for-agencies_mk_on": "Sobre <b>Botón · BUTTON</b>",
   "for-agencies_mk_msg": "El padding va en 16px como en Figma, y el texto es “Start free trial”.",
   "for-agencies_mk_reply": "<b>Tom</b> Corregido en el próximo deploy ✓",
   "for-agencies_eyebrow": "<span aria-hidden=\"true\" class=\"dot\"></span> Para agencias y equipos web",

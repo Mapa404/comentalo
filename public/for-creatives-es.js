@@ -2,7 +2,6 @@
 window.LANDING_ES = {
   "for-creatives_mk_h": "Mañanas lentas, color intenso.",
   "for-creatives_mk_now": "recién",
-  "for-creatives_mk_on": "Sobre <b>Título · H1</b>",
   "for-creatives_mk_msg": "Esta serif con amarillo intenso → idea para la campaña de primavera.",
   "for-creatives_eyebrow": "<span aria-hidden=\"true\" class=\"dot\"></span> Para diseñadores, creadores y community managers",
   "for-creatives_h1": "Guardá lo que te inspira, <br/>directo sobre <span class=\"mark\">la web</span>.",

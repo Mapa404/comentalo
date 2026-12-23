@@ -18,10 +18,9 @@
   "k14": "Ya tenés Coméntalo. Apretá <kbd>⌥</kbd> <kbd>C</kbd> para comentar esta página.",
   "k17": "Notas de diseño · 4 min de lectura",
   "k18": "Diseñar también es decidir qué dejar afuera.",
-  "k19": "El buen diseño no se trata de sumar cosas. <span class=\"hl\">Se trata de que cada pieza aparezca cuando hace falta</span><span class=\"pin-inline\">+</span> — y en ningún otro lado. Cuando una página quiere decir todo junto, la gente deja de leer.",
+  "k19": "El buen diseño no se trata de sumar cosas. <span class=\"hl\">Se trata de que cada pieza aparezca cuando hace falta</span><span class=\"pin-inline\">1</span> — y en ningún otro lado. Cuando una página quiere decir todo junto, la gente deja de leer.",
   "k20": "Las mejores interfaces se sienten tranquilas. Te dan un próximo paso claro y dejan el resto a mano.",
   "k24": "recién",
-  "k25": "Se trata de que cada pieza aparezca cuando hace falta",
   "k26": "Me encanta esta frase. ¿La subimos a la intro?",
   "k30": "Seleccioná, señalá, compartí.",
   "k31": "Sin capturas para recortar, sin “el botón de la izquierda, abajo del título”. Señalalo.",
@@ -112,7 +111,7 @@
   "fq7q": "¿Coméntalo va a seguir siendo gratis?",
   "fq7a": "Sí. Todo lo de la extensión gratis sigue siendo gratis. Coméntalo for Teams va a ser un plan pago aparte para quienes comentan en equipo.",
   "pr_t7": "Reportes en PDF con capturas de la página y todos los comentarios, listos para QA y clientes"
-}, {"foot_clients": "Para clientes", "foot_agencies": "Para agencias"}, window.LANDING_ES || {});
+}, {"b_share": "Compartir", "b_reply": "Responder", "foot_clients": "Para clientes", "foot_agencies": "Para agencias"}, window.LANDING_ES || {});
   const HEAD_ES = window.LANDING_HEAD_ES || {"title": "Coméntalo · Comentá cualquier web, justo sobre el texto", "desc": "Una extensión gratis de Chrome para comentar cualquier web: citá las palabras exactas, señalá cualquier elemento, sumá capturas y videos, y compartilo todo con un link."};
   const KEY = 'comentalo-landing-lang';
   const els = [...document.querySelectorAll('[data-i18n]')];

@@ -203,17 +203,16 @@ def clients(p):
 <div class="win-body site-mock">
 <div class="sm-nav"><b>Your Brand</b><span></span><span></span><span></span></div>
 <div class="sm-hero">
-<div class="sm-img sel"><span class="sel-tag">{p.t("mk_tag", "Image · IMG", "Imagen · IMG")}</span><span class="pin-inline sel-pin">+</span></div>
+<div class="sm-img sel"><span class="sel-tag">{p.t("mk_tag", "Image · IMG", "Imagen · IMG")}</span><span class="pin-inline sel-pin">1</span></div>
 <div class="sm-copy">{p.t("mk_h", "Fresh bread, every morning.", "Pan recién hecho, todas las mañanas.", "p", 'class="sm-title"')}<span class="line"></span><span class="line short"></span><span class="sm-btn"></span></div>
 </div>
 </div>
 </div>
 <div class="bubble">
-<div class="b-head"><span class="av">S</span><b>Sama</b>{p.t("mk_now", "just now", "recién", "small")}</div>
-{p.t("mk_on", "On <b>Image · IMG</b>", "Sobre <b>Imagen · IMG</b>", "p", 'class="b-on"')}
+<div class="b-head"><b>Sama</b>{p.t("mk_now", "just now", "recién", "small")}<span class="b-share"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg><span data-i18n="b_share">Share</span></span><i><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg></i></span><span class="b-ok"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg></span></div>
 {p.t("mk_msg", "Can we use this photo instead? It feels warmer.", "¿Podemos usar esta foto? Se siente más cálida.", "p")}
 <div class="b-att"><span class="att-img"></span><span class="att-img a2"></span></div>
-<div class="b-foot"><span class="tools">☺  📷  🎬</span><span class="send">↑</span></div>
+<div class="b-foot"><span data-i18n="b_reply">Reply</span><span class="send"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg></span></div>
 </div>
 </div>'''
     out = hero(p, 'for-clients',
@@ -287,17 +286,16 @@ def agencies(p):
 <div class="sm-nav"><b>Client Site</b><span></span><span></span><span></span></div>
 <div class="sm-plans">
 <div class="sm-plan"><span class="line short"></span><span class="sm-price">$19</span><span class="line"></span><span class="line"></span></div>
-<div class="sm-plan"><span class="line short"></span><span class="sm-price">$49</span><span class="line"></span><span class="line"></span><span class="sm-btn sel"><span class="sel-tag">{p.t("mk_tag", "Button · BUTTON", "Botón · BUTTON")}</span><span class="pin-inline sel-pin">+</span></span></div>
+<div class="sm-plan"><span class="line short"></span><span class="sm-price">$49</span><span class="line"></span><span class="line"></span><span class="sm-btn sel"><span class="sel-tag">{p.t("mk_tag", "Button · BUTTON", "Botón · BUTTON")}</span><span class="pin-inline sel-pin">1</span></span></div>
 <div class="sm-plan"><span class="line short"></span><span class="sm-price">$99</span><span class="line"></span><span class="line"></span></div>
 </div>
 </div>
 </div>
 <div class="bubble">
-<div class="b-head"><span class="av">J</span><b>Julia</b>{p.t("mk_role", "Design", "Diseño", "small")}</div>
-{p.t("mk_on", "On <b>Button · BUTTON</b>", "Sobre <b>Botón · BUTTON</b>", "p", 'class="b-on"')}
+<div class="b-head"><b>Julia</b>{p.t("mk_role", "Design", "Diseño", "small")}<span class="b-share"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg><span data-i18n="b_share">Share</span></span><i><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg></i></span><span class="b-ok"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg></span></div>
 {p.t("mk_msg", "Padding should be 16px like in Figma, and the label is “Start free trial”.", "El padding va en 16px como en Figma, y el texto es “Start free trial”.", "p")}
-<div class="b-reply"><span class="av av2">T</span>{p.t("mk_reply", "<b>Tom</b> Fixed in the next deploy ✓", "<b>Tom</b> Corregido en el próximo deploy ✓", "p")}</div>
-<div class="b-foot"><span class="tools">☺  📷  🎬</span><span class="send">↑</span></div>
+<div class="b-reply">{p.t("mk_reply", "<b>Tom</b> Fixed in the next deploy ✓", "<b>Tom</b> Corregido en el próximo deploy ✓", "p")}</div>
+<div class="b-foot"><span data-i18n="b_reply">Reply</span><span class="send"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg></span></div>
 </div>
 </div>'''
     out = hero(p, 'for-agencies',
@@ -381,17 +379,16 @@ def creatives(p):
 <div class="win-body site-mock">
 <div class="sm-nav"><b>Studio Gallery</b><span></span><span></span><span></span></div>
 <div class="sm-hero">
-<div class="sm-copy"><div class="sel sel-title">{p.t("mk_h", "Slow mornings, bold color.", "Mañanas lentas, color intenso.", "p", 'class="sm-title"')}<span class="pin-inline sel-pin">+</span></div><span class="line"></span><span class="line short"></span><span class="sm-btn"></span></div>
+<div class="sm-copy"><div class="sel sel-title">{p.t("mk_h", "Slow mornings, bold color.", "Mañanas lentas, color intenso.", "p", 'class="sm-title"')}<span class="pin-inline sel-pin">1</span></div><span class="line"></span><span class="line short"></span><span class="sm-btn"></span></div>
 <div class="sm-img"></div>
 </div>
 </div>
 </div>
 <div class="bubble">
-<div class="b-head"><span class="av">M</span><b>Mapa</b>{p.t("mk_now", "just now", "recién", "small")}</div>
-{p.t("mk_on", "On <b>Heading · H1</b>", "Sobre <b>Título · H1</b>", "p", 'class="b-on"')}
+<div class="b-head"><b>Mapa</b>{p.t("mk_now", "just now", "recién", "small")}<span class="b-share"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg><span data-i18n="b_share">Share</span></span><i><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg></i></span><span class="b-ok"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg></span></div>
 {p.t("mk_msg", "This serif + bright yellow combo → idea for the spring campaign.", "Esta serif con amarillo intenso → idea para la campaña de primavera.", "p")}
 <div class="b-att"><span class="att-img"></span><span class="att-img a2"></span></div>
-<div class="b-foot"><span class="tools">☺  📷  🎬</span><span class="send">↑</span></div>
+<div class="b-foot"><span data-i18n="b_reply">Reply</span><span class="send"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg></span></div>
 </div>
 </div>"""
     out = hero(p, 'for-creatives',

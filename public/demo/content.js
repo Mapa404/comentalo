@@ -1733,7 +1733,7 @@
     pop.innerHTML = `
       <div class="th-head">
         <span class="name">${esc(first.author || state.name)}</span><span class="time">${timeAgo(first.createdAt || t.createdAt)}</span>
-        ${t.remote || DEMO
+        ${t.remote
           ? dots('data-menu="thread"')
           : `<span class="sh-split${t.share ? ' on' : ''}${Date.now() < shareTipUntil && !t.share ? ' tip-on' : ''}" data-tip="${L('Copiá el link y mandáselo a quien quieras')}"><button type="button" class="sh-main" data-act="share" title="${t.share ? L('Ya está compartido. Tocá para copiar el link otra vez') : L('Copiar link para compartir')}">${t.share ? CHECK_SM_SVG : LINK_SVG}<span>${t.share ? L('Compartido') : L('Compartir')}</span></button><button type="button" class="sh-more" data-menu="thread" title="${L('Más opciones')}" aria-label="${L('Más opciones')}" aria-haspopup="true" aria-expanded="false">${DOWN_SVG}</button></span>`}
         ${t.remote ? '' : `<button class="icon res${t.resolved ? ' on' : ''}" data-act="resolve" title="${t.resolved ? L('Reabrir') : L('Resolver')}" aria-label="${t.resolved ? L('Reabrir') : L('Resolver')}">${CHECK_SM_SVG}</button>`}
@@ -1797,7 +1797,6 @@
               { label: L('Estado'), value: st, options: STATUSES, set: (v) => changeStatus(t, v) },
               { label: L('Tipo'), value: t.type || '', options: TYPES, set: (v) => setType(t, v) },
               'sep',
-              ...(DEMO ? [[L('Copiar link para compartir'), () => shareThread(t)]] : []),
               ...shot,
               ...detailsItem(first),
               address,
@@ -2108,7 +2107,7 @@
     return state.threads.filter((x) => state.showResolved || !x.resolved || (cur && x.id === cur.id)).sort((a, b) => a.n - b.n);
   }
   function navHTML(t) {
-    if (t.remote || DEMO) return '';
+    if (t.remote) return '';
     const list = navList(t);
     if (list.length < 2) return '';
     const i = list.findIndex((x) => x.id === t.id) + 1;

@@ -3,7 +3,6 @@ window.LANDING_ES = {
   "for-clients_mk_tag": "Imagen · IMG",
   "for-clients_mk_h": "Pan recién hecho, todas las mañanas.",
   "for-clients_mk_now": "recién",
-  "for-clients_mk_on": "Sobre <b>Imagen · IMG</b>",
   "for-clients_mk_msg": "¿Podemos usar esta foto? Se siente más cálida.",
   "for-clients_eyebrow": "<span aria-hidden=\"true\" class=\"dot\"></span> Para clientes que revisan una web",
   "for-clients_h1": "Pedí cambios <br/>directo sobre <span class=\"mark\">la web</span>.",
