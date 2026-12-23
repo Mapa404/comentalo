@@ -38,6 +38,30 @@
     LANG = s0.lang === 'es' ? 'es' : 'en';
   } catch (_) {}
   const EN = {
+    'Con captura': 'With screenshot',
+    'Tamaño y color del resaltador': 'Highlighter size and color',
+    'Tamaño': 'Size',
+    'Color': 'Color',
+    'Fino, para texto chico (1)': 'Thin, for small text (1)',
+    'Medio, para texto común (2)': 'Medium, for body text (2)',
+    'Grueso, para títulos (3)': 'Thick, for headings (3)',
+    'Amarillo': 'Yellow',
+    'Naranja': 'Orange',
+    'Rojo': 'Red',
+    'Verde': 'Green',
+    'Azul': 'Blue',
+    'Violeta': 'Violet',
+    'Resaltador (con Shift, línea derecha)': 'Highlighter (hold Shift for a straight line)',
+    'Lápiz (con Shift, línea derecha)': 'Pen (hold Shift for a straight line)',
+    'Ver la captura del elemento que va con el comentario': 'See the element screenshot that goes with the comment',
+    'Ver captura del elemento': 'View element screenshot',
+    'Deshacer': 'Undo',
+    'Comentario resuelto': 'Comment resolved',
+    'Comentario borrado': 'Comment deleted',
+    'Respuesta borrada': 'Reply deleted',
+    'Solo lectura': 'Read-only',
+    'Guardar en los míos': 'Save to mine',
+    'Borrar': 'Delete',
     'Firmá como': 'Sign as',
     'Tu nombre en los comentarios': 'Your name on comments',
     'Escribir una respuesta': 'Write a reply',
@@ -218,7 +242,7 @@
     "No se pudo conectar. Revisá tu internet.": "Couldn't connect. Check your internet connection.",
     "No se pudo subir un adjunto.": "Couldn't upload an attachment.",
     "No se pudo compartir. Probá de nuevo.": "Couldn't share. Try again.",
-    "SHARE_CONSENT": "Share this comment\n\nTo create the link, this comment (text, images and videos, your name, the page address and your device details: system, browser, window and screen size) is uploaded to comentalo.app. Anyone with the link will be able to see it.\n\nYour other comments stay stored only in your browser. You can stop sharing anytime from the ··· menu.\n\nShare?",
+    "SHARE_CONSENT": "Share this comment\n\nTo create the link, this comment (text, images and videos, your name, the page address and your device details: system, browser, window and screen size) is uploaded to comentalo.app. Anyone with the link will be able to see it.\n\nYour other comments stay stored only in your browser. You can stop sharing anytime from the arrow next to Share.\n\nShare?",
     "Actualizando link…": "Updating link…",
     "Generando link…": "Creating link…",
     "Link copiado · Cualquiera con el link puede ver este comentario": "Link copied · Anyone with the link can see this comment",
@@ -293,7 +317,7 @@
     return out;
   }
 
-  const ACCENT = '#0D99FF';
+  const ACCENT = '#0A6FC0';
   const SHARE_BASE = 'https://comentalo.app';
   const OLD_BASE = 'https://comentalo.netlify.app'; // dominio anterior: adjuntos ya compartidos
   const IS_MAC = /mac/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '');
@@ -308,7 +332,13 @@
   // Demo en la landing (comentalo.app): sin capturas de pantalla
   const DEMO = !!window.__comentaloDemo;
 
+  // Resaltador: alto del trazo en píxeles de la web, pensado para texto
+  // chico (12-14 px), texto común (15-20 px) y títulos
+  const HL_SIZES = { s: 16, m: 24, l: 40 };
+  const HL_COLORS = { yellow: '#FFD43B', orange: '#FF9F43', red: '#FF6B6B', green: '#5FD068', blue: '#4DA3FF', violet: '#B388FF' };
+
   const state = {
+    hl: { size: 'm', color: 'yellow' },
     threads: [],
     mode: false,
     visible: true,
@@ -355,10 +385,7 @@
   const DOC_SVG = '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 2.5h4.8l2.2 2.2v8.8h-7z"/><path d="M9.2 2.5v2.3h2.3"/></svg>';
   const DOWN_SVG = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg>';
   const DL_SVG = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v7.5M4.8 7L8 10.2 11.2 7M3.5 13h9"/></svg>';
-  const EXT_SVG = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5L7.5 8.5M12 9.5v3a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3"/></svg>';
-  const EXPAND_SVG = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5L9 7M6.5 13.5h-4v-4M2.5 13.5L7 9"/></svg>';
   const CHECK_SM_SVG = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>';
-  const REOPEN_SM_SVG = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6"/><path d="M3 2.5v3h3"/></svg>';
   const SIDE_SVG =
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg>';
   const COLLAPSE_SVG =
@@ -387,11 +414,11 @@
       cursor: pointer; pointer-events: auto;
     }
     .pin:hover { box-shadow: 0 2px 10px rgba(0,0,0,.28); }
-    .pin.active { box-shadow: 0 0 0 3px rgba(13,153,255,.35), 0 2px 10px rgba(0,0,0,.25); }
-    .pin.resolved { background: #b3b3b3; }
-    .pin.draft { color: transparent; }
+    .pin.active { box-shadow: 0 0 0 3px rgba(10,111,192,.35), 0 2px 10px rgba(0,0,0,.25); }
+    .pin.resolved { background: #6B7280; }
+    .pin.draft { color: transparent; pointer-events: none; }
     .pin.draft.plus { font-size: 0; color: transparent; background-image: linear-gradient(#fff, #fff), linear-gradient(#fff, #fff); background-size: 12px 2px, 2px 12px; background-position: center; background-repeat: no-repeat; }
-    .pin.remote { background: #7B61FF; }
+    .pin.remote { background: #6D4FE0; }
     .chip { display: inline-block; font-size: 11px; font-weight: 600; color: #0A6FC0; background: #E8F3FF; border-radius: 999px; padding: 1px 8px; margin-left: 4px; vertical-align: 1px; }
     .chip.remote { color: #5B3FD9; background: #EFEBFF; }
     .ro { padding: 10px 14px 14px 18px; border-top: 1px solid #ececec; display: flex; align-items: center; gap: 8px; font-size: 12px; color: #5c5c5c; }
@@ -508,6 +535,18 @@
     .marker-bar button[disabled] { opacity: .4; cursor: default; background: none; }
     .marker-bar .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
     .marker-bar .sep { width: 1px; height: 20px; background: rgba(255,255,255,.18); margin: 0 2px; }
+    .hl-pop { position: fixed; z-index: 3; display: flex; align-items: center; gap: 2px; padding: 6px; border-radius: 10px; background: #fff; box-shadow: 0 8px 28px rgba(0,0,0,.24), 0 0 0 1px rgba(0,0,0,.06); }
+    .hl-pop[hidden] { display: none; }
+    .hl-pop [role="group"] { display: flex; gap: 2px; }
+    .hl-pop [role="group"] + [role="group"] { margin-left: 14px; }
+    .hl-pop button { all: unset; box-sizing: border-box; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; color: #16243D; cursor: pointer; }
+    .hl-pop button:hover { background: #F1F3F5; }
+    .hl-pop button[aria-pressed="true"] { background: #DCE2EC; }
+    .hl-pop button:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: -2px; }
+    .hl-pop i { display: block; width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+    .hl-pop::after { content: ""; position: absolute; left: calc(var(--tip) - 6px); width: 12px; height: 12px; background: #fff; transform: rotate(45deg); }
+    .hl-pop.up::after { bottom: -5px; }
+    .hl-pop.down::after { top: -5px; }
     .marker-bar .done { background: ${ACCENT}; }
     .marker-bar .done:hover { background: ${ACCENT}; filter: brightness(1.08); }
     .imgs.many img, .imgs.many video { width: 120px; height: 80px; object-fit: cover; }
@@ -646,8 +685,8 @@
     .grp { display: flex; flex-direction: column; padding: 12px 16px 6px; background: #fafafa; border-bottom: 1px solid #f0f0f0; }
     .grp-title { font-size: 11px; font-weight: 600; color: #5c5c5c; text-transform: uppercase; letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
     .grp-acts { margin-left: auto; display: inline-flex; gap: 6px; }
-    .grp-share { all: unset; display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; color: ${ACCENT}; background: rgba(13,153,255,.08); cursor: pointer; }
-    .grp-share:hover { background: rgba(13,153,255,.16); }
+    .grp-share { all: unset; display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; color: ${ACCENT}; background: rgba(10,111,192,.08); cursor: pointer; }
+    .grp-share:hover { background: rgba(10,111,192,.16); }
     .grp-share:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 1px; }
     .grp-share svg { width: 12px; height: 12px; }
     .grp-url { font-size: 11px; color: #8f8f8f; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
@@ -665,102 +704,6 @@
     .sign-in { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: #16181D; padding: 2px 0; }
     .sign-in::placeholder { color: #8A8D94; font-weight: 400; }
     .sign:focus-within { border-color: #0A6FC0; box-shadow: 0 0 0 1px #0A6FC0; }
-    /* ---- Comentario (popover) 1.1 ---- */
-    .pop.thread { width: 360px; color: #16181D; }
-    .th-head { display: flex; align-items: center; gap: 2px; padding: 14px 12px 14px 16px; }
-    .th-pin { flex: none; width: 24px; height: 24px; display: grid; place-items: center; margin-right: 6px; border-radius: 50% 50% 50% 0; background: #0A6FC0; color: #fff; font-size: 11px; font-weight: 600; }
-    .th-pin.done { background: #5B6069; }
-    .th-title { margin: 0 6px 0 0; font-size: 18px; font-weight: 700; line-height: 24px; color: #16181D; }
-    .th-head .chip { margin: 0; font-size: 11px; color: #0A6FC0; background: #EBF5FF; padding: 2px 8px; }
-    .th-head .chip.remote { color: #5B3FD9; background: #EFEBFF; }
-    .th-head .spacer { flex: 1; }
-    .th-head .icon { width: 28px; height: 28px; }
-    .th-head .icon svg { width: 16px; height: 16px; }
-    .th-head [data-menu] svg { width: 18px; height: 18px; }
-    .sh-split { display: inline-flex; align-items: stretch; height: 28px; margin: 0 4px 0 2px; border: 1px solid #C9E2F8; border-radius: 8px; background: #EBF5FF; color: #0A6FC0; overflow: hidden; flex: none; }
-    .sh-split button { all: unset; display: inline-flex; align-items: center; cursor: pointer; color: inherit; }
-    .sh-split .sh-main { gap: 5px; padding: 0 9px 0 8px; font-size: 12px; font-weight: 600; white-space: nowrap; }
-    .sh-main svg { width: 14px; height: 14px; flex: none; }
-    .sh-split .sh-more { width: 22px; justify-content: center; border-left: 1px solid #C9E2F8; }
-    .th-head .sh-more svg { width: 14px; height: 14px; }
-    .sh-split button:hover { background: #DCEEFF; }
-    .sh-split button:focus-visible { outline: 2px solid #0A6FC0; outline-offset: -2px; border-radius: 7px; }
-    .sh-split.on { background: #fff; border-color: #E4E3DF; color: #16181D; }
-    .sh-split.on .sh-more { border-left-color: #E4E3DF; }
-    .sh-split.on .sh-main svg { color: #1E8E5A; }
-    .sh-split.on button:hover { background: #F4F3F0; }
-    .th-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; background: #F7F6F3; border-top: 1px solid #E4E3DF; border-radius: 0 0 12px 12px; }
-    .th-nav button { all: unset; display: inline-flex; align-items: center; gap: 4px; padding: 5px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #16181D; cursor: pointer; }
-    .th-nav button:hover { background: #ECEBE7; }
-    .th-nav button:focus-visible { outline: 2px solid #0A6FC0; outline-offset: 1px; }
-    .th-nav svg { width: 14px; height: 14px; flex: none; color: #5B6069; }
-    .th-nav-n { font-size: 12px; font-weight: 500; color: #5B6069; font-variant-numeric: tabular-nums; }
-    .sh-split { position: relative; overflow: visible; }
-    .sh-split .sh-main { border-radius: 7px 0 0 7px; }
-    .sh-split .sh-more { border-radius: 0 7px 7px 0; }
-    .sh-split::after { content: attr(data-tip); position: absolute; top: calc(100% + 8px); right: -30px; padding: 7px 10px; border-radius: 8px; background: #0A6FC0; color: #fff; font-size: 12px; font-weight: 600; line-height: 1.3; white-space: nowrap; pointer-events: none; opacity: 0; transform: translateY(-3px); transition: opacity .2s, transform .2s; z-index: 6; box-shadow: 0 6px 18px rgba(10,111,192,.28); }
-    .sh-split::before { content: ""; position: absolute; top: calc(100% + 3px); left: 40px; border: 6px solid transparent; border-top: 0; border-bottom-color: #0A6FC0; opacity: 0; transition: opacity .2s; z-index: 6; }
-    .sh-split.tip-on::after, .sh-split.tip-on::before { opacity: 1; transform: none; }
-    .sh-split.tip-on { animation: sh-pulse 1.6s ease-out 2; }
-    @keyframes sh-pulse { 0% { box-shadow: 0 0 0 0 rgba(13,153,255,.45); } 100% { box-shadow: 0 0 0 10px rgba(13,153,255,0); } }
-    @media (prefers-reduced-motion: reduce) { .sh-split::after, .sh-split::before { transition: none; } .sh-split.tip-on { animation: none; } }
-    .th-ctx { display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 14px; background: #F7F6F3; border-top: 1px solid #E4E3DF; border-bottom: 1px solid #E4E3DF; }
-    .th-where { display: flex; align-items: flex-start; gap: 7px; }
-    .th-where .doc { color: #5B6069; padding-top: 2px; }
-    .th-wt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-    .th-wt b { font-size: 12px; font-weight: 600; line-height: 18px; color: #16181D; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .th-wt span { font-size: 11px; font-weight: 500; line-height: 15px; color: #5B6069; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .th-where .pg-btn { text-decoration: none; flex: none; }
-    .pop.thread .th-ctx .quote { margin: 0; }
-    .th-fields { display: flex; align-items: flex-end; gap: 8px; }
-    .fld { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 500; color: #5B6069; }
-    .sel { position: relative; display: flex; align-items: center; height: 32px; box-sizing: border-box; background: #fff; border: 1px solid #E4E3DF; border-radius: 6px; color: #16181D; }
-    .sel select { all: unset; -webkit-appearance: none; appearance: none; display: block; box-sizing: border-box; width: 100%; height: 30px; line-height: 30px; padding: 0 28px 0 10px; font-size: 12px; font-weight: 600; color: inherit; cursor: pointer; }
-    .sel svg { position: absolute; right: 8px; top: 8px; pointer-events: none; color: #5B6069; }
-    .sel.s-resolved { background: #E3F6EA; border-color: #A6DCB9; color: #17693F; }
-    .sel.s-resolved svg { color: #17693F; }
-    .sel:focus-within { outline: 2px solid ${ACCENT}; outline-offset: 1px; }
-    .th-res { all: unset; flex: none; box-sizing: border-box; height: 32px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 10px; background: #fff; border: 1px solid #0A6FC0; border-radius: 6px; font-size: 12px; font-weight: 600; color: #0A6FC0; cursor: pointer; }
-    .th-res.re { border-color: #E4E3DF; color: #16181D; }
-    .th-res:hover { background: #F2F8FF; }
-    .th-res.re:hover { background: #F7F6F3; }
-    .th-res:focus-visible, .det-b:focus-visible, .cap button:focus-visible, .th-where .pg-btn:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 1px; }
-    .pop.thread .list { padding: 0; }
-    .pop.thread .c { padding: 14px 16px 16px; gap: 10px; }
-    .pop.thread .c + .c { border-top: 1px solid #F0EFEC; }
-    .pop.thread .avatar { color: #0A6FC0; }
-    .pop.thread .who { gap: 8px; }
-    .pop.thread .who .name { font-size: 13px; font-weight: 600; color: #16181D; }
-    .pop.thread .who .time { font-size: 11px; color: #5B6069; }
-    .pop.thread .who .icon { opacity: 1; width: 28px; height: 28px; }
-    .pop.thread .text { font-size: 14px; line-height: 21px; padding: 2px 0 0; color: #16181D; }
-    .cap { margin: 8px 0 0; border: 1px solid #E4E3DF; border-radius: 8px; overflow: hidden; background: #fff; }
-    .cap figcaption { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; background: #F7F6F3; border-bottom: 1px solid #E4E3DF; font-size: 11px; font-weight: 500; color: #5B6069; }
-    .cap figcaption span { flex: 1; }
-    .cap-x { all: unset; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 4px; color: #5B6069; cursor: zoom-in; }
-    .cap-x:hover { background: rgba(0,0,0,.06); }
-    .cap-m { all: unset; display: block; width: 100%; cursor: zoom-in; }
-    .cap-m img, .cap-m video { display: block; width: 100%; max-height: 180px; object-fit: contain; background: #fff; }
-    .det { margin-top: 6px; }
-    .det-b { all: unset; display: inline-flex; align-items: center; gap: 4px; padding: 5px 0; font-size: 11px; font-weight: 600; color: #5B6069; cursor: pointer; border-radius: 4px; }
-    .det-b[aria-expanded="false"] .chev { transform: none; }
-    .det-b[aria-expanded="true"] .chev { transform: rotate(180deg); }
-    .det dl { display: grid; grid-template-columns: 72px 1fr; gap: 6px 8px; margin: 2px 0 0; font-size: 11px; line-height: 15px; }
-    .det dt { color: #5B6069; }
-    .det dd { margin: 0; font-weight: 500; color: #16181D; }
-    .reply2 { padding: 12px 16px 16px; background: #F7F6F3; border-top: 1px solid #E4E3DF; }
-    .composer.reply-box, .composer.reply-box.filled { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 8px 8px 12px; background: #fff; border: 1px solid #E4E3DF; border-radius: 8px; }
-    .composer.reply-box:focus-within { border-color: #0A6FC0; box-shadow: 0 0 0 1px #0A6FC0; }
-    .reply-box textarea { padding: 0; height: 18px; min-height: 18px; font-size: 13px; line-height: 18px; color: #16181D; }
-    .reply-box textarea::placeholder { color: #5B6069; }
-    .r-tools { display: flex; align-items: center; gap: 2px; }
-    .r-tools .spacer { flex: 1; }
-    .r-tools .tool { width: 28px; height: 28px; color: #3D3D3D; }
-    .r-tools .tool svg { width: 18px; height: 18px; }
-    .reply-box .send-text { width: auto; height: auto; border-radius: 6px; padding: 6px 12px; background: #0A6FC0; color: #fff; font-size: 12px; font-weight: 600; line-height: 18px; display: inline-block; }
-    .reply-box .send-text[disabled] { background: #E8E7E4; color: #5B6069; }
-    .reply-box.filled > .send, .reply-box .r-tools .send { display: inline-block; }
-
     /* ---- Panel 1.1 ---- */
     .panel { width: 320px; color: #16181D; border-left-color: #E4E3DF; }
     .panel.left { border-right-color: #E4E3DF; }
@@ -834,11 +777,11 @@
     .toast.show { opacity: 1; }
     .toast kbd { background: rgba(255,255,255,.15); border-color: transparent; color: #fff; }
     .hls { position: fixed; inset: 0; pointer-events: none; }
-    .hl { position: fixed; border-radius: 4px; background: rgba(13, 153, 255, .12); box-shadow: inset 0 0 0 1px rgba(13, 153, 255, .4); }
-    .hl.on { background: rgba(13, 153, 255, .2); box-shadow: inset 0 0 0 1.5px rgba(13, 153, 255, .7); }
+    .hl { position: fixed; border-radius: 4px; background: rgba(10, 111, 192, .12); box-shadow: inset 0 0 0 1px rgba(10, 111, 192, .4); }
+    .hl.on { background: rgba(10, 111, 192, .2); box-shadow: inset 0 0 0 1.5px rgba(10, 111, 192, .7); }
     .hov, .selbox { position: fixed; border-radius: 6px; pointer-events: none; box-sizing: border-box; }
-    .hov { border: 1.5px solid ${ACCENT}; background: rgba(13, 153, 255, .06); }
-    .selbox { border: 2px solid ${ACCENT}; background: rgba(13, 153, 255, .08); }
+    .hov { border: 1.5px solid ${ACCENT}; background: rgba(10, 111, 192, .06); }
+    .selbox { border: 2px solid ${ACCENT}; background: rgba(10, 111, 192, .08); }
     .eltag {
       position: fixed; pointer-events: none; white-space: nowrap; padding: 2px 7px; border-radius: 5px;
       background: ${ACCENT}; color: #fff; font: 600 11px/16px system-ui, sans-serif; box-shadow: 0 1px 4px rgba(0,0,0,.18);
@@ -894,8 +837,97 @@
       margin: 0 0 8px; padding: 6px 10px; border-left: 3px solid ${ACCENT}; background: #F0F8FF; border-radius: 0 6px 6px 0;
       font-size: 12px; line-height: 1.45; color: #3d3d3d; max-height: 84px; overflow: auto; white-space: pre-wrap;
     }
-    .pop.new .quote { margin: 10px 10px 0; }
-    .pop.thread .quote { margin: 0 12px 4px; }
+    /* ---- Comentario 1.2: una sola caja, al lado del pin ---- */
+    .pop { width: 320px; color: #16181D; border: 1.5px solid ${ACCENT}; border-radius: 14px; font-size: 15px; box-shadow: 0 4px 16px rgba(22,24,29,.14); }
+    .pop.done { border-color: #6B7280; }
+    .pop.remote { border-color: #6D4FE0; }
+    .pop.thread { width: 320px; }
+    .pop .composer { padding: 5px 6px 5px 16px; gap: 4px; }
+    .pop .composer textarea { font-size: 15px; line-height: 22px; padding: 5px 0; color: #16181D; }
+    .pop .composer textarea::placeholder, .sign-in::placeholder { color: #5A606B; opacity: 1; }
+    .pop .composer.filled { padding: 5px 0 0; gap: 0; }
+    .pop .composer.filled textarea { padding: 5px 16px; }
+    .pop .composer.filled .tools { margin: 0; padding: 5px 6px 5px 8px; gap: 2px; border-top: 1px solid #E3E6EA; }
+    .pop .composer .atts { padding: 4px 16px 10px; }
+    .pop .tool { width: 32px; height: 32px; border-radius: 8px; color: #5A606B; }
+    .pop .tool:hover { background: #F1F3F5; color: #16181D; }
+    .pop .tool svg { width: 18px; height: 18px; }
+    .pop .send { width: 32px; height: 32px; }
+    .pop .send svg { width: 16px; height: 16px; }
+    .pop .send[disabled] { background: #E6E8EB; color: #5A606B; }
+    .pop .emojis { border-top: 1px solid #E3E6EA; }
+    .shot-note { all: unset; margin-right: 6px; padding: 4px 6px; border-radius: 6px; font-size: 13px; color: #5A606B; cursor: pointer; }
+    .shot-note[hidden] { display: none; }
+    .shot-note:hover, .shot-note[aria-pressed="true"] { background: #F1F3F5; color: #16181D; }
+    .cita { margin: 10px 16px 0; font-size: 13px; line-height: 1.5; color: #5A606B; max-height: 80px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .sign { margin: 5px 16px 0; padding: 0; gap: 6px; background: none; border: 0; border-radius: 0; font-size: 13px; color: #5A606B; }
+    .sign:focus-within { box-shadow: none; }
+    .sign-in { height: 32px; padding: 0; font-size: 14px; }
+    .th-head { flex: none; display: flex; align-items: center; gap: 4px; min-height: 42px; box-sizing: border-box; padding: 5px 6px 5px 16px; }
+    .pop .name { min-width: 0; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pop .time { flex: 1; min-width: 0; font-size: 13px; color: #5A606B; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pop .icon { flex: none; width: 32px; height: 32px; border-radius: 8px; color: #5A606B; }
+    .pop .icon:hover, .pop .icon[aria-expanded="true"] { background: #EEF1F4; color: #16181D; }
+    .pop .icon.res { color: ${ACCENT}; }
+    .pop .icon.res.on { background: #DCEBFB; }
+    .sh-split { position: relative; display: inline-flex; align-items: stretch; box-sizing: border-box; height: 28px; margin: 0 2px; border: 1px solid #C9E2F8; border-radius: 8px; background: #EBF5FF; color: #0A6FC0; flex: none; }
+    .sh-split button { all: unset; display: inline-flex; align-items: center; cursor: pointer; color: inherit; }
+    .sh-split .sh-main { gap: 5px; padding: 0 9px 0 8px; font-size: 12px; font-weight: 600; white-space: nowrap; border-radius: 7px 0 0 7px; }
+    .sh-split svg { width: 14px; height: 14px; flex: none; }
+    .sh-split .sh-more { width: 22px; justify-content: center; border-left: 1px solid #C9E2F8; border-radius: 0 7px 7px 0; }
+    .sh-split button:hover, .sh-split .sh-more[aria-expanded="true"] { background: #DCEEFF; }
+    .sh-split button:focus-visible { outline: 2px solid #0A6FC0; outline-offset: -2px; border-radius: 7px; }
+    .sh-split.on { background: #fff; border-color: #E4E3DF; color: #16181D; }
+    .sh-split.on .sh-more { border-left-color: #E4E3DF; }
+    .sh-split.on .sh-main svg { color: #1E8E5A; }
+    .sh-split.on button:hover, .sh-split.on .sh-more[aria-expanded="true"] { background: #F4F3F0; }
+    .sh-split::after { content: attr(data-tip); position: absolute; top: calc(100% + 8px); right: -30px; padding: 7px 10px; border-radius: 8px; background: #0A6FC0; color: #fff; font-size: 12px; font-weight: 600; line-height: 1.3; white-space: nowrap; pointer-events: none; opacity: 0; transform: translateY(-3px); transition: opacity .2s, transform .2s; z-index: 6; box-shadow: 0 6px 18px rgba(10,111,192,.28); }
+    .sh-split::before { content: ""; position: absolute; top: calc(100% + 3px); left: 40px; border: 6px solid transparent; border-top: 0; border-bottom-color: #0A6FC0; opacity: 0; transition: opacity .2s; z-index: 6; }
+    .sh-split.tip-on::after, .sh-split.tip-on::before { opacity: 1; transform: none; }
+    .sh-split.tip-on { animation: sh-pulse 1.6s ease-out 2; }
+    @keyframes sh-pulse { 0% { box-shadow: 0 0 0 0 rgba(10,111,192,.45); } 100% { box-shadow: 0 0 0 10px rgba(10,111,192,0); } }
+    @media (prefers-reduced-motion: reduce) { .sh-split::after, .sh-split::before { transition: none; } .sh-split.tip-on { animation: none; } }
+    .pop.thread .list { display: flex; flex-direction: column; gap: 10px; padding: 0 6px 10px 16px; min-height: 0; }
+    .pop.thread .cita { margin: 0 10px 0 0; }
+    .pop.thread .c { display: flex; flex-direction: column; gap: 6px; padding: 0; }
+    .pop.thread .c > * { margin-right: 10px; }
+    .pop.thread .who { min-height: 28px; gap: 6px; margin-right: 0; }
+    .pop.thread .who .icon { width: 28px; height: 28px; opacity: 0; }
+    .pop.thread .c:hover .who .icon, .pop.thread .who .icon:focus-visible, .pop.thread .who .icon[aria-expanded="true"] { opacity: 1; }
+    @media (hover: none) { .pop.thread .who .icon { opacity: 1; } }
+    .pop.thread .text { padding: 0; font-size: 15px; line-height: 1.45; color: #16181D; overflow-wrap: anywhere; }
+    .pop.thread .who + .text { margin-top: -6px; }
+    .pop .edited { font-size: 13px; color: #5A606B; }
+    .pop.thread .imgs { padding: 0; }
+    .pop.thread .tchip, .pop.thread .schip { margin: 0 6px 0 0; padding: 2px 8px; border: 0; font-size: 12px; font-weight: 500; }
+    .det dl { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 4px 8px; margin: 0; font-size: 13px; line-height: 1.5; }
+    .det dt { color: #5A606B; }
+    .det dd { margin: 0; }
+    .pop .edit-box { display: block; width: 100%; box-sizing: border-box; min-height: 54px; padding: 5px 0; border: 0; border-radius: 0; font-size: 15px; line-height: 22px; background: transparent; color: #16181D; }
+    .th-foot { flex: none; border-top: 1px solid #E3E6EA; }
+    .th-row { display: flex; align-items: center; justify-content: flex-end; gap: 4px; padding: 5px 6px 5px 16px; }
+    .th-row span { flex: 1; font-size: 13px; color: #5A606B; }
+    .tbtn { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; height: 32px; padding: 0 14px; border-radius: 8px; font-size: 14px; font-weight: 600; color: #5A606B; cursor: pointer; }
+    .tbtn:hover { background: #F1F3F5; }
+    .tbtn.main { background: ${ACCENT}; color: #fff; }
+    .pop.remote .tbtn.main { background: #6D4FE0; }
+    .tbtn.main:hover { filter: brightness(1.08); }
+    .tbtn:focus-visible, .shot-note:focus-visible, .pop .icon:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 1px; }
+    .pop .menu { z-index: 5; width: 262px; box-sizing: border-box; padding: 6px; background: #fff; color: #16181D; border-radius: 12px; box-shadow: 0 0 0 1px rgba(22,24,29,.08), 0 8px 28px rgba(22,24,29,.16); }
+    .pop .menu button { padding: 7px 10px; border-radius: 6px; font-size: 14px; line-height: 20px; }
+    .pop .menu button:hover, .pop .menu button:focus-visible { background: #EEF1F4; }
+    .pop .menu button:focus-visible, .pop .menu select:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: -2px; }
+    .pop .menu button.danger { color: #B42318; }
+    .pop .menu:focus { outline: none; }
+    .menu hr { height: 1px; margin: 4px 0; border: 0; background: #E3E6EA; }
+    .menu label { display: flex; align-items: center; justify-content: space-between; min-height: 34px; padding: 0 4px 0 10px; font-size: 14px; }
+    .menu select { height: 28px; padding: 0 2px; border: 0; border-radius: 6px; background: transparent; font-size: 14px; color: #5A606B; cursor: pointer; }
+    .toast { top: auto; bottom: 24px; }
+    .toast button { all: unset; margin: -4px -6px -4px 12px; padding: 5px 10px; border-radius: 999px; background: #3A3E47; font-weight: 600; cursor: pointer; }
+    .toast button:focus-visible { outline: 2px solid #fff; }
+    .toast.show.undo { pointer-events: auto; }
+
+
   </style>
   <div class="overlay"></div>
   <div class="hls" aria-hidden="true"></div>
@@ -962,8 +994,6 @@
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9"/></svg>';
   const REOPEN_SVG =
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>';
-  const CLOSE_SVG =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   const IMAGE_SVG =
     '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.7"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4.5 4"/></svg>';
   const REC_SVG =
@@ -1093,6 +1123,7 @@
 
   let toastTimer;
   function showToast(html, ms) {
+    toast.classList.remove('undo');
     toast.innerHTML = L(html);
     toast.classList.add('show');
     clearTimeout(toastTimer);
@@ -1100,6 +1131,17 @@
   }
 
   // ---------- Guardado ----------
+  // Aviso con "Deshacer": se puede volver atrás durante unos segundos
+  function showUndo(text, undo) {
+    showToast(`<span>${esc(L(text))}</span><button type="button">${L('Deshacer')}</button>`, 6000);
+    toast.classList.add('undo');
+    const key = pageKey;
+    toast.querySelector('button').addEventListener('click', () => {
+      toast.classList.remove('show', 'undo');
+      if (key === pageKey) undo();
+    });
+  }
+
   async function load() {
     try {
       const r = await chrome.storage.local.get(pageKey);
@@ -1141,7 +1183,13 @@
       if (state.openId && !state.threads.some((t) => t.id === state.openId)) state.openId = null;
       render();
     }
-    if (changes.settings) applySettings(changes.settings.newValue);
+    if (changes.settings) {
+      const { hl: oldHl, ...was } = changes.settings.oldValue || {};
+      const { hl, ...now } = changes.settings.newValue || {};
+      // Elegir tamaño o color del resaltador no redibuja nada: no se pierde lo que se está escribiendo
+      if (hl && JSON.stringify(was) === JSON.stringify(now)) state.hl = hl;
+      else applySettings(changes.settings.newValue);
+    }
     if (state.mode && Object.keys(changes).some((k) => k.startsWith('page:') && k !== pageKey)) loadAllPages();
   });
 
@@ -1151,6 +1199,7 @@
     state.hasName = !!(s && s.name && s.name.trim());
     state.modeTipSeen = !!(s && s.modeTipSeen);
     state.shareTipSeen = !!(s && s.shareTipSeen);
+    if (s && s.hl) state.hl = { size: HL_SIZES[s.hl.size] ? s.hl.size : 'm', color: HL_COLORS[s.hl.color] ? s.hl.color : 'yellow' };
     state.panelLeft = !!(s && s.panelLeft);
     state.scope = s && s.scope === 'page' ? 'page' : 'all';
     state.sort = s && s.sort === 'oldest' ? 'oldest' : 'recent';
@@ -1241,6 +1290,14 @@
     return !!(ta && ta.value.trim());
   }
 
+  // Hay una respuesta o una edición a medio escribir: no se cierra con un clic afuera
+  function replyPending() {
+    const ta = popwrap.querySelector('.pop.thread textarea');
+    const busy = !!(ta && (state.editing || ta.value.trim() || popwrap.querySelector('.pop.thread .att')));
+    if (busy) ta.focus();
+    return busy;
+  }
+
   function closeAll() {
     state.editing = null;
     state.draft = null;
@@ -1270,11 +1327,14 @@
     try { window.postMessage({ source: 'comentalo-ext', type, ...(extra || {}) }, location.origin); } catch (_) {}
   }
 
-  async function saveSetting(patch) {
-    try {
+  // De a uno: dos ajustes guardados a la vez no se pisan
+  let settingQueue = Promise.resolve();
+  function saveSetting(patch) {
+    settingQueue = settingQueue.then(async () => {
       const { settings = {} } = await chrome.storage.local.get('settings');
       await chrome.storage.local.set({ settings: { ...settings, ...patch } });
-    } catch (_) {}
+    }).catch(() => {});
+    return settingQueue;
   }
 
   root.querySelector('[data-act="collapse"]').addEventListener('click', () => {
@@ -1540,9 +1600,8 @@
 
     if (state.draft) {
       const d = document.createElement('div');
-      d.className = 'pin draft' + (IS_B ? ' plus' : '');
+      d.className = 'pin draft';
       d.dataset.draft = '1';
-      if (IS_B) d.textContent = '+';
       layer.appendChild(d);
     }
 
@@ -1552,40 +1611,24 @@
     layout();
   }
 
-  function replyComposerHTML() {
-    return `
-      <div class="composer reply-box">
-        <textarea rows="1" placeholder="${L('Escribir una respuesta')}" aria-label="${L('Escribir una respuesta')}"></textarea>
-        <div class="atts" hidden></div>
-        <input type="file" accept="image/*,video/mp4,video/webm,video/quicktime" multiple hidden>
-        <div class="r-tools">
-          <button class="tool" data-act="shot" title="${L('Capturar la pantalla')}" aria-label="${L('Adjuntar captura de la pantalla')}">${CAMERA_SVG}</button>
-          <button class="tool" data-act="rec" title="${L('Grabar un video corto de la pestaña (hasta 15 s)')}" aria-label="${L('Grabar un video corto de la pestaña')}">${REC_SVG}</button>
-          <button class="tool" data-act="pick" title="${L(IS_MAC ? L('Adjuntar imagen, GIF o video (también podés pegar con ⌘V)') : L('Adjuntar imagen, GIF o video (también podés pegar con Ctrl+V)'))}" aria-label="${L('Adjuntar imagen, GIF o video')}">${IMAGE_SVG}</button>
-          <span class="spacer"></span>
-          <button class="send send-text" disabled>${L('Responder')}</button>
-        </div>
-      </div>`;
-  }
+  const SMILE_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14c1 1.3 2.200 2 3.500 2s2.500-.7 3.500-2M9 9.500v.5M15 9.500v.5"/></svg>';
 
+  // En reposo es una línea (texto y enviar); con la primera letra se despliega la barra
   function composerHTML(placeholder, label) {
+    const pick = L(IS_MAC ? 'Adjuntar imagen, GIF o video (también podés pegar con ⌘V)' : 'Adjuntar imagen, GIF o video (también podés pegar con Ctrl+V)');
     return `
       <div class="composer">
         <textarea rows="1" placeholder="${placeholder}" aria-label="${label}"></textarea>
-        <span class="quick">
-          <button class="tool" data-act="shot" title="${L('Capturar la pantalla')}" aria-label="${L('Adjuntar captura de la pantalla')}">${CAMERA_SVG}</button>
-          <button class="tool" data-act="rec" title="${L('Grabar un video corto de la pestaña (hasta 15 s)')}" aria-label="${L('Grabar un video corto de la pestaña')}">${REC_SVG}</button>
-          <button class="tool" data-act="pick" title="${L(IS_MAC ? L('Adjuntar imagen, GIF o video (también podés pegar con ⌘V)') : L('Adjuntar imagen, GIF o video (también podés pegar con Ctrl+V)'))}" aria-label="${L('Adjuntar imagen, GIF o video')}">${IMAGE_SVG}</button>
-        </span>
         <button class="send" disabled aria-label="${L('Enviar')}">${SEND_SVG}</button>
         <div class="atts" hidden></div>
         <input type="file" accept="image/*,video/mp4,video/webm,video/quicktime" multiple hidden>
         <div class="tools">
-          <button class="tool" data-act="emoji" title="${L('Emoji')}" aria-label="${L('Agregar emoji')}" aria-expanded="false">☺</button>
+          <button class="tool" data-act="emoji" title="${L('Emoji')}" aria-label="${L('Agregar emoji')}" aria-expanded="false">${SMILE_SVG}</button>
           <button class="tool" data-act="shot" title="${L('Capturar la pantalla')}" aria-label="${L('Adjuntar captura de la pantalla')}">${CAMERA_SVG}</button>
           <button class="tool" data-act="rec" title="${L('Grabar un video corto de la pestaña (hasta 15 s)')}" aria-label="${L('Grabar un video corto de la pestaña')}">${REC_SVG}</button>
-          <button class="tool" data-act="pick" title="${L(IS_MAC ? L('Adjuntar imagen, GIF o video (también podés pegar con ⌘V)') : L('Adjuntar imagen, GIF o video (también podés pegar con Ctrl+V)'))}" aria-label="${L('Adjuntar imagen, GIF o video')}">${IMAGE_SVG}</button>
+          <button class="tool" data-act="pick" title="${pick}" aria-label="${L('Adjuntar imagen, GIF o video')}">${IMAGE_SVG}</button>
           <span class="spacer"></span>
+          <button type="button" class="shot-note" data-act="auto" aria-pressed="false" title="${L('Ver la captura del elemento que va con el comentario')}" hidden>${L('Con captura')}</button>
           <button class="send" disabled aria-label="${L('Enviar')}">${SEND_SVG}</button>
         </div>
       </div>`;
@@ -1593,6 +1636,10 @@
 
   function renderPopover() {
     state.menu = null;
+    // Lo que se estaba respondiendo no se pierde si el hilo se vuelve a dibujar
+    const oldPop = popwrap.querySelector('.pop.thread');
+    const oldTa = oldPop && oldPop.querySelector('.composer textarea');
+    const keepReply = oldTa && oldPop.dataset.id === state.openId ? oldTa.value : '';
     popwrap.innerHTML = '';
     if (!state.visible) return;
 
@@ -1601,11 +1648,9 @@
       pop.className = 'pop new';
       pop.setAttribute('role', 'dialog');
       pop.setAttribute('aria-label', L('Nuevo comentario'));
-      pop.style.width = '300px';
       pop.innerHTML = composerHTML(L('Agregá un comentario'), L('Nuevo comentario'));
-      if (state.draft.quote) pop.insertAdjacentHTML('afterbegin', `<blockquote class="quote">${esc(state.draft.quote.text)}</blockquote>`);
-      if (!state.hasName && !DEMO) pop.querySelector('.composer').insertAdjacentHTML('beforebegin', `<label class="sign"><span class="sign-av" aria-hidden="true">?</span><span class="sign-l">${L('Firmá como')}</span><input type="text" class="sign-in" maxlength="60" autocomplete="name" placeholder="${L('Tu nombre')}" aria-label="${L('Tu nombre en los comentarios')}"></label>`);
-      if (state.draft.targetLabel) pop.insertAdjacentHTML('afterbegin', `<div class="capnote">${CAMERA_SVG}<span>${L(DEMO && typeof window.__comentaloDemoCapture !== 'function' ? 'Sobre' : 'Captura de')} <b>${esc(state.draft.targetLabel)}</b></span></div>`);
+      if (state.draft.quote) pop.insertAdjacentHTML('afterbegin', `<blockquote class="cita">“${esc(state.draft.quote.text)}”</blockquote>`);
+      if (!state.hasName && !DEMO) pop.querySelector('.composer').insertAdjacentHTML('beforebegin', `<label class="sign"><span class="sign-l">${L('Firmá como')}</span><input type="text" class="sign-in" maxlength="60" autocomplete="name" placeholder="${L('Tu nombre')}" aria-label="${L('Tu nombre en los comentarios')}"></label>`);
       popwrap.appendChild(pop);
       const signIn = pop.querySelector('.sign-in');
       if (signIn) {
@@ -1613,20 +1658,17 @@
           e.stopPropagation();
           if (e.key === 'Enter') { e.preventDefault(); const ta = pop.querySelector('textarea'); if (ta) ta.focus(); }
         });
-        signIn.addEventListener('input', () => {
-          const v = signIn.value.trim();
-          pop.querySelector('.sign-av').textContent = v ? initials(v) : '?';
-        });
       }
       wireCompose(pop, (text, images) => {
         const typed = signIn && signIn.value.trim();
         if (typed) { state.name = typed.slice(0, 60); state.hasName = true; }
         const n = state.threads.reduce((m, t) => Math.max(m, t.n), 0) + 1;
-        const { preImages, ...draftData } = state.draft;
+        const { preImages, hasAuto, wantShot, ...draftData } = state.draft;
         state.threads.push({
           id: uid(),
           n,
           ...draftData,
+          shot: !!hasAuto, // la primera imagen es la captura automática del elemento
           url: location.href.split('#')[0],
           resolved: false,
           createdAt: Date.now(),
@@ -1646,6 +1688,7 @@
         }
         if (typed) setName(typed); else save();
         render();
+        if (wantShot && !hasAuto) attachShot(fresh);
       }, closeAll);
       return;
     }
@@ -1654,129 +1697,60 @@
     if (!t) return;
 
     const pop = document.createElement('div');
-    pop.className = 'pop thread';
+    pop.className = 'pop thread' + (t.remote ? ' remote' : t.resolved ? ' done' : '');
+    pop.dataset.id = t.id;
     pop.setAttribute('role', 'dialog');
     pop.setAttribute('aria-label', `${L('Comentario')} ${t.n}`);
     const st = statusOf(t);
-    const targetText = t.quote
-      ? L('Sobre el texto seleccionado')
-      : t.targetLabel
-      ? (() => { const [nm, tag] = t.targetLabel.split(' · '); return `${L('Sobre')} ${nm}${tag ? ` (${tag})` : ''}`; })()
-      : '';
-    const attLabel = (src, i, ci) => (isVideo(src) ? L('Video') : /gif$/.test(mediaExt(src)) ? 'GIF' : ci === 0 && i === 0 && t.targetLabel ? L('Captura del elemento') : L('Imagen'));
+    const first = t.comments[0] || {};
+    const autoShot = (t.shot === undefined ? !!t.targetLabel : t.shot) && (first.images || [])[0];
+    const dots = (attrs) => `<button class="icon" ${attrs} title="${L('Más opciones')}" aria-label="${L('Más opciones')}" aria-haspopup="true" aria-expanded="false">${DOTS_SVG}</button>`;
+    const envHTML = (c) => {
+      const env = c.env;
+      if (!env || !state.details.has(c.id)) return '';
+      return `<div class="det"><dl>
+        ${env.os ? `<dt>${L('Sistema')}</dt><dd>${esc(env.os)}</dd>` : ''}
+        ${env.browser ? `<dt>${L('Navegador')}</dt><dd>${esc(env.browser)}</dd>` : ''}
+        ${env.vw ? `<dt>${L('Ventana')}</dt><dd>${esc(env.vw)} × ${esc(env.vh)}</dd>` : ''}
+        ${env.sw ? `<dt>${L('Pantalla')}</dt><dd>${esc(env.sw)} × ${esc(env.sh)}${env.dpr && env.dpr !== 1 ? ` @${esc(env.dpr)}x` : ''}</dd>` : ''}
+      </dl></div>`;
+    };
+    const commentHTML = (c, ci) => {
+      const imgs = (c.images || []).map((src, i) => [src, i]).filter(([, i]) => !(ci === 0 && i === 0 && autoShot));
+      const chips = ci === 0 && (t.type || st !== 'open')
+        ? `<div>${t.type ? `<span class="tchip t-${esc(t.type)}">${typeLabel(t.type)}</span>` : ''}${st !== 'open' ? `<span class="schip s-${st}">${statusLabel(st)}</span>` : ''}</div>`
+        : '';
+      return `<div class="c" data-cid="${esc(c.id)}">
+        ${ci ? `<div class="who"><span class="name">${esc(c.author || state.name)}</span><span class="time">${timeAgo(c.createdAt)}</span>${t.remote ? '' : dots(`data-menu="comment" data-cid="${esc(c.id)}"`)}</div>` : ''}
+        ${state.editing === c.id
+          ? `<textarea class="edit-box" rows="2" aria-label="${L('Editar comentario')}">${esc(c.text)}</textarea>`
+          : c.text ? `<div class="text">${esc(c.text)}${c.editedAt ? ` <span class="edited">${L('(editado)')}</span>` : ''}</div>` : ''}
+        ${imgs.length ? `<div class="imgs${imgs.length > 1 ? ' many' : ''}">${imgs.map(([src, i]) => `<button type="button" data-img="${esc(c.id)}:${i}" aria-label="${L('Ver en grande')}">${mediaHTML(src, '', L(isVideo(src) ? 'Video {n} del comentario' : 'Imagen {n} del comentario', { n: i + 1 }))}${isVideo(src) ? '<span class="play">▶</span>' : ''}</button>`).join('')}</div>` : ''}
+        ${chips}${envHTML(c)}
+      </div>`;
+    };
+    const quoteLost = t.quote && !quoteRange(t.id, t.quote);
     pop.innerHTML = `
       <div class="th-head">
-        <span class="th-pin${t.resolved ? ' done' : ''}" aria-hidden="true">${t.n}</span>
-        <h2 class="th-title">${L('Comentario')}<span class="vh"> ${t.n}</span></h2>
-        ${t.remote ? `<span class="chip remote">${L('Compartido con vos')}</span>` : DEMO && t.share ? `<span class="chip">${L('Compartido')}</span>` : ''}
-        <span class="spacer"></span>
+        <span class="name">${esc(first.author || state.name)}</span><span class="time">${timeAgo(first.createdAt || t.createdAt)}</span>
         ${t.remote || DEMO
-          ? `<button class="icon" data-menu="thread" title="${L('Más opciones')}" aria-label="${L('Más opciones')}" aria-haspopup="menu" aria-expanded="false">${DOTS_SVG}</button>`
-          : `<span class="sh-split${t.share ? ' on' : ''}${Date.now() < shareTipUntil && !t.share ? ' tip-on' : ''}" data-tip="${L('Copiá el link y mandáselo a quien quieras')}"><button type="button" class="sh-main" data-act="share" title="${t.share ? L('Ya está compartido. Tocá para copiar el link otra vez') : L('Copiar link para compartir')}">${t.share ? CHECK_SM_SVG : LINK_SVG}<span>${t.share ? L('Compartido') : L('Compartir')}</span></button><button type="button" class="sh-more" data-menu="thread" title="${L('Más opciones')}" aria-label="${L('Más opciones')}" aria-haspopup="menu" aria-expanded="false">${DOWN_SVG}</button></span>`}
-        <button class="icon" data-act="close" title="${L('Cerrar')}" aria-label="${L('Cerrar')}">${CLOSE_SVG}</button>
-      </div>
-      <div class="th-ctx">
-        <div class="th-where">
-          <span class="doc">${DOC_SVG}</span>
-          <span class="th-wt"><b>${esc(hostOf(threadUrl(t)))}</b>${targetText ? `<span>${esc(targetText)}</span>` : ''}</span>
-          <a class="pg-btn share" href="${esc(threadUrl(t))}" target="_blank" rel="noopener" title="${L('Abrir la página en una pestaña nueva')}">${L('Abrir página')}${EXT_SVG}</a>
-        </div>
-        ${t.quote ? `<blockquote class="quote">${esc(t.quote.text)}</blockquote>` : ''}
-        ${
-          t.remote
-            ? (t.type || st !== 'open') ? `<div class="ro-meta">${t.type ? `<span class="tchip t-${t.type}">${typeLabel(t.type)}</span>` : ''}<span class="schip s-${st}">${statusLabel(st)}</span></div>` : ''
-            : `<div class="th-fields">
-                <label class="fld"><span>${L('Estado')}</span><span class="sel${st === 'resolved' ? ' s-resolved' : ''}"><select data-set="status">${STATUSES.map(([v, k]) => `<option value="${v}"${st === v ? ' selected' : ''}>${L(k)}</option>`).join('')}</select>${DOWN_SVG}</span></label>
-                <label class="fld"><span>${L('Tipo')}</span><span class="sel"><select data-set="type">${TYPES.map(([v, k]) => `<option value="${v}"${(t.type || '') === v ? ' selected' : ''}>${L(k)}</option>`).join('')}</select>${DOWN_SVG}</span></label>
-                <button type="button" class="th-res${t.resolved ? ' re' : ''}" data-act="resolve">${t.resolved ? REOPEN_SM_SVG + L('Reabrir') : CHECK_SM_SVG + L('Resolver')}</button>
-              </div>`
-        }
+          ? dots('data-menu="thread"')
+          : `<span class="sh-split${t.share ? ' on' : ''}${Date.now() < shareTipUntil && !t.share ? ' tip-on' : ''}" data-tip="${L('Copiá el link y mandáselo a quien quieras')}"><button type="button" class="sh-main" data-act="share" title="${t.share ? L('Ya está compartido. Tocá para copiar el link otra vez') : L('Copiar link para compartir')}">${t.share ? CHECK_SM_SVG : LINK_SVG}<span>${t.share ? L('Compartido') : L('Compartir')}</span></button><button type="button" class="sh-more" data-menu="thread" title="${L('Más opciones')}" aria-label="${L('Más opciones')}" aria-haspopup="true" aria-expanded="false">${DOWN_SVG}</button></span>`}
+        ${t.remote ? '' : `<button class="icon res${t.resolved ? ' on' : ''}" data-act="resolve" title="${t.resolved ? L('Reabrir') : L('Resolver')}" aria-label="${t.resolved ? L('Reabrir') : L('Resolver')}">${CHECK_SM_SVG}</button>`}
       </div>
       <div class="list">
-        ${t.comments
-          .map((c, ci) => {
-            const who = c.author || state.name;
-            const imgs = c.images || [];
-            const body =
-              state.editing === c.id
-                ? `<textarea class="edit-box" rows="2" aria-label="${L('Editar comentario')}">${esc(c.text)}</textarea>
-                   <div class="edit-hint">${L('Enter para guardar · Esc para cancelar')}</div>`
-                : `${c.text ? `<div class="text">${esc(c.text)}${c.editedAt ? ` <span class="edited">${L('(editado)')}</span>` : ''}</div>` : ''}${imgs
-                    .map((src, i) => `<figure class="cap">
-                        <figcaption><span>${attLabel(src, i, ci)}</span><button type="button" class="cap-x" data-img="${c.id}:${i}" title="${L('Ver en grande')}" aria-label="${L('Ver en grande')}: ${attLabel(src, i, ci)}">${EXPAND_SVG}</button></figcaption>
-                        <button type="button" class="cap-m" data-img="${c.id}:${i}" aria-label="${L('Ver en grande')}: ${attLabel(src, i, ci)}">${mediaHTML(src, '', L(isVideo(src) ? 'Video {n} del comentario' : 'Imagen {n} del comentario', { n: i + 1 }))}</button>
-                      </figure>`)
-                    .join('')}`;
-            const open = state.details.has(c.id);
-            const env = c.env;
-            const det = env && state.editing !== c.id
-              ? `<div class="det">
-                  <button type="button" class="det-b" data-det="${c.id}" aria-expanded="${open}">${L('Detalles técnicos')}<span class="chev">${DOWN_SVG}</span></button>
-                  ${open ? `<dl>
-                    ${env.os ? `<dt>${L('Sistema')}</dt><dd>${esc(env.os)}</dd>` : ''}
-                    ${env.browser ? `<dt>${L('Navegador')}</dt><dd>${esc(env.browser)}</dd>` : ''}
-                    ${env.vw ? `<dt>${L('Ventana')}</dt><dd>${env.vw} × ${env.vh}</dd>` : ''}
-                    ${env.sw ? `<dt>${L('Pantalla')}</dt><dd>${env.sw} × ${env.sh}${env.dpr && env.dpr !== 1 ? ` @${env.dpr}x` : ''}</dd>` : ''}
-                  </dl>` : ''}
-                </div>`
-              : '';
-            return `<div class="c" data-cid="${c.id}">
-              <span class="avatar" aria-hidden="true">${esc(initials(who))}</span>
-              <div class="main">
-                <div class="who">
-                  <span class="name">${esc(who)}</span>
-                  <span class="time">${timeAgo(c.createdAt)}</span>
-                  ${t.remote ? '' : `<button class="icon" data-menu="comment" data-cid="${c.id}" title="${L('Más opciones')}" aria-label="${L('Más opciones')}" aria-haspopup="menu" aria-expanded="false">${DOTS_SVG}</button>`}
-                </div>
-                ${body}
-                ${det}
-              </div>
-            </div>`;
-          })
-          .join('')}
+        ${quoteLost ? `<blockquote class="cita">“${esc(t.quote.text)}”</blockquote>` : ''}
+        ${t.comments.map(commentHTML).join('')}
       </div>
-      ${
-        t.remote
-          ? `<div class="ro"><span>${L('Solo lectura. Lo compartió {who}.', { who: esc((t.comments[0] && t.comments[0].author) || L('alguien')) })}</span><button type="button" data-act="keep">${L('Guardar en mis comentarios')}</button></div>`
-          : `<div class="reply2">${replyComposerHTML()}</div>`
-      }${navHTML(t)}`;
+      ${t.remote
+        ? `<div class="th-foot th-row"><span>${L('Solo lectura')}</span><button type="button" class="tbtn main" data-act="keep">${L('Guardar en los míos')}</button></div>`
+        : state.editing
+        ? `<div class="th-foot th-row"><button type="button" class="tbtn" data-act="edit-x">${L('Cancelar')}</button><button type="button" class="tbtn main" data-act="edit-ok">${L('Guardar')}</button></div>`
+        : `<div class="th-foot">${composerHTML(L('Responder'), L('Escribir una respuesta'))}</div>${navHTML(t)}`}`;
     popwrap.appendChild(pop);
 
-    pop.querySelector('[data-act="close"]').addEventListener('click', closeAll);
     const resolveBtn = pop.querySelector('[data-act="resolve"]');
-    if (resolveBtn) resolveBtn.addEventListener('click', () => {
-      t.resolved = !t.resolved;
-      t.status = t.resolved ? 'resolved' : 'open';
-      save();
-      syncShare(t);
-      render();
-    });
-    pop.querySelectorAll('select[data-set]').forEach((sel) =>
-      sel.addEventListener('change', () => {
-        if (sel.dataset.set === 'status') {
-          setStatus(t, sel.value);
-          if (sel.value === 'resolved' && !state.showResolved) { state.openId = t.id; render(); }
-        } else setType(t, sel.value);
-      })
-    );
-    const nextBtn = pop.querySelector('[data-act="next"]');
-    // La primera vez, el tooltip aparece solo unos segundos
-    if (nextBtn && !nextTipShown && state.threads.length > 1) {
-      nextTipShown = true;
-      chrome.storage.local.get('settings').then(({ settings = {} }) => {
-        if (settings.nextTipSeen) return;
-        chrome.storage.local.set({ settings: { ...settings, nextTipSeen: true } }).catch(() => {});
-        tipUntil = Date.now() + 4000;
-        const b = root.querySelector('.pop [data-act="next"]');
-        if (b) b.classList.add('tip-on');
-        setTimeout(() => root.querySelectorAll('.tip-on').forEach((x) => x.classList.remove('tip-on')), 4000);
-      }).catch(() => {});
-    }
-    if (nextBtn) nextBtn.addEventListener('click', () => {
-      const nx = nextPending(t.id);
-      if (!nx) return showToast(L('No hay otros comentarios pendientes en esta página.'), 2500);
-      focusThread(nx.id);
-    });
+    if (resolveBtn) resolveBtn.addEventListener('click', () => changeStatus(t, t.resolved ? 'open' : 'resolved'));
     pop.querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', (e) => {
       e.stopPropagation();
       const list = navList(t);
@@ -1788,20 +1762,6 @@
     if (shBtn) shBtn.addEventListener('click', (e) => { e.stopPropagation(); shareThread(t); });
     const keepBtn = pop.querySelector('[data-act="keep"]');
     if (keepBtn) keepBtn.addEventListener('click', () => keepRemote(t));
-    pop.querySelectorAll('[data-det]').forEach((b) =>
-      b.addEventListener('click', () => {
-        const id = b.dataset.det;
-        if (state.details.has(id)) state.details.delete(id); else state.details.add(id);
-        const keep = pop.querySelector('.list') ? pop.querySelector('.list').scrollTop : 0;
-        render();
-        const np = popwrap.querySelector('.pop.thread');
-        if (np) {
-          const l = np.querySelector('.list'); if (l) l.scrollTop = keep;
-          const again = np.querySelector(`[data-det="${id}"]`); if (again) again.focus();
-        }
-      })
-    );
-
     pop.querySelectorAll('[data-img]').forEach((b) =>
       b.addEventListener('click', () => {
         const [cid, i] = b.dataset.img.split(':');
@@ -1810,37 +1770,43 @@
       })
     );
     // Re-ubicar cuando cargan las imágenes
-    pop.querySelectorAll('.imgs img, .imgs video, .cap img, .cap video').forEach((img) => img.addEventListener(img.tagName === 'VIDEO' ? 'loadedmetadata' : 'load', () => {
+    pop.querySelectorAll('.imgs img, .imgs video').forEach((img) => img.addEventListener(img.tagName === 'VIDEO' ? 'loadedmetadata' : 'load', () => {
       layout();
       const l = pop.querySelector('.list');
-      if (l) l.scrollTop = l.scrollHeight;
+      if (l && !state.editing) l.scrollTop = l.scrollHeight;
     }));
 
-    // Menús ···
+    // Menús
+    const detailsItem = (c) => (c.env ? [[L('Detalles técnicos'), () => {
+      if (state.details.has(c.id)) state.details.delete(c.id); else state.details.add(c.id);
+      render();
+    }]] : []);
     pop.querySelectorAll('[data-menu]').forEach((btn) =>
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        const isThread = btn.dataset.menu === 'thread';
-        const items = isThread
-          ? t.remote
-            ? [
-                [L('Copiar link'), () => copyText(`${SHARE_BASE}/c/${t.remoteId}`, L('Link copiado'))],
-                [L('Guardar en mis comentarios'), () => keepRemote(t)],
-                [L('Copiar dirección de la página'), () => copyText(threadUrl(t), L('Dirección copiada'))],
-              ]
-            : [
+        if (state.menu && state.menu.btn === btn) return closeMenu();
+        const shot = autoShot ? [[L('Ver captura del elemento'), () => openLightbox(autoShot)]] : [];
+        const address = [L('Copiar dirección de la página'), () => copyText(threadUrl(t), L('Dirección copiada'))];
+        const edit = (id) => [L('Editar'), () => { state.editing = id; render(); }];
+        const c = t.comments.find((x) => x.id === btn.dataset.cid);
+        const items = btn.dataset.menu === 'comment'
+          ? [edit(c.id), [L('Copiar texto'), () => copyText(c.text || '')], ...detailsItem(c), 'sep', [L('Borrar'), () => deleteComment(t, c.id), 'danger']]
+          : t.remote
+          ? [[L('Copiar link'), () => copyText(`${SHARE_BASE}/c/${t.remoteId}`, L('Link copiado'))], ...shot, ...detailsItem(first), address]
+          : [
+              { label: L('Estado'), value: st, options: STATUSES, set: (v) => changeStatus(t, v) },
+              { label: L('Tipo'), value: t.type || '', options: TYPES, set: (v) => setType(t, v) },
+              'sep',
               ...(DEMO ? [[L('Copiar link para compartir'), () => shareThread(t)]] : []),
+              ...shot,
+              ...detailsItem(first),
+              address,
               [L('Compartir todos los de esta página'), () => sharePage()],
               ...(t.share ? [[L('Dejar de compartir'), () => unshareThread(t)]] : []),
-              [L('Copiar dirección de la página'), () => copyText(threadUrl(t), L('Dirección copiada'))],
-              [t.resolved ? L('Marcar como no resuelto') : L('Marcar como resuelto'), () => setStatus(t, t.resolved ? 'open' : 'resolved')],
-              [L('Borrar hilo'), () => deleteThread(t)],
-            ]
-          : [
-              ...(t.remote ? [] : [[L('Copiar link para compartir'), () => shareThread(t)]]),
-              [L('Editar'), () => { state.editing = btn.dataset.cid; render(); }],
-              [L('Copiar texto'), () => copyText((t.comments.find((c) => c.id === btn.dataset.cid) || {}).text || '')],
-              [L('Borrar comentario'), () => deleteComment(t, btn.dataset.cid)],
+              'sep',
+              edit(first.id),
+              [L('Copiar texto'), () => copyText(first.text || '')],
+              [L('Borrar'), () => deleteThread(t), 'danger'],
             ];
         openMenu(pop, btn, items);
       })
@@ -1850,30 +1816,35 @@
     const editBox = pop.querySelector('.edit-box');
     if (editBox) {
       const c = t.comments.find((x) => x.id === state.editing);
-      editBox.style.height = editBox.scrollHeight + 2 + 'px';
+      const stopEdit = () => { state.editing = null; render(); };
+      const saveEdit = () => {
+        const v = editBox.value.trim();
+        if (v && c && v !== c.text) {
+          c.text = v;
+          c.editedAt = Date.now();
+          save();
+          syncShare(t);
+        }
+        stopEdit();
+      };
+      editBox.style.height = Math.max(54, editBox.scrollHeight) + 'px';
       editBox.addEventListener('keydown', (e) => {
         e.stopPropagation();
         if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
           e.preventDefault();
-          const v = editBox.value.trim();
-          if (v && c && v !== c.text) {
-            c.text = v;
-            c.editedAt = Date.now();
-            save();
-            syncShare(t);
-          }
-          state.editing = null;
-          render();
+          saveEdit();
         } else if (e.key === 'Escape') {
           e.preventDefault();
-          state.editing = null;
-          render();
+          stopEdit();
         }
       });
+      pop.querySelector('[data-act="edit-ok"]').addEventListener('click', saveEdit);
+      pop.querySelector('[data-act="edit-x"]').addEventListener('click', stopEdit);
       ['keyup', 'keypress'].forEach((ev) => editBox.addEventListener(ev, (e) => e.stopPropagation()));
       editBox.addEventListener('input', () => {
         editBox.style.height = 'auto';
-        editBox.style.height = editBox.scrollHeight + 2 + 'px';
+        editBox.style.height = Math.max(54, editBox.scrollHeight) + 'px';
+        layout();
       });
       setTimeout(() => {
         editBox.focus();
@@ -1882,14 +1853,18 @@
     }
 
     wireCompose(pop, (text, images) => {
+      const sent = pop.querySelector('.composer textarea');
+      if (sent) sent.value = '';
       t.comments.push({ id: uid(), author: state.name, text, ...(images.length ? { images } : {}), createdAt: Date.now(), env: envNow() });
       save();
       syncShare(t);
       render();
     }, closeAll, !state.editing);
+    if (keepReply && pop.__setText) pop.__setText(keepReply);
 
     const list = pop.querySelector('.list');
-    list.scrollTop = list.scrollHeight;
+    const target = state.editing && list.querySelector(`[data-cid="${state.editing}"]`);
+    list.scrollTop = target ? target.offsetTop - list.offsetTop : list.scrollHeight;
   }
 
   // ---------- Compartir ----------
@@ -1975,10 +1950,10 @@
           : 'Compartir este comentario\n\n' +
               'Para crear el link, este comentario (texto, imágenes y videos, tu nombre, la dirección de la página y los datos de tu dispositivo: sistema, navegador, tamaño de ventana y de pantalla) se sube a comentalo.app. ' +
               'Cualquier persona que tenga el link lo va a poder ver.\n\n' +
-              'Tus otros comentarios siguen guardados solo en tu navegador. Podés dejar de compartir cuando quieras desde el menú ···.\n\n' +
+              'Tus otros comentarios siguen guardados solo en tu navegador. Podés dejar de compartir cuando quieras desde la flecha al lado de Compartir.\n\n' +
               '¿Compartir?'
       );
-      if (ok) await chrome.storage.local.set({ settings: { ...settings, shareConsent: true } });
+      if (ok) await saveSetting({ shareConsent: true });
       return ok;
     } catch (_) {
       return false;
@@ -2044,8 +2019,6 @@
 
   // ---------- Datos del dispositivo de cada comentario ----------
   let envCache = null;
-  let nextTipShown = false;
-  let tipUntil = 0;
   let shareTipUntil = 0;
   function detectEnv() {
     if (envCache) return envCache;
@@ -2116,6 +2089,12 @@
     syncShare(t);
     render();
   }
+  function changeStatus(t, st) {
+    const prev = statusOf(t);
+    if (st === prev) return;
+    setStatus(t, st);
+    if (st === 'resolved') showUndo('Comentario resuelto', () => setStatus(t, prev));
+  }
   function setType(t, ty) {
     if (ty) t.type = ty; else delete t.type;
     save();
@@ -2133,20 +2112,11 @@
     const list = navList(t);
     if (list.length < 2) return '';
     const i = list.findIndex((x) => x.id === t.id) + 1;
-    return `<nav class="th-nav" aria-label="${L('Comentarios de esta página')}">
-        <button type="button" data-nav="-1" aria-label="${L('Comentario anterior')}">${PREV_SVG}<span>${L('Anterior')}</span></button>
-        <span class="th-nav-n">${L('{i} de {n}').replace('{i}', i).replace('{n}', list.length)}</span>
-        <button type="button" data-nav="1" aria-label="${L('Comentario siguiente')}"><span>${L('Siguiente')}</span>${NEXT2_SVG}</button>
+    return `<nav class="th-foot th-row" aria-label="${L('Comentarios de esta página')}">
+        <span>${L('{i} de {n}').replace('{i}', i).replace('{n}', list.length)}</span>
+        <button type="button" class="icon" data-nav="-1" title="${L('Comentario anterior')}" aria-label="${L('Comentario anterior')}">${PREV_SVG}</button>
+        <button type="button" class="icon" data-nav="1" title="${L('Comentario siguiente')}" aria-label="${L('Comentario siguiente')}">${NEXT2_SVG}</button>
       </nav>`;
-  }
-
-  function nextPending(fromId) {
-    const list = state.threads.filter((t) => isPending(t)).sort((a, b) => a.n - b.n);
-    if (!list.length) return null;
-    const cur = state.threads.find((t) => t.id === fromId);
-    const after = list.find((t) => cur && t.n > cur.n && t.id !== fromId);
-    const next = after || list.find((t) => t.id !== fromId);
-    return next || null;
   }
 
   // ---------- Exportar CSV ----------
@@ -2203,9 +2173,7 @@
   async function setName(name) {
     name = String(name || '').trim().slice(0, 60);
     if (!name) return;
-    let settings = {};
-    try { settings = (await chrome.storage.local.get('settings')).settings || {}; } catch (_) {}
-    try { await chrome.storage.local.set({ settings: { ...settings, name } }); } catch (_) {}
+    await saveSetting({ name });
     const defaults = new Set(['Vos', 'You', L('Vos')]);
     for (const t of state.threads) for (const c of t.comments) if (!c.author || defaults.has(c.author)) c.author = name;
     state.name = name;
@@ -2384,20 +2352,35 @@
   }
 
   function deleteThread(t) {
-    if (!confirm(L('¿Borrar el comentario #{n} y sus respuestas?', { n: t.n }) + (t.share ? L(' El link compartido también va a dejar de funcionar.') : ''))) return;
+    // Si está compartido, el link se da de baja en el momento: eso no se puede deshacer y se confirma antes
+    if (t.share && !confirm(L('¿Borrar el comentario #{n} y sus respuestas?', { n: t.n }) + L(' El link compartido también va a dejar de funcionar.'))) return;
     if (t.share) api('DELETE', `/api/c/${t.share.id}`, null, { 'x-comentalo-token': t.share.token }).catch(() => {});
     state.threads = state.threads.filter((x) => x.id !== t.id);
     state.openId = null;
     save();
     render();
+    if (!t.share) showUndo('Comentario borrado', () => {
+      state.threads.push(t);
+      state.threads.sort((a, b) => a.n - b.n);
+      state.openId = t.id;
+      save();
+      render();
+    });
   }
 
   function deleteComment(t, cid) {
     if (t.comments.length === 1) return deleteThread(t);
-    if (!confirm(L('¿Borrar este comentario?'))) return;
-    t.comments = t.comments.filter((c) => c.id !== cid);
+    const i = t.comments.findIndex((c) => c.id === cid);
+    const [gone] = t.comments.splice(i, 1);
     save();
+    syncShare(t);
     render();
+    showUndo('Respuesta borrada', () => {
+      t.comments.splice(i, 0, gone);
+      save();
+      syncShare(t);
+      render();
+    });
   }
 
   function copyText(text, msg = L('Copiado')) {
@@ -2408,10 +2391,22 @@
     closeMenu();
     const menu = document.createElement('div');
     menu.className = 'menu';
-    menu.setAttribute('role', 'menu');
-    items.forEach(([label, fn]) => {
+    menu.tabIndex = -1;
+    items.forEach((item) => {
+      if (item === 'sep') return menu.appendChild(document.createElement('hr'));
+      if (!Array.isArray(item)) {
+        const row = document.createElement('label');
+        row.append(item.label);
+        const sel = document.createElement('select');
+        item.options.forEach(([v, k]) => sel.add(new Option(L(k), v, false, v === item.value)));
+        sel.addEventListener('change', () => { const v = sel.value; closeMenu(); item.set(v); });
+        row.appendChild(sel);
+        return menu.appendChild(row);
+      }
+      const [label, fn, cls] = item;
       const b = document.createElement('button');
-      b.setAttribute('role', 'menuitem');
+      b.type = 'button';
+      if (cls) b.className = cls;
       b.textContent = label;
       b.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -2424,10 +2419,13 @@
     const pr = pop.getBoundingClientRect();
     const br = btn.getBoundingClientRect();
     menu.style.top = br.bottom - pr.top + 4 + 'px';
-    menu.style.right = pr.right - br.right + 'px';
+    menu.style.right = Math.max(6, pr.right - br.right - 36) + 'px';
+    // Si no entra hacia abajo, se corre hacia arriba
+    const over = menu.getBoundingClientRect().bottom - (window.innerHeight - 8);
+    if (over > 0) menu.style.top = parseFloat(menu.style.top) - over + 'px';
     btn.setAttribute('aria-expanded', 'true');
     state.menu = { menu, btn };
-    setTimeout(() => menu.querySelector('button').focus(), 0);
+    setTimeout(() => menu.focus(), 0);
   }
 
   function closeMenu() {
@@ -2451,14 +2449,41 @@
     // dataURLs ya comprimidas (en la versión B, la captura del elemento llega precargada)
     const images = pop.classList.contains('new') && state.draft && state.draft.preImages ? state.draft.preImages : [];
     let pending = 0;
+    // La captura automática del elemento va primera y no despliega la caja por sí sola
+    const draft = pop.classList.contains('new') ? state.draft : null;
+    const note = box.querySelector('[data-act="auto"]');
+    let showAuto = false;
+    const auto = () => (draft && draft.hasAuto ? 1 : 0);
+    note.addEventListener('click', async () => {
+      if (draft.wantShot && !draft.hasAuto) {
+        note.disabled = true;
+        try {
+          const src = await captureTarget(draft.target);
+          if (state.draft !== draft) return;
+          if (src) { images.unshift(src); draft.hasAuto = true; }
+        } catch (err) {
+          showToast(esc((err && err.message) || L('No se pudo capturar la pantalla')), 3500);
+        } finally {
+          note.disabled = false;
+        }
+        if (!draft.hasAuto) return;
+      }
+      showAuto = !showAuto;
+      note.setAttribute('aria-pressed', String(showAuto));
+      drawAtts();
+      update();
+      ta.focus();
+    });
 
     const update = () => {
-      const has = !!ta.value.trim() || images.length > 0;
+      const own = images.length - auto();
+      const has = !!ta.value.trim() || own > 0;
+      note.hidden = !auto() && !(draft && draft.wantShot);
       box.classList.toggle('filled', has || pending > 0 || !!box.querySelector('.emojis'));
       sends.forEach((b) => (b.disabled = !has || pending > 0));
-      attsEl.hidden = !images.length && !pending;
+      attsEl.hidden = !own && !pending && !(showAuto && auto());
       ta.style.height = 'auto';
-      const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.min(Math.max(ta.scrollHeight, box.classList.contains('reply-box') ? 18 : 32), 180) + 'px'; };
+      const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.min(Math.max(ta.scrollHeight, box.classList.contains('filled') ? 54 : 32), 180) + 'px'; };
       fit();
       layout();
       // La caja puede cambiar de ancho al reubicarse: se vuelve a medir.
@@ -2467,18 +2492,20 @@
     const submit = () => {
       if (pending) return;
       const v = ta.value.trim();
-      if (v || images.length) onSubmit(v, images.slice());
+      if (v || images.length > auto()) onSubmit(v, images.slice());
     };
 
     function drawAtts() {
       attsEl.innerHTML = '';
       images.forEach((src, i) => {
+        if (i === 0 && auto() && !showAuto) return;
         const d = document.createElement('div');
         d.className = 'att';
         const kind = isVideo(src) ? 'VIDEO' : /gif$/.test(mediaExt(src)) ? 'GIF' : '';
         const editable = !kind;
         d.innerHTML = `${mediaHTML(src, '', L('Adjunto {n}', { n: i + 1 }))}${kind ? `<span class="kind">${kind}</span>` : ''}${editable ? `<button type="button" class="mark" title="${L('Marcar la imagen')}" aria-label="${L('Marcar adjunto {n}', { n: i + 1 })}">✎</button>` : ''}<button type="button" class="rm" aria-label="${L('Quitar adjunto {n}', { n: i + 1 })}">✕</button>`;
         d.querySelector('.rm').addEventListener('click', () => {
+          if (i === 0 && auto()) draft.hasAuto = draft.wantShot = false;
           images.splice(i, 1);
           drawAtts();
           update();
@@ -2509,6 +2536,7 @@
       drawAtts();
       update();
     };
+    pop.__setText = (v) => { ta.value = v; update(); };
     if (images.length) pop.__refresh();
 
     async function addImage(promise) {
@@ -2658,6 +2686,96 @@
     }
   }
 
+  // ---------- Resaltador: tamaños, colores y línea derecha ----------
+  const penSVG = '<path d="M14.6 3.600l5.800 5.800-6.300 6.300-5.800-5.800z" fill="currentColor"/><path d="M7.300 11l5.700 5.700-2.200 1.800H7.500L5.500 16.500v-3.300z" fill="currentColor"/><path class="tip" d="M4.700 17.700l1.700 1.700L3.200 20.800z" fill="currentColor"/>';
+
+  // Muestra el selector pegado al botón del resaltador y devuelve sus controles
+  function hlPicker(ov, bar, btn, onChange) {
+    const SQ = 'M6 5c-2 4-4 9-1.500 9.500C8 15 11 9 12.500 10.500c1.500 2 .5 7 7 8';
+    const el = document.createElement('div');
+    el.className = 'hl-pop';
+    el.setAttribute('role', 'toolbar');
+    el.setAttribute('aria-label', L('Tamaño y color del resaltador'));
+    const sizes = [['s', 1.8, L('Fino, para texto chico (1)')], ['m', 3.4, L('Medio, para texto común (2)')], ['l', 5.4, L('Grueso, para títulos (3)')]];
+    const names = { yellow: L('Amarillo'), orange: L('Naranja'), red: L('Rojo'), green: L('Verde'), blue: L('Azul'), violet: L('Violeta') };
+    el.innerHTML = `
+      <div role="group" aria-label="${L('Tamaño')}">${sizes.map(([k, w, l]) => `<button type="button" data-hs="${k}" title="${l}" aria-label="${l}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${SQ}"/></svg></button>`).join('')}</div>
+      <div role="group" aria-label="${L('Color')}">${Object.keys(HL_COLORS).map((k) => `<button type="button" data-hc="${k}" title="${names[k]}" aria-label="${names[k]}"><i style="background:${HL_COLORS[k]}"></i></button>`).join('')}</div>`;
+    ov.appendChild(el);
+    const sync = () => {
+      el.querySelectorAll('[data-hs]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.hs === state.hl.size)));
+      el.querySelectorAll('[data-hc]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.hc === state.hl.color)));
+      const tip = btn.querySelector('.tip');
+      if (tip) tip.setAttribute('fill', HL_COLORS[state.hl.color]);
+      onChange();
+    };
+    const set = (patch) => {
+      state.hl = { ...state.hl, ...patch };
+      saveSetting({ hl: state.hl });
+      sync();
+    };
+    el.querySelectorAll('[data-hs]').forEach((b) => b.addEventListener('click', () => set({ size: b.dataset.hs })));
+    el.querySelectorAll('[data-hc]').forEach((b) => b.addEventListener('click', () => set({ color: b.dataset.hc })));
+    const place = () => {
+      const b = bar.getBoundingClientRect(), t = btn.getBoundingClientRect();
+      const w = el.offsetWidth, h = el.offsetHeight, mid = t.left + t.width / 2;
+      const left = Math.max(8, Math.min(mid - w / 2, innerWidth - w - 8));
+      const up = b.top - h - 10 >= 8;
+      el.classList.toggle('up', up);
+      el.classList.toggle('down', !up);
+      el.style.left = left + 'px';
+      el.style.top = (up ? b.top - h - 10 : b.bottom + 10) + 'px';
+      el.style.setProperty('--tip', mid - left + 'px');
+    };
+    return {
+      set,
+      sync,
+      show(on) {
+        el.hidden = !on;
+        if (on) place();
+      },
+      toggle() { this.show(el.hidden); },
+      // Si tapa la zona donde se dibuja, se corre del medio al empezar el trazo
+      clear(cv) {
+        const a = el.getBoundingClientRect(), c = cv.getBoundingClientRect();
+        if (!el.hidden && a.left < c.right && a.right > c.left && a.top < c.bottom && a.bottom > c.top) el.hidden = true;
+      },
+    };
+  }
+
+  // El puntero muestra el alto real del trazo, para compararlo con el texto
+  function hlCursor(px) {
+    const h = Math.max(6, Math.min(100, Math.round(px)));
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="${h + 4}"><rect x="1.5" y="1.5" width="7" height="${h + 1}" rx="3" fill="${HL_COLORS[state.hl.color]}" fill-opacity=".85" stroke="#16243D"/></svg>`;
+    return `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}") 5 ${Math.round(h / 2) + 2}, crosshair`;
+  }
+
+  // Trazo libre; con Shift, línea derecha (y horizontal si va casi horizontal, como un renglón)
+  function strokePts(raw, straight) {
+    if (!straight || raw.length < 2) return raw;
+    const a = raw[0], b = raw[raw.length - 1];
+    return [a, { x: b.x, y: Math.abs(b.y - a.y) <= Math.abs(b.x - a.x) * 0.36 ? a.y : b.y }];
+  }
+
+  // Sobre fondo claro se multiplica (el texto queda nítido); sobre fondo oscuro se superpone
+  function hlBlend(g, m, s, onImage) {
+    if (!onImage) return 'source-over'; // vista previa sobre la página
+    let sum = 0, n = 0;
+    try {
+      const step = Math.max(1, Math.floor(m.pts.length / 12));
+      const at = m.pts.length > 2
+        ? m.pts.filter((_, i) => i % step === 0)
+        : Array.from({ length: 12 }, (_, i) => ({ x: m.pts[0].x + ((m.pts[1] || m.pts[0]).x - m.pts[0].x) * (i / 11), y: m.pts[0].y + ((m.pts[1] || m.pts[0]).y - m.pts[0].y) * (i / 11) }));
+      for (const p of at) for (const dy of [-0.4, 0, 0.4]) {
+        const d = g.getImageData(Math.round(p.x * s), Math.round((p.y + dy * m.w) * s), 1, 1).data;
+        if (!d[3]) continue;
+        sum += 0.3 * d[0] + 0.59 * d[1] + 0.11 * d[2];
+        n++;
+      }
+    } catch (_) {}
+    return n && sum / n > 110 ? 'multiply' : 'source-over';
+  }
+
   // ---------- Marcar una imagen (recuadro y resaltador) ----------
   // Devuelve la imagen con las marcas, o null si se cancela.
   function markImage(src, opts = {}) {
@@ -2678,7 +2796,7 @@
         <div class="marker-stage"><img alt="${L('Imagen a marcar')}"><canvas aria-label="${L('Arrastrá sobre la imagen para marcar')}"></canvas></div>
         <div class="marker-bar" role="toolbar" aria-label="${L('Herramientas para marcar')}">
           <button type="button" data-tool="box" aria-pressed="true"><span class="sw" style="border:2px solid #E5484D;box-sizing:border-box"></span>${L('Recuadro')}</button>
-          <button type="button" data-tool="hl" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14.5 4.5l5 5-8.2 8.2-5-5z" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/><path d="M6.3 12.7l5 5-2 2H5.8l-1.5-1.5v-3.5z" fill="#FFD43B" stroke="#FFD43B" stroke-width="1.2" stroke-linejoin="round"/><path d="M3 21h7" stroke="#FFD43B" stroke-width="2" stroke-linecap="round"/></svg>${L('Resaltador')}</button>
+          <button type="button" data-tool="hl" aria-pressed="false" title="${L('Resaltador (con Shift, línea derecha)')}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">${penSVG}</svg>${L('Resaltador')}</button>
           <span class="sep" aria-hidden="true"></span>
           <button type="button" data-m="undo" disabled>${L('Deshacer')}</button>
           <button type="button" data-m="cancel">${opts.afterCapture ? L('Sin marcar') : L('Cancelar')}</button>
@@ -2692,29 +2810,24 @@
       const undoBtn = ov.querySelector('[data-m="undo"]');
       const marks = [];
       let tool = 'box', cur = null;
+      // Píxeles de la imagen por cada píxel de la web, para que los tamaños coincidan con el texto
+      const S = Math.max(W, H) >= MAX_SIDE ? Math.max(1, W / innerWidth) : window.devicePixelRatio || 1;
 
       const lw = Math.max(3, Math.round(Math.max(W, H) / 320));
-      function paint(ctx, m) {
+      function paint(ctx, m, onImage) {
+        if (m.tool === 'hl') return drawMark(ctx, m, 1, onImage);
         const x = Math.min(m.x1, m.x2), y = Math.min(m.y1, m.y2);
         const w = Math.abs(m.x2 - m.x1), h = Math.abs(m.y2 - m.y1);
-        if (m.tool === 'hl') {
-          ctx.save();
-          ctx.globalCompositeOperation = 'multiply';
-          ctx.fillStyle = 'rgba(255, 212, 59, .55)';
-          ctx.fillRect(x, y, w, h);
-          ctx.restore();
-        } else {
-          ctx.save();
-          ctx.strokeStyle = '#E5484D';
-          ctx.lineWidth = lw;
-          ctx.lineJoin = 'round';
-          const r = Math.min(lw * 2, w / 2, h / 2);
-          ctx.beginPath();
-          if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
-          else ctx.rect(x, y, w, h);
-          ctx.stroke();
-          ctx.restore();
-        }
+        ctx.save();
+        ctx.strokeStyle = '#E5484D';
+        ctx.lineWidth = lw;
+        ctx.lineJoin = 'round';
+        const r = Math.min(lw * 2, w / 2, h / 2);
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
+        else ctx.rect(x, y, w, h);
+        ctx.stroke();
+        ctx.restore();
       }
       function redraw() {
         g.clearRect(0, 0, W, H);
@@ -2730,27 +2843,49 @@
         e.preventDefault();
         cv.setPointerCapture(e.pointerId);
         const p = pt(e);
-        cur = { tool, x1: p.x, y1: p.y, x2: p.x, y2: p.y };
+        picker.clear(cv);
+        cur = tool === 'hl' ? { tool, raw: [p], pts: [p], color: state.hl.color, w: HL_SIZES[state.hl.size] * S } : { tool, x1: p.x, y1: p.y, x2: p.x, y2: p.y };
       });
       cv.addEventListener('pointermove', (e) => {
         if (!cur) return;
         const p = pt(e);
-        cur.x2 = p.x;
-        cur.y2 = p.y;
+        if (cur.pts) {
+          cur.raw.push(p);
+          cur.pts = strokePts(cur.raw, e.shiftKey);
+        } else {
+          cur.x2 = p.x;
+          cur.y2 = p.y;
+        }
         redraw();
       });
       const end = () => {
         if (!cur) return;
-        if (Math.abs(cur.x2 - cur.x1) > 4 && Math.abs(cur.y2 - cur.y1) > 4) marks.push(cur);
+        if (cur.pts ? cur.pts.length > 1 : Math.abs(cur.x2 - cur.x1) > 4 && Math.abs(cur.y2 - cur.y1) > 4) marks.push(cur);
         cur = null;
         redraw();
       };
       cv.addEventListener('pointerup', end);
       cv.addEventListener('pointercancel', end);
 
+      root.appendChild(ov);
+      const picker = hlPicker(ov, ov.querySelector('.marker-bar'), ov.querySelector('[data-tool="hl"]'), () => {
+        const k = cv.getBoundingClientRect().width / W || 1;
+        cv.style.cursor = tool === 'hl' ? hlCursor(HL_SIZES[state.hl.size] * S * k) : '';
+      });
+      picker.show(false);
+      picker.sync();
+      const onShift = (e) => {
+        if (e.key !== 'Shift' || !cur || !cur.pts) return;
+        cur.pts = strokePts(cur.raw, e.type === 'keydown');
+        redraw();
+      };
+      window.addEventListener('keyup', onShift, true);
       ov.querySelectorAll('[data-tool]').forEach((b) =>
         b.addEventListener('click', () => {
+          if (b.dataset.tool === 'hl' && tool === 'hl') picker.toggle();
+          else picker.show(b.dataset.tool === 'hl');
           tool = b.dataset.tool;
+          picker.sync();
           ov.querySelectorAll('[data-tool]').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
         })
       );
@@ -2760,6 +2895,7 @@
       };
       const close = (val) => {
         window.removeEventListener('keydown', onKey, true);
+        window.removeEventListener('keyup', onShift, true);
         ov.remove();
         setTimeout(() => (state.selecting = false), 0);
         resolve(val);
@@ -2773,7 +2909,7 @@
         o.fillStyle = '#fff';
         o.fillRect(0, 0, W, H);
         o.drawImage(img, 0, 0);
-        marks.forEach((m) => paint(o, m));
+        marks.forEach((m) => paint(o, m, true));
         close(toDataURL(out));
       };
       undoBtn.addEventListener('click', undo);
@@ -2781,6 +2917,8 @@
       ov.querySelector('[data-m="done"]').addEventListener('click', finish);
       function onKey(e) {
         e.stopPropagation();
+        onShift(e);
+        if (tool === 'hl' && { 1: 1, 2: 1, 3: 1 }[e.key]) return picker.set({ size: ['s', 'm', 'l'][e.key - 1] });
         if (e.key === 'Escape') {
           e.preventDefault();
           close(null);
@@ -2798,21 +2936,24 @@
       }
       window.addEventListener('keydown', onKey, true);
       state.selecting = true;
-      root.appendChild(ov);
       ov.querySelector('[data-m="done"]').focus();
     });
   }
 
   // ---------- Marcar sobre la zona antes de capturar ----------
   const MARK_RED = '#E5484D';
-  function drawMark(g, m, s) {
+  function drawMark(g, m, s, onImage) {
     g.save();
     g.lineCap = 'round';
     g.lineJoin = 'round';
     if (m.tool === 'hl' || m.tool === 'pen') {
-      g.globalCompositeOperation = m.tool === 'hl' ? 'multiply' : 'source-over';
-      g.strokeStyle = m.tool === 'hl' ? 'rgba(255, 212, 59, .6)' : MARK_RED;
-      g.lineWidth = (m.tool === 'hl' ? 18 : 3) * s;
+      if (m.tool === 'hl') {
+        g.globalCompositeOperation = hlBlend(g, m, s, onImage);
+        g.globalAlpha = g.globalCompositeOperation === 'multiply' ? 0.65 : 0.45;
+        if (m.pts.length === 2) g.lineCap = 'butt'; // línea derecha: termina justo donde termina el texto
+      }
+      g.strokeStyle = m.tool === 'hl' ? HL_COLORS[m.color] : MARK_RED;
+      g.lineWidth = (m.tool === 'hl' ? m.w : 3) * s;
       g.beginPath();
       m.pts.forEach((p, i) => (i ? g.lineTo(p.x * s, p.y * s) : g.moveTo(p.x * s, p.y * s)));
       if (m.pts.length === 1) g.lineTo(m.pts[0].x * s + 0.1, m.pts[0].y * s);
@@ -2843,7 +2984,7 @@
 
   const ANNOT_ICONS = {
     go: '<path d="M4 12l15-7-4 15-3-6z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
-    hl: '<path d="M14.5 4.5l5 5-8.2 8.2-5-5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M6.3 12.7l5 5-2 2H5.8l-1.5-1.5v-3.5z" fill="#FFD43B" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+    hl: penSVG,
     pen: '<path d="M4 20l1-4L16 5l3 3L8 19z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 7l3 3" stroke="currentColor" stroke-width="1.7"/>',
     arrow: '<path d="M6 6l12 12M18 9v9H9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
     box: '<rect x="5" y="5" width="14" height="14" rx="2" stroke="currentColor" stroke-width="1.8"/>',
@@ -2860,8 +3001,8 @@
       const ov = document.createElement('div');
       ov.className = 'annot';
       const tools = [
-        ['hl', L('Resaltador')],
-        ['pen', L('Lápiz')],
+        ['hl', L('Resaltador (con Shift, línea derecha)')],
+        ['pen', L('Lápiz (con Shift, línea derecha)')],
         ['arrow', L('Flecha')],
         ['box', L('Recuadro')],
         ['circle', L('Círculo')],
@@ -2887,7 +3028,7 @@
       cv.height = Math.round(r.h * dpr);
       const g = cv.getContext('2d');
       const marks = [];
-      let tool = 'hl', cur = null;
+      let tool = 'hl', cur = null, shift = false;
 
       const redraw = () => {
         g.clearRect(0, 0, cv.width, cv.height);
@@ -2904,13 +3045,19 @@
         e.preventDefault();
         cv.setPointerCapture(e.pointerId);
         const p = pt(e);
-        cur = tool === 'hl' || tool === 'pen' ? { tool, pts: [p] } : { tool, x1: p.x, y1: p.y, x2: p.x, y2: p.y };
+        picker.clear(cv);
+        shift = e.shiftKey;
+        cur = tool === 'hl' ? { tool, raw: [p], pts: [p], color: state.hl.color, w: HL_SIZES[state.hl.size] }
+          : tool === 'pen' ? { tool, raw: [p], pts: [p] } : { tool, x1: p.x, y1: p.y, x2: p.x, y2: p.y };
       });
       cv.addEventListener('pointermove', (e) => {
         if (!cur) return;
         const p = pt(e);
-        if (cur.pts) cur.pts.push(p);
-        else {
+        if (cur.pts) {
+          shift = e.shiftKey;
+          cur.raw.push(p);
+          cur.pts = strokePts(cur.raw, shift);
+        } else {
           cur.x2 = p.x;
           cur.y2 = p.y;
         }
@@ -2918,7 +3065,7 @@
       });
       const end = () => {
         if (!cur) return;
-        const big = cur.pts ? true : Math.hypot(cur.x2 - cur.x1, cur.y2 - cur.y1) > 6;
+        const big = cur.pts ? cur.tool === 'pen' || cur.pts.length > 1 : Math.hypot(cur.x2 - cur.x1, cur.y2 - cur.y1) > 6;
         if (big) marks.push(cur);
         cur = null;
         redraw();
@@ -2937,9 +3084,23 @@
       const bx = Math.max(8, Math.min(r.x + r.w - bw, innerWidth - bw - 8));
       Object.assign(bar.style, { left: bx + 'px', top: by + 'px' });
 
+      const picker = hlPicker(ov, bar, ov.querySelector('[data-tool="hl"]'), () => {
+        cv.style.cursor = tool === 'hl' ? hlCursor(HL_SIZES[state.hl.size]) : '';
+      });
+      picker.sync();
+      picker.show(true);
+      const onShift = (e) => {
+        if (e.key !== 'Shift' || !cur || !cur.pts) return;
+        cur.pts = strokePts(cur.raw, e.type === 'keydown');
+        redraw();
+      };
+      window.addEventListener('keyup', onShift, true);
       ov.querySelectorAll('[data-tool]').forEach((b) =>
         b.addEventListener('click', () => {
+          if (b.dataset.tool === 'hl' && tool === 'hl') picker.toggle();
+          else picker.show(b.dataset.tool === 'hl');
           tool = b.dataset.tool;
+          picker.sync();
           ov.querySelectorAll('[data-tool]').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
         })
       );
@@ -2949,6 +3110,7 @@
       };
       const finish = (cancel) => {
         window.removeEventListener('keydown', onKey, true);
+        window.removeEventListener('keyup', onShift, true);
         ov.remove();
         setTimeout(() => (state.annotating = false), 0);
         if (cancel) reject(Object.assign(new Error('Cancelado'), { name: 'NotAllowedError' }));
@@ -2959,6 +3121,8 @@
       ov.querySelector('[data-a="cancel"]').addEventListener('click', () => finish(true));
       function onKey(e) {
         e.stopPropagation();
+        onShift(e);
+        if (tool === 'hl' && { 1: 1, 2: 1, 3: 1 }[e.key]) return picker.set({ size: ['s', 'm', 'l'][e.key - 1] });
         if (e.key === 'Escape') {
           e.preventDefault();
           finish(true);
@@ -3102,7 +3266,7 @@
     c.height = Math.round(srcH * k);
     const g = c.getContext('2d');
     g.drawImage(img, r.x * sx, r.y * sy, srcW, srcH, 0, 0, c.width, c.height);
-    marks.forEach((m) => drawMark(g, m, sx * k));
+    marks.forEach((m) => drawMark(g, m, sx * k, true));
 
     // Pin dibujado en la captura, si cae dentro de la zona
     if (target && target.x >= r.x && target.x <= r.x + r.w && target.y >= r.y && target.y <= r.y + r.h) {
@@ -3364,12 +3528,10 @@
       const w = pop.offsetWidth;
       const h = pop.offsetHeight;
       const pinCenterY = anchor.y - 16;
-      // Como en Figma: la caja va a la izquierda del pin; si no entra, a la derecha
-      const quoteFirst = IS_B && ((state.draft && state.draft.quote) || (!state.draft && (findThread(state.openId) || {}).quote));
-      let left = quoteFirst ? anchor.x + 44 : anchor.x - w - 12;
-      if (quoteFirst && left + w > vw - 8) left = anchor.x - w - 12;
-      if (left < minX + 8) left = anchor.x + 44;
-      let top = pop.classList.contains('new') ? pinCenterY - 22 : pinCenterY - 24;
+      // La caja va a la derecha del pin; si no entra, a la izquierda
+      let left = anchor.x + 40;
+      if (left + w > vw - 8 && anchor.x - w - 8 >= minX + 8) left = anchor.x - w - 8;
+      let top = pinCenterY - 22;
       left = Math.max(minX + 8, Math.min(left, vw - w - 8));
       top = Math.max(8, Math.min(top, vh - h - 8));
       pop.style.left = left + 'px';
@@ -3382,7 +3544,6 @@
   const qCache = new Map();
   let hovEl = null;
   let downAt = null;
-  let clickTimer = 0;
 
   function bActive() {
     return IS_B && state.mode && state.visible && state.tool === 'comment';
@@ -3412,15 +3573,15 @@
       encodeURIComponent(
         '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28">' +
           '<path d="M2.5 25.5V14A11.5 11.5 0 1 1 14 25.5z" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="4" stroke-linejoin="round"/>' +
-          '<path d="M2.5 25.5V14A11.5 11.5 0 1 1 14 25.5z" fill="#0D99FF" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>' +
+          '<path d="M2.5 25.5V14A11.5 11.5 0 1 1 14 25.5z" fill="#0A6FC0" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>' +
           '<path d="M14 9.5v9M9.5 14h9" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>'
       );
     const textCursor =
       'data:image/svg+xml;utf8,' +
-      encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="28" viewBox="0 0 10 28"><rect x="2" y="1" width="6" height="26" rx="3" fill="#0D99FF" stroke="#1e1e1e" stroke-width="1.5"/></svg>');
+      encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="28" viewBox="0 0 10 28"><rect x="2" y="1" width="6" height="26" rx="3" fill="#0A6FC0" stroke="#1e1e1e" stroke-width="1.5"/></svg>');
     const TEXTY = 'p, h1, h2, h3, h4, h5, h6, li, blockquote, figcaption, label, td, th, dt, dd, pre, code, q, cite, span, em, strong, b, i, small, a, summary';
     st.textContent = `
-      html.comentalo-inspect ::selection, html.comentalo-comment ::selection { background: rgba(13, 153, 255, .3) !important; }
+      html.comentalo-inspect ::selection, html.comentalo-comment ::selection { background: rgba(10, 111, 192, .3) !important; }
       html.comentalo-comment, html.comentalo-comment * { cursor: url("${plusCursor}") 3 25, crosshair !important; }
       html.comentalo-comment :is(${TEXTY}) { user-select: text !important; -webkit-user-select: text !important; }
       html.comentalo-comment.comentalo-selecting, html.comentalo-comment.comentalo-selecting * { cursor: url("${textCursor}") 5 14, text !important; }
@@ -3437,6 +3598,10 @@
   }
 
   const isOurs = (e) => e.composedPath().includes(host);
+  // Fuera del modo comentario, un clic en la página cierra el hilo abierto
+  window.addEventListener('mousedown', (e) => {
+    if (!state.mode && state.openId && !isOurs(e) && !replyPending()) closeAll();
+  }, true);
 
   function clearPending() {
     state.pendingQuote = null;
@@ -3451,8 +3616,7 @@
       return false;
     }
     if (state.openId) {
-      state.openId = null;
-      render();
+      if (!replyPending()) closeAll();
       return false;
     }
     return true;
@@ -3537,18 +3701,55 @@
     hovEl = null;
     render();
     const draft = state.draft;
-    if (DEMO && typeof window.__comentaloDemoCapture !== 'function') return;
-    try {
-      const src = DEMO ? await window.__comentaloDemoCapture(el) : await captureRect(r);
-      if (state.draft !== draft || !src) return;
-      draft.preImages.push(src);
+    if (!DEMO) {
+      // La caja aparece ya; la captura se toma al enviar (o al tocar "Con captura")
+      draft.wantShot = true;
       const pop = popwrap.querySelector('.pop.new');
       if (pop && pop.__refresh) pop.__refresh();
-    } catch (err) {
-      showToast((err && err.message) || L('No se pudo capturar la pantalla'), 3500);
+      return;
+    }
+    if (typeof window.__comentaloDemoCapture !== 'function') return;
+    try {
+      const src = await window.__comentaloDemoCapture(el);
+      if (state.draft !== draft || !src) return;
+      draft.preImages.unshift(src);
+      draft.hasAuto = true;
+      const pop = popwrap.querySelector('.pop.new');
+      if (pop && pop.__refresh) pop.__refresh();
+    } catch (_) {}
+  }
+
+  // Captura el elemento comentado. Si quedó fuera de la pantalla, va y vuelve.
+  async function captureTarget(selector) {
+    let el = null;
+    try { el = document.querySelector(selector); } catch (_) {}
+    if (!el) return null;
+    const x = window.scrollX, y = window.scrollY;
+    let r = el.getBoundingClientRect();
+    const away = r.bottom < 40 || r.top > window.innerHeight - 40;
+    if (away) {
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      r = el.getBoundingClientRect();
+    }
+    try {
+      return await captureRect(r);
     } finally {
-      const ta = state.draft === draft && popwrap.querySelector('.pop.new textarea');
-      if (ta) ta.focus();
+      if (away) window.scrollTo({ left: x, top: y, behavior: 'instant' });
+    }
+  }
+
+  // El comentario ya está guardado: se le suma la captura apenas está lista
+  async function attachShot(t) {
+    try {
+      const src = await captureTarget(t.target);
+      if (!src || !state.threads.includes(t) || !t.comments[0]) return;
+      t.comments[0].images = [src, ...(t.comments[0].images || [])];
+      t.shot = true;
+      await save();
+      syncShare(t);
+      render();
+    } catch (err) {
+      showToast(esc((err && err.message) || L('No se pudo capturar la pantalla')), 3500);
     }
   }
 
@@ -3745,36 +3946,25 @@
         setTimeout(() => {
           const s = getSelection();
           if (s && !s.isCollapsed && s.rangeCount && s.toString().trim()) {
-            clearTimeout(clickTimer);
-            state.pendingQuote = { range: s.getRangeAt(0).cloneRange() };
+              state.pendingQuote = { range: s.getRangeAt(0).cloneRange() };
             startQuoteDraft(); // como en Tonen: al soltar se abre el comentario
             return;
           }
           if (moved) return;
-          clearTimeout(clickTimer);
-          clickTimer = setTimeout(() => {
-            const s2 = getSelection();
-            if (s2 && !s2.isCollapsed && s2.toString().trim()) {
-              // doble o triple clic sobre una palabra
-              state.pendingQuote = { range: s2.getRangeAt(0).cloneRange() };
-              startQuoteDraft();
-              return;
-            }
-            if (target === document.body || target === document.documentElement) {
-              if (!canStartDraft()) return;
-              const br = document.body.getBoundingClientRect();
-              state.draft = {
-                selector: 'body',
-                xPct: br.width ? (pt.x - br.left) / br.width : 0,
-                yPct: br.height ? (pt.y - br.top) / br.height : 0,
-                pageX: pt.x + window.scrollX,
-                pageY: pt.y + window.scrollY,
-              };
-              render();
-              return;
-            }
-            startElementDraft(target, pt.x, pt.y);
-          }, 240);
+          if (target === document.body || target === document.documentElement) {
+            if (!canStartDraft()) return;
+            const br = document.body.getBoundingClientRect();
+            state.draft = {
+              selector: 'body',
+              xPct: br.width ? (pt.x - br.left) / br.width : 0,
+              yPct: br.height ? (pt.y - br.top) / br.height : 0,
+              pageX: pt.x + window.scrollX,
+              pageY: pt.y + window.scrollY,
+            };
+            render();
+            return;
+          }
+          startElementDraft(target, pt.x, pt.y);
         }, 0);
       },
       true

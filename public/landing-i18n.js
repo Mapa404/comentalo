@@ -28,7 +28,7 @@
   "k34": "<picture><source media=\"(prefers-reduced-motion: reduce)\" srcset=\"/quote-text-es.png\"/><img alt=\"Animación: al arrastrar sobre una frase se resalta, se abre un comentario al lado con la cita y se escribe una nota.\" height=\"380\" loading=\"lazy\" src=\"/quote-text-es.gif\" width=\"760\"/></picture>",
   "k35": "Seleccioná texto para citarlo",
   "k36": "Arrastrá sobre cualquier frase. Se resalta y tu comentario se abre al lado, con las palabras exactas citadas.",
-  "k40": "<picture><source media=\"(prefers-reduced-motion: reduce)\" srcset=\"/point-element-es.png\"/><img alt=\"Animación: al pasar el mouse se recuadra un botón, un clic abre un comentario con su captura adjunta y se escribe una nota.\" height=\"380\" loading=\"lazy\" src=\"/point-element-es.gif\" width=\"760\"/></picture>",
+  "k40": "<picture><source media=\"(prefers-reduced-motion: reduce)\" srcset=\"/point-element-es.png\"/><img alt=\"Animación: al pasar el mouse se recuadra un botón, un clic abre la caja al lado, se escribe una nota y se envía con una captura.\" height=\"380\" loading=\"lazy\" src=\"/point-element-es.gif\" width=\"760\"/></picture>",
   "k41": "Hacé clic en un elemento para señalarlo",
   "k42": "Pasá el mouse para ver qué estás señalando —un título, un botón, una imagen— y hacé clic. Coméntalo adjunta una captura.",
   "k44": "<picture><source media=\"(prefers-reduced-motion: reduce)\" srcset=\"/share-link-es.png\"/><img alt=\"Animación: en un comentario abierto, al tocar Compartir se copia el link y un aviso lo confirma.\" height=\"380\" loading=\"lazy\" src=\"/share-link-es.gif\" width=\"760\"/></picture>",

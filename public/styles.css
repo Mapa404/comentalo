@@ -207,8 +207,13 @@ button.btn-ghost { font: inherit; cursor: pointer; }
 @media print { .chip { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 
 /* ---- Página del link compartido (1.1) ---- */
-body[data-page="c"] { --sh-ink: #16181D; --sh-sub: #5B6069; --sh-line: #E4E3DF; --sh-soft: #F7F6F3; --sh-blue: #0A6FC0; background: var(--sh-soft); color: var(--sh-ink); }
-body[data-page="c"] .top { background: #fff; border-bottom: 1px solid var(--sh-line); padding: 14px 32px; }
+body[data-page="c"] { --sh-ink: #16181D; --sh-sub: #5B6069; --sh-line: #E4E3DF; --sh-soft: #F7F6F3; --sh-blue: #0A6FC0; background-color: var(--sh-soft); background-image: linear-gradient(rgba(22,23,26,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(22,23,26,.045) 1px, transparent 1px); background-size: 88px 88px; background-position: center top; color: var(--sh-ink); }
+body[data-page="c"] .top { background: var(--sh-soft); border-bottom: 1px solid var(--sh-line); padding: 14px 32px; }
+.top-acts { display: inline-flex; align-items: center; gap: 10px; }
+.cafe { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--sh-line); border-radius: 999px; background: #fff; color: var(--sh-sub); font-size: 13px; font-weight: 600; line-height: 20px; text-decoration: none; white-space: nowrap; transition: background-color .2s ease, border-color .2s ease, color .2s ease, box-shadow .2s ease; }
+.cafe svg { flex: none; width: 14px; height: 14px; color: #8A5A2B; }
+.cafe:hover { background: #FFF6EA; border-color: #EBCFA8; color: #5C3A17; box-shadow: 0 4px 12px rgba(138, 90, 43, .14); }
+.cafe:focus-visible { outline: 2px solid var(--sh-blue); outline-offset: 2px; }
 body[data-page="c"] .wrap { max-width: 792px; padding: 40px 16px 24px; }
 body[data-page="c"] .foot { color: var(--sh-sub); padding: 24px 16px 40px; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -276,6 +281,7 @@ body[data-page="c"] .foot { color: var(--sh-sub); padding: 24px 16px 40px; }
 }
 @media print {
   body[data-page="c"], body[data-page="c"] .top { background: #fff; }
+  .cafe { display: none !important; }
   body[data-page="c"] .top .sh-btn, .sh-acts, .sh-btn.link, .sh-promo, .sh-cap figcaption button { display: none !important; }
   .sh-card { break-inside: auto; }
   .sh-th, .sh-msg, .sh-cap { break-inside: avoid; }
@@ -284,5 +290,5 @@ body[data-page="c"] .foot { color: var(--sh-sub); padding: 24px 16px 40px; }
 }
 
 /* Si la extensión ya está instalada, no pedir que la instalen */
-html[data-comentalo-installed] .top > a.sh-btn[data-i18n="c.install"],
+html[data-comentalo-installed] .top a.sh-btn[data-i18n="c.install"],
 html[data-comentalo-installed] .sh-promo { display: none !important; }
