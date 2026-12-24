@@ -54,6 +54,12 @@ const STR = {
     emptyInbox: 'No messages yet. To send one, type @ in a comment and pick someone or enter their email.',
     msgMention: '{n} mentioned you', msgReply: '{n} replied',
     langNote: 'Reload open pages to see the change there.',
+    invT: 'Invite someone to use Coméntalo', invCopy: 'Copy', invMail: 'Email',
+    invD: 'They’ll get it with your name: “{n} invites you to use Coméntalo”.',
+    invNoName: 'Sign your comments first, so they know who’s inviting them.',
+    invCopied: 'Invite copied. Paste it anywhere.',
+    invSubj: '{n} invites you to use Coméntalo',
+    invBody: 'Hi! I use Coméntalo to leave comments on any website: you highlight some text or a button, write your note and share the link. It’s free for Chrome.\n\nTry it here: {u}\n\n{n}',
   },
 };
 const ES = {
@@ -67,7 +73,12 @@ const ES = {
   imported1: 'Listo: se importaron comentarios de 1 página.', importedN: 'Listo: se importaron comentarios de {n} páginas.',
   emptyInbox: 'Todavía no hay mensajes. Para mandar uno, escribí @ en un comentario y elegí a alguien o poné su mail.',
   msgMention: '{n} te mencionó', msgReply: '{n} respondió',
-  importFail: 'Ese archivo no es una copia de Comentalo.', langNote: 'Recargá las páginas abiertas para ver el cambio ahí.',
+  importFail: 'Ese archivo no es una copia de Coméntalo.', langNote: 'Recargá las páginas abiertas para ver el cambio ahí.',
+  invD: 'Le llega con tu nombre: “{n} te invita a usar Coméntalo”.',
+  invNoName: 'Primero firmá tus comentarios, así saben quién invita.',
+  invCopied: 'Invitación copiada. Pegala donde quieras.',
+  invSubj: '{n} te invita a usar Coméntalo',
+  invBody: '¡Hola! Uso Coméntalo para dejar comentarios sobre cualquier web: marcás un texto o un botón, escribís y compartís el link. Es gratis para Chrome.\n\nProbalo acá: {u}\n\n{n}',
 };
 let LANG = 'en';
 const T = (k, v) => {
@@ -249,6 +260,7 @@ function initialsOf(n) {
 }
 function renderMe(editing) {
   const name = (settings.name || '').trim();
+  if (typeof renderInvite === 'function') renderInvite();
   const ask = editing || !name;
   $('me-ask').hidden = !ask || !$('team-form').hidden; // al entrar ya se pide el nombre
   $('me-show').hidden = ask;
@@ -263,6 +275,30 @@ function renderMe(editing) {
   }
 }
 $('me-edit').addEventListener('click', () => renderMe(true));
+
+// ---------- Invitar a alguien (con el nombre de la persona) ----------
+function renderInvite() {
+  const name = (settings.name || '').trim();
+  $('inv-d').textContent = name ? T('invD', { n: name }) : T('invNoName');
+}
+function invite(medium) {
+  const name = (settings.name || '').trim();
+  if (!name) { renderMe(true); showNote(T('invNoName')); return null; }
+  const u = `https://comentalo.app/?de=${encodeURIComponent(name)}&utm_source=invite&utm_medium=${medium}&utm_campaign=invite`;
+  return { subject: T('invSubj', { n: name }), body: T('invBody', { n: name, u }) };
+}
+$('inv-copy').addEventListener('click', async () => {
+  const d = invite('copy'); if (!d) return;
+  try { await navigator.clipboard.writeText(d.body); showNote(T('invCopied')); } catch (_) {}
+});
+$('inv-wa').addEventListener('click', () => {
+  const d = invite('whatsapp'); if (!d) return;
+  chrome.tabs.create({ url: 'https://wa.me/?text=' + encodeURIComponent(d.body) });
+});
+$('inv-mail').addEventListener('click', () => {
+  const d = invite('email'); if (!d) return;
+  chrome.tabs.create({ url: 'mailto:?subject=' + encodeURIComponent(d.subject) + '&body=' + encodeURIComponent(d.body) });
+});
 $('me-ask').addEventListener('submit', async (e) => {
   e.preventDefault();
   const name = $('me-name').value.trim().slice(0, 40);

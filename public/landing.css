@@ -463,3 +463,8 @@ html[data-comentalo-installed] [data-instalar="pie"] { display: none !important;
 @media (max-width: 880px) {
   .wl-tour .wl-step { grid-template-columns: 1fr; gap: 18px; padding: 22px 20px; }
 }
+
+/* Llegaste por una invitación */
+.invited { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 8px 14px 8px 12px; border-radius: 999px; background: #FFF1F1; border: 1px solid #F5C9CA; color: #7A2226; font-size: 14px; font-weight: 600; }
+.invited[hidden] { display: none; }
+.inv-heart { color: #E5484D; }

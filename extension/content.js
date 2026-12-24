@@ -225,6 +225,20 @@
     "Copiar dirección de la página": "Copy page address",
     "Dirección copiada": "Address copied",
     "Copiar link para compartir": "Copy share link",
+    "Invitá a alguien a usar Coméntalo": "Invite someone to use Coméntalo",
+    "Invitar": "Invite",
+    "Copiar": "Copy",
+    "Mail": "Email",
+    "{n} te invita a usar Coméntalo": "{n} invites you to use Coméntalo",
+    "Te invitan a usar Coméntalo": "You're invited to use Coméntalo",
+    "¡Hola! Uso Coméntalo para dejar comentarios sobre cualquier web: marcás un texto o un botón, escribís y compartís el link. Es gratis para Chrome.": "Hi! I use Coméntalo to leave comments on any website: you highlight some text or a button, write your note and share the link. It's free for Chrome.",
+    "Probalo acá:": "Try it here:",
+    "Le llega con tu nombre: “{n} te invita a usar Coméntalo”.": "They'll get it with your name: “{n} invites you to use Coméntalo”.",
+    "Firmá tus comentarios para que sepan quién invita.": "Sign your comments so they know who's inviting them.",
+    "Invitación copiada · Pegala donde quieras": "Invite copied · Paste it anywhere",
+    "No se pudo copiar": "Couldn't copy",
+    "¿Alguien más debería usarlo?": "Should someone else use it?",
+    "Invitalo": "Invite them",
     "Comentarios de esta página": "Comments on this page",
     "Comentario anterior": "Previous comment",
     "Comentario siguiente": "Next comment",
@@ -405,6 +419,11 @@
   const DOWN_SVG = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg>';
   const DL_SVG = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v7.5M4.8 7L8 10.2 11.2 7M3.5 13h9"/></svg>';
   const CHECK_SM_SVG = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>';
+  const REOPEN_SM_SVG = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6"/><path d="M3 2.5v3h3"/></svg>';
+  const HEART_SVG = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M8 13.5S2.5 10.2 2.5 6.2A2.9 2.9 0 0 1 8 4.9a2.9 2.9 0 0 1 5.5 1.3C13.5 10.2 8 13.5 8 13.5z"/></svg>';
+  const COPY_SVG = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.8a1.3 1.3 0 0 0-1.3-1.3H3.8a1.3 1.3 0 0 0-1.3 1.3v5.4a1.3 1.3 0 0 0 1.3 1.3h1.7"/></svg>';
+  const WA_SVG = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M2.6 13.4l.8-2.6A5.6 5.6 0 1 1 5.6 13l-3 .4z"/><path d="M6 5.6c0 2.3 2.1 4.4 4.4 4.4l.8-1-1.2-.7-.6.5A3.2 3.2 0 0 1 7.3 7l.5-.6-.7-1.2z" fill="currentColor" stroke="none"/></svg>';
+  const MAIL_SVG = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3.5" width="12" height="9" rx="1.5"/><path d="M2.5 4.5L8 9l5.5-4.5"/></svg>';
   const SIDE_SVG =
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg>';
   const COLLAPSE_SVG =
@@ -785,6 +804,20 @@
     .site .row .sub { color: #5B6069; display: flex; align-items: center; }
     .p-foot { background: #F7F6F3; border-top-color: #E4E3DF; color: #5B6069; }
     .p-foot .keys { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .p-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .inv-btn { all: unset; display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 5px 9px; border-radius: 7px; border: 1px solid #E4E3DF; background: #fff; color: #16181D; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .inv-btn svg { width: 14px; height: 14px; color: #E5484D; }
+    .inv-btn:hover, .inv-btn.on { background: #FFF1F1; border-color: #F5C9CA; }
+    .inv-btn:focus-visible, .inv-row button:focus-visible, .t-act:focus-visible { outline: 2px solid #0A6FC0; outline-offset: 2px; }
+    .p-invite { padding: 12px 16px 14px; border-top: 1px solid #E4E3DF; background: #fff; }
+    .p-invite[hidden] { display: none; }
+    .inv-t { margin: 0 0 3px; font-size: 13px; font-weight: 650; color: #16181D; }
+    .inv-d { margin: 0 0 10px; font-size: 12px; line-height: 1.4; color: #5B6069; }
+    .inv-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .inv-row button { all: unset; display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 32px; border-radius: 8px; border: 1px solid #E4E3DF; font-size: 12px; font-weight: 600; color: #16181D; cursor: pointer; }
+    .inv-row button:hover { background: #F7F6F3; }
+    .inv-row svg { width: 14px; height: 14px; color: #5B6069; }
+    .toast .t-act { all: unset; margin-left: 8px; padding: 3px 9px; border-radius: 6px; background: #fff; color: #16181D; font-weight: 700; cursor: pointer; pointer-events: auto; }
     .p-foot kbd { color: #5B6069; }
     .empty { padding: 18px 4px; }
     .toast {
@@ -987,8 +1020,18 @@
       </div>
     </div>
     <div class="p-list"></div>
+    <div class="p-invite" hidden>
+      <p class="inv-t">${L('Invitá a alguien a usar Coméntalo')}</p>
+      <p class="inv-d"></p>
+      <div class="inv-row">
+        <button type="button" data-inv="copy">${COPY_SVG}<span>${L('Copiar')}</span></button>
+        <button type="button" data-inv="wa">${WA_SVG}<span>WhatsApp</span></button>
+        <button type="button" data-inv="mail">${MAIL_SVG}<span>${L('Mail')}</span></button>
+      </div>
+    </div>
     <div class="p-foot">
       <div class="keys"><kbd>${ALT}C</kbd> ${L('Comentar')} <kbd>${ALT}${SHIFT}C</kbd> ${L('Ocultar')} <kbd>Esc</kbd> ${L('Salir')}</div>
+      <button type="button" class="inv-btn" data-act="invite" aria-expanded="false">${HEART_SVG}<span>${L('Invitar')}</span></button>
     </div>
   </aside>
   <button class="tab" type="button" aria-label="${L('Mostrar el panel de comentarios')}">${PANEL_SVG}<span>${L('Comentarios')}</span><span class="n">0</span></button>
@@ -1152,6 +1195,13 @@
   }
 
   let toastTimer;
+  toast.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-act="invite-open"]')) return;
+    e.stopPropagation();
+    toast.classList.remove('show');
+    state.panelCollapsed = false; applyPanel();
+    toggleInvite(true);
+  });
   function showToast(html, ms) {
     toast.classList.remove('undo');
     toast.innerHTML = L(html);
@@ -1236,6 +1286,7 @@
     state.modeTipSeen = !!(s && s.modeTipSeen);
     state.shareTipSeen = !!(s && s.shareTipSeen);
     if (s && s.hl) state.hl = { size: HL_SIZES[s.hl.size] ? s.hl.size : 'm', color: HL_COLORS[s.hl.color] ? s.hl.color : 'yellow' };
+    state.inviteTipSeen = !!(s && s.inviteTipSeen);
     state.panelLeft = !!(s && s.panelLeft);
     state.scope = s && s.scope === 'page' ? 'page' : 'all';
     state.sort = s && s.sort === 'oldest' ? 'oldest' : 'recent';
@@ -1383,6 +1434,46 @@
     applyPanel();
     tell('panel');
   });
+  // ---------- Invitar a alguien (con el nombre de la persona) ----------
+  const invBtn = root.querySelector('[data-act="invite"]');
+  const invBox = root.querySelector('.p-invite');
+  function inviteData(medium) {
+    const name = state.hasName ? state.name : '';
+    const url = `https://comentalo.app/?${name ? 'de=' + encodeURIComponent(name) + '&' : ''}utm_source=invite&utm_medium=${medium}&utm_campaign=invite`;
+    const subject = name ? L('{n} te invita a usar Coméntalo').replace('{n}', name) : L('Te invitan a usar Coméntalo');
+    const body = L('¡Hola! Uso Coméntalo para dejar comentarios sobre cualquier web: marcás un texto o un botón, escribís y compartís el link. Es gratis para Chrome.') + '\n\n' + L('Probalo acá:') + ' ' + url + (name ? '\n\n' + name : '');
+    return { name, url, subject, body };
+  }
+  function paintInvite() {
+    const { name } = inviteData('x');
+    invBox.querySelector('.inv-d').textContent = name
+      ? L('Le llega con tu nombre: “{n} te invita a usar Coméntalo”.').replace('{n}', name)
+      : L('Firmá tus comentarios para que sepan quién invita.');
+  }
+  async function toggleInvite(open) {
+    const show = open == null ? invBox.hidden : open;
+    if (show && !state.hasName) { await ensureName(); }
+    invBox.hidden = !show;
+    invBtn.setAttribute('aria-expanded', String(show));
+    invBtn.classList.toggle('on', show);
+    if (show) paintInvite();
+  }
+  invBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleInvite(); });
+  invBox.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-inv]');
+    if (!b) return;
+    e.stopPropagation();
+    const kind = b.dataset.inv;
+    const d = inviteData(kind === 'copy' ? 'copy' : kind === 'wa' ? 'whatsapp' : 'email');
+    if (kind === 'copy') {
+      copyText(d.body, L('Invitación copiada · Pegala donde quieras'));
+    } else if (kind === 'wa') {
+      window.open('https://wa.me/?text=' + encodeURIComponent(d.body), '_blank', 'noopener');
+    } else {
+      window.open('mailto:?subject=' + encodeURIComponent(d.subject) + '&body=' + encodeURIComponent(d.body), '_blank', 'noopener');
+    }
+  });
+
   root.querySelector('[data-act="side"]').addEventListener('click', () => {
     state.panelLeft = !state.panelLeft;
     applyPanel();
@@ -2397,6 +2488,10 @@
     if (await copyLink(link)) {
       showToast(stale ? L('Link copiado · No se pudieron subir los últimos cambios') : L('Link copiado · Cualquiera con el link puede ver este comentario'), stale ? 5000 : 3000);
       tell('share');
+      if (!state.inviteTipSeen && !DEMO) {
+        state.inviteTipSeen = true; saveSetting({ inviteTipSeen: true });
+        setTimeout(() => showToast(`${L('¿Alguien más debería usarlo?')} <button type="button" class="t-act" data-act="invite-open">${L('Invitalo')}</button>`, 7000), 3200);
+      }
     } else {
       showToast(`Link: ${esc(link)}`, 10000);
     }
