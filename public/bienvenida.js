@@ -6,7 +6,21 @@
   try { done = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (_) {}
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || '') || /Mac OS X/.test(navigator.userAgent);
 
+  // En Windows (y Linux), el GIF del paso 2 muestra Alt + C y una ventana de Windows
+  function modeGif() {
+    if (isMac) return;
+    const fig = document.querySelector('[data-step="mode"] .wl-fig');
+    if (!fig) return;
+    const img = fig.querySelector('img'), src = fig.querySelector('source');
+    if (img && !/tour-mode-win-/.test(img.src)) {
+      img.src = img.getAttribute('src').replace('tour-mode-', 'tour-mode-win-');
+      img.height = 541;
+      img.alt = img.alt.replace('Option C', 'Alt + C').replace('Opción C', 'Alt + C');
+    }
+    if (src && !/tour-mode-win-/.test(src.srcset)) src.srcset = src.getAttribute('srcset').replace('tour-mode-', 'tour-mode-win-');
+  }
   function keys() {
+    modeGif();
     const es = (document.documentElement.lang || '').startsWith('es');
     document.querySelectorAll('kbd.k-alt').forEach((k) => {
       k.textContent = isMac ? '⌥C' : 'Alt + C';
