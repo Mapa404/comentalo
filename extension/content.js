@@ -225,6 +225,20 @@
     "Copiar dirección de la página": "Copy page address",
     "Dirección copiada": "Address copied",
     "Copiar link para compartir": "Copy share link",
+    "¿Cómo lo querés mandar?": "How do you want to send it?",
+    "Mandar por WhatsApp o mail": "Send by WhatsApp or email",
+    "Por WhatsApp": "WhatsApp",
+    "Por mail": "Email",
+    "Copiar link": "Copy link",
+    "Link copiado": "Link copied",
+    "Link copiado otra vez": "Link copied again",
+    "Te dejé un comentario en {h}:": "I left you a comment on {h}:",
+    "Te dejé {n} comentarios en {h}:": "I left you {n} comments on {h}:",
+    "Comentario sobre {h}": "Comment on {h}",
+    "Comentarios sobre {h}": "Comments on {h}",
+    "No se pudieron subir los últimos cambios.": "The latest changes couldn't be uploaded.",
+    "Cualquiera con el link ve todos los comentarios de esta página.": "Anyone with the link sees every comment on this page.",
+    "Cualquiera con el link puede ver este comentario.": "Anyone with the link can see this comment.",
     "Invitá a alguien a usar Coméntalo": "Invite someone to use Coméntalo",
     "Invitar": "Invite",
     "Copiar": "Copy",
@@ -827,6 +841,26 @@
       opacity: 0; transition: opacity .15s; white-space: nowrap;
     }
     .toast.show { opacity: 1; }
+    .ssheet { pointer-events: auto; position: fixed; left: 50%; top: 16px; transform: translate(-50%, -6px); z-index: 41; width: 340px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 14px 14px 14px; border-radius: 14px; background: #fff; color: #16181D; box-shadow: 0 0 0 1px #E4E3DF, 0 12px 32px rgba(22,24,29,.18); opacity: 0; transition: opacity .15s, transform .15s; font-size: 13px; }
+    .ssheet[hidden] { display: none; }
+    .ssheet.show { opacity: 1; transform: translate(-50%, 0); }
+    .ss-head { display: flex; align-items: flex-start; gap: 10px; }
+    .ss-head > div { flex: 1; min-width: 0; }
+    .ss-ok { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #1E8E5A; color: #fff; display: grid; place-items: center; }
+    .ss-ok svg { width: 14px; height: 14px; }
+    .ss-t { margin: 1px 0 2px; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+    .ss-d { margin: 0; font-size: 12px; line-height: 1.4; color: #5B6069; }
+    .ss-x { all: unset; flex: none; width: 26px; height: 26px; border-radius: 6px; display: grid; place-items: center; color: #5B6069; cursor: pointer; }
+    .ss-x:hover { background: #F4F3F0; }
+    .ss-x svg { width: 14px; height: 14px; }
+    .ss-q { margin: 12px 0 8px; font-size: 12px; font-weight: 600; color: #16181D; }
+    .ss-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .ss-row button { all: unset; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 58px; border-radius: 10px; border: 1px solid #E4E3DF; font-size: 12px; font-weight: 600; color: #16181D; cursor: pointer; text-align: center; }
+    .ss-row button:hover { background: #F7F6F3; }
+    .ss-row button[data-ss="wa"] svg { color: #1FA855; }
+    .ss-row button[data-ss="mail"] svg { color: #0A6FC0; }
+    .ss-row svg { width: 18px; height: 18px; color: #5B6069; }
+    .ss-row button:focus-visible, .ss-x:focus-visible { outline: 2px solid #0A6FC0; outline-offset: 2px; }
     .toast kbd { background: rgba(255,255,255,.15); border-color: transparent; color: #fff; }
     .hls { position: fixed; inset: 0; pointer-events: none; }
     .hl { position: fixed; border-radius: 4px; background: rgba(10, 111, 192, .12); box-shadow: inset 0 0 0 1px rgba(10, 111, 192, .4); }
@@ -1036,6 +1070,16 @@
   </aside>
   <button class="tab" type="button" aria-label="${L('Mostrar el panel de comentarios')}">${PANEL_SVG}<span>${L('Comentarios')}</span><span class="n">0</span></button>
   <div class="toast" role="status" aria-live="polite"></div>
+  <div class="ssheet" role="dialog" aria-labelledby="ss-t" hidden>
+    <div class="ss-head"><span class="ss-ok" aria-hidden="true">${CHECK_SM_SVG}</span><div><p class="ss-t" id="ss-t"></p><p class="ss-d"></p></div>
+      <button type="button" class="ss-x" data-ss="close" aria-label="${L('Cerrar')}">${CLOSE_SVG_P}</button></div>
+    <p class="ss-q">${L('¿Cómo lo querés mandar?')}</p>
+    <div class="ss-row">
+      <button type="button" data-ss="wa">${WA_SVG}<span>${L('Por WhatsApp')}</span></button>
+      <button type="button" data-ss="mail">${MAIL_SVG}<span>${L('Por mail')}</span></button>
+      <button type="button" data-ss="copy">${COPY_SVG}<span>${L('Copiar link')}</span></button>
+    </div>
+  </div>
   ${IS_B ? `<button type="button" class="addq" hidden title="${L('Comentar')} (C)" aria-label="${L('Comentar el texto seleccionado')}"><span>+</span></button>
   <div class="dock" role="toolbar" aria-label="${L('Modo')}" hidden>
     <button type="button" data-tool="pointer" title="${L('Cursor: navegá y seleccioná texto para comentarlo')} (V)" aria-label="${L('Cursor')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 3l14 7-6.2 1.8L10 18z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
@@ -1054,6 +1098,43 @@
   const pSearch = root.querySelector('.p-search input');
   const pResolved = root.querySelector('[data-act="resolved"]');
   const toast = root.querySelector('.toast');
+  // ---------- Hoja para mandar el link: WhatsApp, mail o copiar ----------
+  const ssheet = root.querySelector('.ssheet');
+  let ssData = null, ssTimer = 0, ssAfter = null;
+  function shareSheet(link, { count = 1, stale = false } = {}) {
+    const host = location.hostname.replace(/^www\./, '');
+    ssData = {
+      link,
+      text: count > 1 ? L('Te dejé {n} comentarios en {h}:', { n: count, h: host }) + ' ' + link : L('Te dejé un comentario en {h}:', { h: host }) + ' ' + link,
+      subject: count > 1 ? L('Comentarios sobre {h}', { h: host }) : L('Comentario sobre {h}', { h: host }),
+    };
+    toast.classList.remove('show');
+    ssheet.querySelector('.ss-t').textContent = L('Link copiado');
+    ssheet.querySelector('.ss-d').textContent = stale ? L('No se pudieron subir los últimos cambios.') : count > 1 ? L('Cualquiera con el link ve todos los comentarios de esta página.') : L('Cualquiera con el link puede ver este comentario.');
+    ssheet.hidden = false;
+    requestAnimationFrame(() => ssheet.classList.add('show'));
+    armSheet();
+  }
+  function armSheet() { clearTimeout(ssTimer); ssTimer = setTimeout(closeSheet, 12000); }
+  function closeSheet() {
+    clearTimeout(ssTimer);
+    if (ssheet.hidden) return;
+    ssheet.classList.remove('show'); ssheet.hidden = true;
+    if (ssAfter) { const f = ssAfter; ssAfter = null; setTimeout(f, 400); }
+  }
+  ssheet.addEventListener('mouseenter', () => clearTimeout(ssTimer));
+  ssheet.addEventListener('mouseleave', armSheet);
+  ssheet.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeSheet(); } });
+  ssheet.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ss]'); if (!b || !ssData) return;
+    e.stopPropagation();
+    const k = b.dataset.ss;
+    if (k === 'close') return closeSheet();
+    if (k === 'wa') window.open('https://wa.me/?text=' + encodeURIComponent(ssData.text), '_blank', 'noopener');
+    if (k === 'mail') window.open('mailto:?subject=' + encodeURIComponent(ssData.subject) + '&body=' + encodeURIComponent(ssData.text), '_blank', 'noopener');
+    if (k === 'copy') { copyLink(ssData.link).then((ok) => { ssheet.querySelector('.ss-t').textContent = ok ? L('Link copiado otra vez') : ssData.link; }); }
+    if (k !== 'copy') closeSheet();
+  });
   const tab = root.querySelector('.tab');
 
   const SEND_SVG =
@@ -1935,6 +2016,7 @@
               ...shot,
               ...detailsItem(first),
               address,
+              [L('Mandar por WhatsApp o mail'), () => shareThread(t)],
               [L('Compartir todos los de esta página'), () => sharePage()],
               ...(t.share ? [[L('Dejar de compartir'), () => unshareThread(t)]] : []),
               'sep',
@@ -2486,11 +2568,11 @@
       stale = true;
     }
     if (await copyLink(link)) {
-      showToast(stale ? L('Link copiado · No se pudieron subir los últimos cambios') : L('Link copiado · Cualquiera con el link puede ver este comentario'), stale ? 5000 : 3000);
+      shareSheet(link, { stale });
       tell('share');
       if (!state.inviteTipSeen && !DEMO) {
         state.inviteTipSeen = true; saveSetting({ inviteTipSeen: true });
-        setTimeout(() => showToast(`${L('¿Alguien más debería usarlo?')} <button type="button" class="t-act" data-act="invite-open">${L('Invitalo')}</button>`, 7000), 3200);
+        ssAfter = () => showToast(`${L('¿Alguien más debería usarlo?')} <button type="button" class="t-act" data-act="invite-open">${L('Invitalo')}</button>`, 7000);
       }
     } else {
       showToast(`Link: ${esc(link)}`, 10000);
@@ -2709,7 +2791,7 @@
       const link = `${SHARE_BASE}/p/${res.data.id}`;
       try {
         if (!(await copyLink(link))) throw new Error('copy');
-        showToast(L('Link copiado · Cualquiera con el link puede ver todos los comentarios de esta página'), 3500);
+        shareSheet(link, { count: list.length });
       } catch (_) {
         showToast(`Link: ${esc(link)}`, 10000);
       }
