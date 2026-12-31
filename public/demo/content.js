@@ -841,26 +841,32 @@
       opacity: 0; transition: opacity .15s; white-space: nowrap;
     }
     .toast.show { opacity: 1; }
-    .ssheet { pointer-events: auto; position: fixed; left: 50%; top: 16px; transform: translate(-50%, -6px); z-index: 41; width: 340px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 14px 14px 14px; border-radius: 14px; background: #fff; color: #16181D; box-shadow: 0 0 0 1px #E4E3DF, 0 12px 32px rgba(22,24,29,.18); opacity: 0; transition: opacity .15s, transform .15s; font-size: 13px; }
+    .ss-back { position: fixed; inset: 0; z-index: 41; background: rgba(22, 24, 29, .28); pointer-events: auto; opacity: 0; transition: opacity .18s; }
+    .ss-back[hidden] { display: none; }
+    .ss-back.show { opacity: 1; }
+    .ssheet { pointer-events: auto; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -48%) scale(.98); z-index: 42; width: 440px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 22px 22px 22px; border-radius: 18px; background: #fff; color: #16181D; box-shadow: 0 0 0 1px #E4E3DF, 0 24px 60px rgba(22,24,29,.28); opacity: 0; transition: opacity .18s, transform .18s; font-size: 14px; }
     .ssheet[hidden] { display: none; }
-    .ssheet.show { opacity: 1; transform: translate(-50%, 0); }
-    .ss-head { display: flex; align-items: flex-start; gap: 10px; }
+    .ssheet.show { opacity: 1; transform: translate(-50%, -50%); }
+    .ss-head { display: flex; align-items: flex-start; gap: 12px; }
     .ss-head > div { flex: 1; min-width: 0; }
-    .ss-ok { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #1E8E5A; color: #fff; display: grid; place-items: center; }
-    .ss-ok svg { width: 14px; height: 14px; }
-    .ss-t { margin: 1px 0 2px; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
-    .ss-d { margin: 0; font-size: 12px; line-height: 1.4; color: #5B6069; }
-    .ss-x { all: unset; flex: none; width: 26px; height: 26px; border-radius: 6px; display: grid; place-items: center; color: #5B6069; cursor: pointer; }
+    .ss-ok { flex: none; width: 32px; height: 32px; border-radius: 50%; background: #1E8E5A; color: #fff; display: grid; place-items: center; }
+    .ss-ok svg { width: 18px; height: 18px; }
+    .ss-t { margin: 2px 0 3px; font-size: 18px; font-weight: 750; overflow-wrap: anywhere; }
+    .ss-d { margin: 0; font-size: 13.5px; line-height: 1.45; color: #5B6069; }
+    .ss-x { all: unset; flex: none; width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; color: #5B6069; cursor: pointer; }
     .ss-x:hover { background: #F4F3F0; }
-    .ss-x svg { width: 14px; height: 14px; }
-    .ss-q { margin: 12px 0 8px; font-size: 12px; font-weight: 600; color: #16181D; }
-    .ss-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-    .ss-row button { all: unset; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 58px; border-radius: 10px; border: 1px solid #E4E3DF; font-size: 12px; font-weight: 600; color: #16181D; cursor: pointer; text-align: center; }
-    .ss-row button:hover { background: #F7F6F3; }
+    .ss-x svg { width: 16px; height: 16px; }
+    .ss-q { margin: 20px 0 10px; font-size: 14px; font-weight: 650; color: #16181D; }
+    .ss-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .ss-row button { all: unset; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 92px; border-radius: 14px; border: 1px solid #E4E3DF; font-size: 14px; font-weight: 650; color: #16181D; cursor: pointer; text-align: center; transition: background-color .15s, border-color .15s, transform .15s; }
+    .ss-row button:hover { background: #F7F6F3; transform: translateY(-1px); }
+    .ss-row button[data-ss="wa"]:hover { background: #EDF9F1; border-color: #BFE7CD; }
+    .ss-row button[data-ss="mail"]:hover { background: #EBF5FF; border-color: #C9E2F8; }
     .ss-row button[data-ss="wa"] svg { color: #1FA855; }
     .ss-row button[data-ss="mail"] svg { color: #0A6FC0; }
-    .ss-row svg { width: 18px; height: 18px; color: #5B6069; }
+    .ss-row svg { width: 26px; height: 26px; color: #5B6069; }
     .ss-row button:focus-visible, .ss-x:focus-visible { outline: 2px solid #0A6FC0; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { .ssheet, .ss-back, .ss-row button { transition: none; } }
     .toast kbd { background: rgba(255,255,255,.15); border-color: transparent; color: #fff; }
     .hls { position: fixed; inset: 0; pointer-events: none; }
     .hl { position: fixed; border-radius: 4px; background: rgba(10, 111, 192, .12); box-shadow: inset 0 0 0 1px rgba(10, 111, 192, .4); }
@@ -1070,7 +1076,8 @@
   </aside>
   <button class="tab" type="button" aria-label="${L('Mostrar el panel de comentarios')}">${PANEL_SVG}<span>${L('Comentarios')}</span><span class="n">0</span></button>
   <div class="toast" role="status" aria-live="polite"></div>
-  <div class="ssheet" role="dialog" aria-labelledby="ss-t" hidden>
+  <div class="ss-back" hidden></div>
+  <div class="ssheet" role="dialog" aria-modal="true" aria-labelledby="ss-t" hidden>
     <div class="ss-head"><span class="ss-ok" aria-hidden="true">${CHECK_SM_SVG}</span><div><p class="ss-t" id="ss-t"></p><p class="ss-d"></p></div>
       <button type="button" class="ss-x" data-ss="close" aria-label="${L('Cerrar')}">${CLOSE_SVG_P}</button></div>
     <p class="ss-q">${L('¿Cómo lo querés mandar?')}</p>
@@ -1100,6 +1107,8 @@
   const toast = root.querySelector('.toast');
   // ---------- Hoja para mandar el link: WhatsApp, mail o copiar ----------
   const ssheet = root.querySelector('.ssheet');
+  const ssBack = root.querySelector('.ss-back');
+  ssBack.addEventListener('click', (e) => { e.stopPropagation(); closeSheet(); });
   let ssData = null, ssTimer = 0, ssAfter = null;
   function shareSheet(link, { count = 1, stale = false } = {}) {
     const host = location.hostname.replace(/^www\./, '');
@@ -1111,19 +1120,19 @@
     toast.classList.remove('show');
     ssheet.querySelector('.ss-t').textContent = L('Link copiado');
     ssheet.querySelector('.ss-d').textContent = stale ? L('No se pudieron subir los últimos cambios.') : count > 1 ? L('Cualquiera con el link ve todos los comentarios de esta página.') : L('Cualquiera con el link puede ver este comentario.');
-    ssheet.hidden = false;
-    requestAnimationFrame(() => ssheet.classList.add('show'));
-    armSheet();
+    // El comentario se cierra: queda solo la hoja para mandar el link, en el centro
+    state.openId = null; state.draft = null;
+    ssBack.hidden = false; ssheet.hidden = false;
+    requestAnimationFrame(() => { ssheet.classList.add('show'); ssBack.classList.add('show'); ssheet.querySelector('[data-ss="wa"]').focus({ preventScroll: true }); });
   }
-  function armSheet() { clearTimeout(ssTimer); ssTimer = setTimeout(closeSheet, 12000); }
+  function armSheet() {}
   function closeSheet() {
     clearTimeout(ssTimer);
     if (ssheet.hidden) return;
     ssheet.classList.remove('show'); ssheet.hidden = true;
+    ssBack.classList.remove('show'); ssBack.hidden = true;
     if (ssAfter) { const f = ssAfter; ssAfter = null; setTimeout(f, 400); }
   }
-  ssheet.addEventListener('mouseenter', () => clearTimeout(ssTimer));
-  ssheet.addEventListener('mouseleave', armSheet);
   ssheet.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeSheet(); } });
   ssheet.addEventListener('click', (e) => {
     const b = e.target.closest('[data-ss]'); if (!b || !ssData) return;
@@ -1752,6 +1761,11 @@
       if (e.key === 'Escape' && state.lightbox) {
         e.stopPropagation();
         closeLightbox();
+        return;
+      }
+      if (e.key === 'Escape' && !ssheet.hidden) {
+        e.stopPropagation();
+        closeSheet();
         return;
       }
       if (e.key !== 'Escape' || isTyping(e)) return;
@@ -2791,7 +2805,7 @@
       const link = `${SHARE_BASE}/p/${res.data.id}`;
       try {
         if (!(await copyLink(link))) throw new Error('copy');
-        shareSheet(link, { count: list.length });
+        shareSheet(link, { count: list.length }); render();
       } catch (_) {
         showToast(`Link: ${esc(link)}`, 10000);
       }
