@@ -34,7 +34,7 @@ const MEDIA_TYPES: Record<string, string> = {
 }
 const EXT_TYPES = Object.fromEntries(Object.entries(MEDIA_TYPES).map(([t, e]) => [e, t]))
 
-async function handleUpload(req: Request) {
+export async function handleUpload(req: Request) {
   const type = (req.headers.get("content-type") || "").split(";")[0].trim().toLowerCase()
   const ext = MEDIA_TYPES[type]
   if (!ext) return json({ error: "Ese tipo de archivo no se puede compartir." }, 415)
@@ -167,7 +167,7 @@ function cleanThread(t: any) {
   }
 }
 
-async function handleShare(req: Request) {
+export async function handleShare(req: Request) {
   let body: any
   try {
     body = await req.json()
@@ -223,7 +223,7 @@ async function handleComment(req: Request, id: string) {
 const ID_RE = /^[a-z0-9]{6,20}$/
 const MAX_PAGE_ITEMS = 200
 
-async function handlePageShare(req: Request) {
+export async function handlePageShare(req: Request) {
   let body: any
   try { body = await req.json() } catch { return json({ error: "No válido." }, 400) }
   let url: string
@@ -286,6 +286,7 @@ export default async (req: Request, context: Context) => {
 }
 
 export const config: Config = {
-  path: ["/api/share", "/api/c/:id", "/api/media", "/api/media/:file", "/api/page", "/api/p/:pid"],
-  method: ["GET", "POST", "DELETE"],
+  // Las escrituras (compartir, subir adjuntos) van por share-write.mts, que tiene límite por IP
+  path: ["/api/c/:id", "/api/media/:file", "/api/p/:pid"],
+  method: ["GET", "DELETE"],
 }

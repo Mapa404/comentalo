@@ -103,7 +103,9 @@
     return `${TYPES.includes(d.type) ? `<span class="chip t-${d.type}">${esc(t('c.type.' + d.type))}</span>` : ''}${st !== 'open' ? `<span class="chip s-${st}">${esc(t('c.status.' + st))}</span>` : ''}`;
   }
   function csvCell(v) {
-    const x = v == null ? '' : String(v);
+    let x = v == null ? '' : String(v);
+    // Que Excel o Sheets no tomen un texto como fórmula (=, +, -, @ al principio)
+    if (typeof v === 'string' && /^[=+\-@\t\r]/.test(x)) x = "'" + x;
     return /[",\n\r]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x;
   }
   function downloadCSV(d, threads) {
