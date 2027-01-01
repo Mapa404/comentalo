@@ -63,7 +63,7 @@ def build(slug, meta, sections_fn):
 <script type="application/ld+json">{json.dumps(meta["ld"], ensure_ascii=False)}</script>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
 <link href="/landing.css" rel="stylesheet"/>
 <script defer="" src="/{slug}-es.js"></script>
 <script defer="" src="/landing-i18n.js"></script>
