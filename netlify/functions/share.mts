@@ -177,6 +177,15 @@ export async function handleShare(req: Request) {
   const thread = cleanThread(body?.thread)
   if (!thread) return json({ error: "El comentario no es válido." }, 400)
 
+  // Los adjuntos tienen que existir (un archivo sin usar se borra a los 7 días)
+  const files = [...new Set(thread.comments.flatMap((c: any) => c.images).map((src: string) => src.split("/").pop()))]
+  const missing: string[] = []
+  await Promise.all(files.map(async (f) => {
+    if (!(await media().getMetadata(`m/${f}`))) missing.push(`/api/media/${f}`)
+    else await media().delete(`orphan/${f}`).catch(() => {})
+  }))
+  if (missing.length) return json({ error: "Falta un adjunto. Probá de nuevo.", missing }, 409)
+
   const s = store()
   // Actualizar uno ya compartido (por ejemplo, con respuestas nuevas)
   if (typeof body.id === "string" && typeof body.token === "string") {

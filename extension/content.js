@@ -206,6 +206,8 @@
     "Marcar como resuelto": "Mark as resolved",
     "Marcar como no resuelto": "Mark as unresolved",
     "Compartido con vos": "Shared with you",
+    "Lo compartió {a} con Coméntalo. No es un mensaje de {h}: desconfiá de pedidos de datos, pagos o llamados.": "{a} shared this with Coméntalo. It isn't a message from {h}: be wary of requests for data, payments or calls.",
+    "alguien": "someone",
     "Compartido": "Shared",
     "Editar": "Edit",
     "Editar comentario": "Edit comment",
@@ -434,6 +436,7 @@
   const DL_SVG = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v7.5M4.8 7L8 10.2 11.2 7M3.5 13h9"/></svg>';
   const CHECK_SM_SVG = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>';
   const REOPEN_SM_SVG = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6"/><path d="M3 2.5v3h3"/></svg>';
+  const SHIELD_SVG = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8l5 1.9v3.9c0 3.1-2.1 5.6-5 6.6-2.9-1-5-3.5-5-6.6V3.7z"/><path d="M8 5.2v3.3M8 10.6v.1"/></svg>';
   const HEART_SVG = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M8 13.5S2.5 10.2 2.5 6.2A2.9 2.9 0 0 1 8 4.9a2.9 2.9 0 0 1 5.5 1.3C13.5 10.2 8 13.5 8 13.5z"/></svg>';
   const COPY_SVG = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.8a1.3 1.3 0 0 0-1.3-1.3H3.8a1.3 1.3 0 0 0-1.3 1.3v5.4a1.3 1.3 0 0 0 1.3 1.3h1.7"/></svg>';
   const WA_SVG = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M2.6 13.4l.8-2.6A5.6 5.6 0 1 1 5.6 13l-3 .4z"/><path d="M6 5.6c0 2.3 2.1 4.4 4.4 4.4l.8-1-1.2-.7-.6.5A3.2 3.2 0 0 1 7.3 7l.5-.6-.7-1.2z" fill="currentColor" stroke="none"/></svg>';
@@ -1023,6 +1026,8 @@
     .who-list span { min-width: 0; font-size: 13px; color: #5A606B; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .who-list p { margin: 0; padding: 7px 10px; font-size: 13px; line-height: 1.5; color: #5A606B; }
     .with { flex: none; margin: -6px 16px 8px; font-size: 13px; line-height: 1.5; color: #5A606B; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ext-note { flex: none; display: flex; align-items: flex-start; gap: 7px; margin: -4px 16px 8px; padding: 8px 10px; border-radius: 8px; background: #FFF6E5; border: 1px solid #EAD29B; color: #5E4210; font-size: 12px; line-height: 1.45; }
+    .ext-note svg { flex: none; width: 14px; height: 14px; margin-top: 1px; }
     .at { color: #0A6FC0; font-weight: 600; }
     .unsent { display: flex; align-items: center; gap: 4px; font-size: 13px; color: #B42318; }
     .unsent .tbtn { height: 28px; padding: 0 8px; font-size: 13px; color: #0A6FC0; }
@@ -1967,6 +1972,7 @@
         ${t.remote ? '' : `<button class="icon res${t.resolved ? ' on' : ''}" data-act="resolve" title="${t.resolved ? L('Reabrir') : L('Resolver')}" aria-label="${t.resolved ? L('Reabrir') : L('Resolver')}">${CHECK_SM_SVG}</button>`}
       </div>
       ${t.team ? `<div class="with" title="${esc(t.team.members.map((m) => m.email).join(', '))}">${esc(L('Vos y {n}', { n: othersOf(t) }))}</div>` : ''}
+      ${t.remote && !t.team ? `<div class="ext-note" role="note">${SHIELD_SVG}<span>${esc(L('Lo compartió {a} con Coméntalo. No es un mensaje de {h}: desconfiá de pedidos de datos, pagos o llamados.', { a: first.author || L('alguien'), h: location.hostname.replace(/^www\./, '') }))}</span></div>` : ''}
       <div class="list">
         ${quoteLost ? `<blockquote class="cita">“${esc(t.quote.text)}”</blockquote>` : ''}
         ${t.comments.map(commentHTML).join('')}
@@ -2470,13 +2476,13 @@
     return res.data.path;
   }
 
-  async function sharePayload(t) {
+  async function sharePayload(t, skip) {
     const comments = [];
     for (const c of t.comments) {
       const images = [];
       for (const src of c.images || []) {
         const path = await uploadMedia(t, src);
-        if (path) images.push(path);
+        if (path && !(skip && skip.has(path))) images.push(path);
       }
       comments.push({ author: c.author || state.name, text: c.text || '', images, createdAt: c.createdAt, ...(c.env ? { env: c.env } : {}) });
     }
@@ -2502,8 +2508,14 @@
   }
 
   async function pushShare(t) {
-    const body = await sharePayload(t);
-    const res = await api('POST', '/api/share', body);
+    let res = await api('POST', '/api/share', await sharePayload(t));
+    // Un adjunto que ya no está en el servidor: se vuelve a subir, y si no se puede (era de otra persona), se omite
+    if (res.status === 409 && res.data && Array.isArray(res.data.missing)) {
+      t.media = {};
+      const again = await sharePayload(t);
+      const still = new Set(again.thread.comments.flatMap((c) => c.images).filter((p) => res.data.missing.includes(p)));
+      res = await api('POST', '/api/share', still.size ? await sharePayload(t, still) : again);
+    }
     if (res.status >= 400 || !res.data || !res.data.id) {
       throw new Error((res.data && res.data.error) || L('No se pudo compartir. Probá de nuevo.'));
     }

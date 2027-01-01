@@ -35,6 +35,10 @@
       <label class="field"><span data-i18n="teamName">Tu nombre</span><input type="text" id="team-name" maxlength="60" autocomplete="name" required></label>
       <label class="field"><span data-i18n="teamEmail">Tu mail</span><input type="email" id="team-email" maxlength="254" autocomplete="email" required></label>
       <label class="field"><span data-i18n="teamCode">Código de acceso</span><input type="text" id="team-code" maxlength="200" autocomplete="off" spellcheck="false" required></label>
+      <div id="team-otp-box" hidden>
+        <p id="team-otp-note" class="hint"></p>
+        <label class="field"><span data-i18n="teamOtp">Código que te llegó por mail</span><input type="text" id="team-otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"></label>
+      </div>
       <p id="team-err" class="err" role="alert" hidden></p>
       <button type="submit" class="me-save" data-i18n="teamIn">Entrar</button>
     </form>

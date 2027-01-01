@@ -48,7 +48,7 @@ const STR = {
     teamOpen: 'Sign in to mention people',
     teamT: 'Mention your team',
     teamD: 'When you mention someone, that comment (text, screenshots, your name, the page address and your device details) is uploaded to comentalo.app so they can see it. The rest stay in this browser.',
-    teamName: 'Your name', teamEmail: 'Your email', teamCode: 'Access code',
+    teamName: 'Your name', teamEmail: 'Your email', teamCode: 'Access code', teamOtp: 'Code we emailed you', teamOtpNote: 'We sent a 6-digit code to {email}. It expires in 10 minutes.',
     teamIn: 'Sign in', teamAs: 'Signed in as', teamOut: 'Sign out',
     inbox: 'Messages',
     emptyInbox: 'No messages yet. To send one, type @ in a comment and pick someone or enter their email.',
@@ -73,6 +73,7 @@ const ES = {
   imported1: 'Listo: se importaron comentarios de 1 página.', importedN: 'Listo: se importaron comentarios de {n} páginas.',
   emptyInbox: 'Todavía no hay mensajes. Para mandar uno, escribí @ en un comentario y elegí a alguien o poné su mail.',
   msgMention: '{n} te mencionó', msgReply: '{n} respondió',
+  teamOtp: 'Código que te llegó por mail', teamOtpNote: 'Te mandamos un código de 6 números a {email}. Vence en 10 minutos.',
   importFail: 'Ese archivo no es una copia de Coméntalo.', langNote: 'Recargá las páginas abiertas para ver el cambio ahí.',
   invD: 'Le llega con tu nombre: “{n} te invita a usar Coméntalo”.',
   invNoName: 'Primero firmá tus comentarios, así saben quién invita.',
@@ -321,6 +322,19 @@ $('me-ask').addEventListener('submit', async (e) => {
   render();
 });
 // ---------- Coméntalo xTeams ----------
+// Errores de la entrada, en castellano (el servidor responde en inglés)
+const SIGNIN_ES = {
+  "Check your email address.": 'Revisá tu mail.',
+  "Enter your name.": 'Escribí tu nombre.',
+  "Coméntalo for Teams isn't open yet.": 'Coméntalo for Teams todavía no está abierto.',
+  "That access code isn't right.": 'Ese código de acceso no es correcto.',
+  "Email sign-in isn't set up yet.": 'La entrada por mail todavía no está configurada.',
+  "We couldn't send the email. Try again in a minute.": 'No pudimos mandar el mail. Probá de nuevo en un minuto.',
+  "We just sent you a code. Wait a minute before asking for another one.": 'Te acabamos de mandar un código. Esperá un minuto para pedir otro.',
+  "That code expired. Ask for a new one.": 'Ese código venció. Pedí uno nuevo.',
+  "Too many tries. Ask for a new code.": 'Demasiados intentos. Pedí un código nuevo.',
+  "That code isn't right.": 'Ese código no es correcto.',
+};
 async function askTeam(method, path, body) {
   const res = await chrome.runtime.sendMessage({ type: 'team', method, path, body });
   if (!res || res.error || res.status >= 400) throw new Error((res && (res.error || (res.data && res.data.error))) || 'Error');
@@ -370,11 +384,25 @@ $('team-form').addEventListener('submit', async (e) => {
   $('team-err').hidden = true;
   btn.disabled = true;
   try {
-    await askTeam('POST', '/login', { name, email: $('team-email').value.trim(), code: $('team-code').value.trim() });
-    await saveSettings({ name });
-    renderMe();
+    const email = $('team-email').value.trim();
+    if ($('team-otp-box').hidden) {
+      // Paso 1: te mandamos un código al mail
+      await askTeam('POST', '/login/code', { name, email, code: $('team-code').value.trim(), lang: LANG });
+      $('team-otp-note').textContent = T('teamOtpNote', { email });
+      $('team-otp-box').hidden = false;
+      ['team-name', 'team-email', 'team-code'].forEach((k) => ($(k).readOnly = true));
+      $('team-otp').required = true;
+      $('team-otp').focus();
+    } else {
+      // Paso 2: entrás con el código
+      await askTeam('POST', '/login', { email, otp: $('team-otp').value.trim() });
+      await saveSettings({ name });
+      $('team-otp-box').hidden = true; $('team-otp').value = ''; $('team-otp').required = false;
+      ['team-name', 'team-email', 'team-code'].forEach((k) => ($(k).readOnly = false));
+      renderMe();
+    }
   } catch (err) {
-    $('team-err').textContent = err.message;
+    $('team-err').textContent = LANG === 'es' ? SIGNIN_ES[err.message] || err.message : err.message;
     $('team-err').hidden = false;
   }
   btn.disabled = false;

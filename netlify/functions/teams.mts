@@ -2,7 +2,8 @@ import { getStore } from "@netlify/blobs"
 import type { Config } from "@netlify/functions"
 
 // Coméntalo for Teams (prueba cerrada): personas, menciones, respuestas y avisos.
-//  POST   /api/teams/login                      entra con nombre, mail y código de acceso
+//  POST   /api/teams/login/code                 pide un código por mail (nombre, mail y código de acceso)
+//  POST   /api/teams/login                      entra con el mail y el código que llegó por mail
 //  POST   /api/teams/logout                     cierra la sesión
 //  GET    /api/teams/me                         quién soy y mis contactos
 //  POST   /api/teams/me                         cambia mi nombre
@@ -16,8 +17,8 @@ import type { Config } from "@netlify/functions"
 //  DELETE /api/teams/threads/:id                lo borra para todos (autor) o sale del hilo (los demás)
 //
 // La entrada está cerrada con la variable TEAMS_BETA_CODE: si no está configurada, nadie puede entrar.
-// Quien tiene el código puede entrar con cualquier mail: sirve para probar entre conocidos,
-// y se reemplaza por Google y link por mail antes de abrirlo al público.
+// Además hay que probar que el mail es tuyo: se manda un código de 6 números con Resend
+// (variables RESEND_API_KEY y TEAMS_MAIL_FROM). Sin esas variables no se puede entrar.
 
 const store = () => getStore({ name: "teams", consistency: "strong" })
 
@@ -115,15 +116,67 @@ async function people(ids: string[]) {
 }
 
 // ---------- Entrar ----------
-async function login(req: Request) {
+const OTP_MINUTES = 10
+const OTP_TRIES = 5
+const mailOn = () => !!(process.env.RESEND_API_KEY && process.env.TEAMS_MAIL_FROM)
+const otpKey = async (email: string) => `o/${await sha256("otp:" + email)}`
+
+async function checkBeta(b: any) {
   const code = process.env.TEAMS_BETA_CODE
   if (!code) throw new HttpError(503, "Coméntalo for Teams isn't open yet.")
-  const b = await body(req)
   if ((await sha256(str(b.code, 200).trim())) !== (await sha256(code))) throw new HttpError(403, "That access code isn't right.")
+}
+
+async function sendMail(to: string, subject: string, text: string) {
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, "content-type": "application/json" },
+    body: JSON.stringify({ from: process.env.TEAMS_MAIL_FROM, to: [to], subject, text }),
+  })
+  if (!r.ok) throw new HttpError(502, "We couldn't send the email. Try again in a minute.")
+}
+
+// Paso 1: nombre, mail y código de acceso → llega un código de 6 números al mail
+async function loginCode(req: Request) {
+  const b = await body(req)
+  await checkBeta(b)
+  if (!mailOn()) throw new HttpError(503, "Email sign-in isn't set up yet.")
   const email = normEmail(b.email)
   if (!EMAIL_RE.test(email)) throw new HttpError(400, "Check your email address.")
   const name = str(b.name, 60).trim()
   if (!name) throw new HttpError(400, "Enter your name.")
+  const key = await otpKey(email)
+  const prev: any = await store().get(key, { type: "json" })
+  if (prev && Date.now() - prev.sentAt < 60_000) throw new HttpError(429, "We just sent you a code. Wait a minute before asking for another one.")
+  const otp = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0")
+  await store().setJSON(key, { hash: await sha256(otp + ":" + email), name, sentAt: Date.now(), expiresAt: Date.now() + OTP_MINUTES * 60_000, tries: 0 })
+  const es = b.lang === "es"
+  await sendMail(
+    email,
+    es ? `Tu código de Coméntalo: ${otp}` : `Your Coméntalo code: ${otp}`,
+    es
+      ? `Hola, ${name}:\n\nTu código para entrar a Coméntalo for Teams es ${otp}. Vence en ${OTP_MINUTES} minutos.\n\nSi no lo pediste vos, ignorá este mail.`
+      : `Hi ${name},\n\nYour code to sign in to Coméntalo for Teams is ${otp}. It expires in ${OTP_MINUTES} minutes.\n\nIf you didn't ask for it, ignore this email.`
+  )
+  return json({ sent: true })
+}
+
+// Paso 2: mail + código del mail → sesión
+async function login(req: Request) {
+  const b = await body(req)
+  const email = normEmail(b.email)
+  if (!EMAIL_RE.test(email)) throw new HttpError(400, "Check your email address.")
+  const key = await otpKey(email)
+  const rec: any = await store().get(key, { type: "json" })
+  if (!rec || rec.expiresAt < Date.now()) throw new HttpError(400, "That code expired. Ask for a new one.")
+  if (rec.tries >= OTP_TRIES) throw new HttpError(429, "Too many tries. Ask for a new code.")
+  const otp = str(b.otp, 12).replace(/\D/g, "")
+  if ((await sha256(otp + ":" + email)) !== rec.hash) {
+    await store().setJSON(key, { ...rec, tries: rec.tries + 1 })
+    throw new HttpError(403, "That code isn't right.")
+  }
+  await store().delete(key)
+  const name = rec.name
   const id = await uidOf(email)
   const user = (await update<User>(`u/${id}`, (u) => ({ id, email, contacts: [], ...(u || {}), name, joined: true })))!
   const token = randomId(40)
@@ -352,6 +405,7 @@ export default async (req: Request) => {
     const [a, id, sub, cid, extra] = url.pathname.replace(/^\/api\/teams\/?/, "").split("/")
     const m = req.method
     if (extra) throw new HttpError(404, "Not found.")
+    if (m === "POST" && a === "login" && id === "code" && !sub) return await loginCode(req)
     if (m === "POST" && a === "login" && !id) return await login(req)
 
     const { user: me, key } = await session(req)
